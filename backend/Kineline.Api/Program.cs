@@ -1,23 +1,78 @@
+using System.Security.Claims;
+using System.Text;
+using Kineline.Api.Auth;
+using Kineline.Api.Configuration;
+using Kineline.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+
+DotEnvConfiguration.Load();
 var builder = WebApplication.CreateBuilder(args);
 
-const string AngularDev = "AngularDev";
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy(AngularDev, policy => policy
-        .WithOrigins("http://localhost:4200")
-        .AllowAnyHeader()
-        .AllowAnyMethod());
-});
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("La chaîne ConnectionStrings:DefaultConnection est requise.");
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("La clé Jwt:Key doit être définie dans le fichier .env ou l’environnement.");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "Kineline.Api";
+var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "Kineline.Web";
+
+if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    throw new InvalidOperationException("La clé JWT doit contenir au moins 32 octets.");
+
+const string angularDev = "AngularDev";
+builder.Services.AddCors(options => options.AddPolicy(angularDev, policy => policy
+    .WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddSignInManager();
+builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwtIssuer,
+        ValidateAudience = true,
+        ValidAudience = jwtAudience,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(30),
+        NameClaimType = ClaimTypes.Name,
+        RoleClaimType = ClaimTypes.Role
+    });
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
-app.UseCors(AngularDev);
+app.UseCors(angularDev);
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapGet("/api/health", () => Results.Ok(new
+await AuthEndpoints.EnsureRolesAsync(app.Services);
+
+app.MapGet("/api/health", async (ApplicationDbContext database, CancellationToken cancellationToken) =>
 {
-    status = "ok",
-    message = "L’API Kineline répond.",
-    database = "non configurée"
-}));
+    var connected = await database.Database.CanConnectAsync(cancellationToken);
+    return Results.Ok(new
+    {
+        status = connected ? "ok" : "degraded",
+        message = "L’API Kineline répond.",
+        database = connected ? "connectée" : "indisponible"
+    });
+});
 
 app.MapGet("/api/courses", () => Results.Ok(new[]
 {
@@ -26,6 +81,7 @@ app.MapGet("/api/courses", () => Results.Ok(new[]
     new Course(3, "Aquapower", "Jeudi", "18:30", 12, 6)
 }));
 
+app.MapAuthEndpoints();
 app.Run();
 
 record Course(int Id, string Activity, string Day, string StartTime, int Capacity, int Reserved);
