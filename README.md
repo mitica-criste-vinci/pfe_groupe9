@@ -1,27 +1,36 @@
-# Kineline — boilerplate Angular + ASP.NET Core
+# Kineline
 
-Petit socle de départ pour le projet PFE : une interface Angular appelle une API ASP.NET Core. **Aucune base de données n’est configurée** ; les séances sont des données de démonstration en mémoire.
+Application web de démonstration pour consulter les cours du Centre Kineline. Le frontend Angular communique avec une API ASP.NET Core.
 
 ## Prérequis
 
-- Git
-- .NET 10 SDK
-- Node.js 22.22.3+, 24.15.0+ ou 26.x, et npm (versions compatibles Angular 22)
+Installez :
 
-## Lancer le projet
+- **.NET SDK 10**
+- **Node.js** compatible avec Angular 22, avec **npm**
 
-Ouvrez deux terminaux à la racine du dépôt.
+Aucune base de données n’est nécessaire pour lancer cette version : les séances de démonstration sont stockées temporairement dans l’API.
 
-### Terminal 1 — API
+## Lancer l’application
+
+Ouvrez deux terminaux dans le dossier du projet.
+
+### 1. Démarrer l’API
+
+Dans le premier terminal :
 
 ```bash
 cd backend/Kineline.Api
 dotnet run --urls http://localhost:5080
 ```
 
-L’API expose `GET http://localhost:5080/api/health` et `GET http://localhost:5080/api/courses`.
+Laissez ce terminal ouvert. L’API tourne sur `http://localhost:5080`.
 
-### Terminal 2 — Angular
+Pour vérifier qu’elle fonctionne, ouvrez `http://localhost:5080/api/health` dans un navigateur. Vous devez voir une réponse indiquant que l’API répond.
+
+### 2. Démarrer le frontend
+
+Dans le second terminal, depuis le dossier du projet :
 
 ```bash
 cd frontend/kineline-web
@@ -29,57 +38,25 @@ npm install
 npm start
 ```
 
-Ouvrez `http://localhost:4200`. L’interface affiche l’état de l’API et les séances de démonstration.
+Laissez également ce terminal ouvert, puis ouvrez `http://localhost:4200` dans votre navigateur.
 
-## Structure
+## Arrêter l’application
 
-```text
-backend/Kineline.Api/   API ASP.NET Core (C#)
-frontend/kineline-web/  Application Angular
-```
+Dans chaque terminal, appuyez sur `Ctrl+C`.
 
-## Première mise sur GitHub
+## Routes de l’API
 
-1. Sur GitHub, créez un dépôt vide nommé par exemple `kineline-pfe`. Choisissez **Private** pour limiter l’accès au groupe et ne cochez pas l’ajout automatique d’un README ou d’un `.gitignore` (ils sont déjà présents).
-2. Dans un terminal, placez-vous dans le dossier du projet puis exécutez :
+- `GET http://localhost:5080/api/health` : vérifie que l’API est disponible.
+- `GET http://localhost:5080/api/courses` : affiche les séances de démonstration au format JSON.
 
-```bash
-git init
-git add .
-git commit -m "Initialise le boilerplate Kineline"
-git branch -M main
-git remote add origin https://github.com/VOTRE-NOM/kineline-pfe.git
-git push -u origin main
-```
+## Dépannage
 
-Remplacez l’adresse par celle affichée sur la page du dépôt GitHub. Si Git demande votre identité, configurez `git config --global user.name "Votre nom"` et `git config --global user.email "votre@email"`.
+- **La page ne s’ouvre pas :** vérifiez que le frontend est lancé et utilisez `http://localhost:4200`.
+- **Les séances ne s’affichent pas ou l’API est indisponible :** vérifiez que le backend tourne sur `http://localhost:5080`.
+- **Une erreur indique que `dotnet` est introuvable :** installez le SDK .NET 10.
+- **Une erreur indique que `npm` est introuvable :** installez Node.js et npm.
+- **Les dépendances Angular ne sont pas installées :** relancez `npm install` dans `frontend/kineline-web`.
 
-## Inviter les membres du groupe
+## État actuel
 
-1. Ouvrez le dépôt sur GitHub, puis **Settings → Collaborators** (ou **Collaborators and teams**).
-2. Cliquez **Add people**, cherchez chaque membre avec son nom d’utilisateur ou son adresse e-mail GitHub, puis envoyez l’invitation.
-3. Chaque membre accepte l’invitation reçue sur GitHub.
-4. Ensuite, chacun copie l’URL du dépôt et lance :
-
-```bash
-git clone https://github.com/VOTRE-NOM/kineline-pfe.git
-cd kineline-pfe
-```
-
-## Travailler sans écraser le travail des autres
-
-Pour chaque tâche, créez une branche. Exemple :
-
-```bash
-git switch -c feature/planning
-# modifiez les fichiers
-git add .
-git commit -m "Ajoute le planning des séances"
-git push -u origin feature/planning
-```
-
-Puis, sur GitHub, ouvrez une **Pull request** de `feature/planning` vers `main`. Un autre membre relit et valide avant le **Merge**. Évitez de travailler directement sur `main`.
-
-## Note
-
-L’origine CORS de développement autorisée est `http://localhost:4200`. Si vous changez le port Angular, adaptez la règle dans `Program.cs`. Les données de démonstration seront perdues au redémarrage de l’API.
+Cette version est un socle de démonstration. Les séances sont définies dans l’API et réinitialisées à son redémarrage. La base de données, les comptes utilisateurs, les réservations et les paiements ne sont pas encore configurés.
