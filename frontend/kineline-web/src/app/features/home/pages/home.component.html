@@ -1,0 +1,27 @@
+<main class="page">
+  <section class="hero">
+    <p class="eyebrow">CENTRE KINELINE</p>
+    <h1>Vos séances, en un coup d’œil</h1>
+    <p class="subtitle">Retrouvez les activités du centre et gérez votre compte en ligne.</p>
+  </section>
+
+  <section class="status" aria-live="polite">
+    <span class="dot" [class.dot-error]="error()"></span>
+    <span>{{ error() || status() }}</span>
+  </section>
+
+  <section class="courses">
+    <h2>Séances de démonstration</h2>
+    @for (course of courses(); track course.id) {
+      <article class="course-card">
+        <div>
+          <h3>{{ course.activity }}</h3>
+          <p>{{ course.day }} · {{ course.startTime }}</p>
+        </div>
+        <span class="places">{{ course.capacity - course.reserved }} places</span>
+      </article>
+    } @empty {
+      @if (!error()) { <p>Chargement des séances…</p> }
+    }
+  </section>
+</main>

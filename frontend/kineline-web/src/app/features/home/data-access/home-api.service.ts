@@ -1,12 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Course } from './course.model';
-
-const API_URL = 'http://localhost:5080/api';
+import { API_URL } from '../../../core/api/api-url';
+import { Course } from '../models/course.model';
 
 @Injectable({ providedIn: 'root' })
-export class ApiService {
+export class HomeApiService {
   private readonly http = inject(HttpClient);
 
   getHealth(): Observable<{ status: string; message: string; database: string }> {

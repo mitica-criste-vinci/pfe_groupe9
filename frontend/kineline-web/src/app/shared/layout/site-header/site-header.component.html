@@ -1,0 +1,12 @@
+<mat-toolbar>
+  <a mat-button routerLink="/" aria-label="Kineline, accueil">KINELINE</a>
+  <nav aria-label="Navigation du compte">
+    @if (auth.user(); as user) {
+      <a mat-button routerLink="/compte">{{ user.firstName }} {{ user.lastName }}</a>
+      <button mat-flat-button type="button" (click)="logout()">Se déconnecter</button>
+    } @else {
+      <a mat-button routerLink="/connexion">Se connecter</a>
+      <a mat-flat-button routerLink="/inscription">Créer un compte</a>
+    }
+  </nav>
+</mat-toolbar>
