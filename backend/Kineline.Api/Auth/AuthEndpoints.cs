@@ -67,7 +67,7 @@ public static class AuthEndpoints
 
             var roles = await users.GetRolesAsync(user);
             return Results.Ok(new AuthUserDto(user.Id, user.FirstName, user.LastName,
-                user.Email ?? "", roles.FirstOrDefault() ?? "Client"));
+                user.Email ?? "", roles.ToArray()));
         }).RequireAuthorization();
     }
 
@@ -75,7 +75,7 @@ public static class AuthEndpoints
     {
         using var scope = services.CreateScope();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var name in new[] { "Client", "Gestionnaire" })
+        foreach (var name in new[] { "Client", "Etudiant", "Gestionnaire" })
         {
             if (await roles.RoleExistsAsync(name)) continue;
             var result = await roles.CreateAsync(new IdentityRole(name));

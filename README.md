@@ -41,3 +41,9 @@ npm start
 ```
 
 Ouvrir `http://localhost:4200`. Pour arrêter l’API et le frontend, faire `Ctrl+C` dans leurs terminaux.
+
+## Rôles d’authentification
+
+Au démarrage, l’API initialise les rôles `Client`, `Etudiant` et `Gestionnaire` sans recréer ceux qui existent déjà. Une inscription publique attribue uniquement `Client`. Les réponses d’authentification et `GET /api/auth/me` renvoient les rôles du compte dans `user.roles`.
+
+Le rôle `Etudiant` est préparé dans l’authentification. L’attribution de ce rôle par un gestionnaire et les fonctions de création de profils clients, d’aide aux inscriptions et paiements sur place et de prise des présences restent à développer.

@@ -35,5 +35,5 @@ public sealed class LoginRequest
     public string Password { get; init; } = "";
 }
 
-public sealed record AuthUserDto(string Id, string FirstName, string LastName, string Email, string Role);
+public sealed record AuthUserDto(string Id, string FirstName, string LastName, string Email, IReadOnlyList<string> Roles);
 public sealed record AuthResponse(string AccessToken, DateTime ExpiresAtUtc, AuthUserDto User);

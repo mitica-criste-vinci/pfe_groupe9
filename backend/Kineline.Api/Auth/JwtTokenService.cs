@@ -32,9 +32,7 @@ public sealed class JwtTokenService(IConfiguration configuration, UserManager<Ap
             SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(issuer, audience, claims, DateTime.UtcNow, expiresAt, credentials);
         var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
-        var primaryRole = roles.FirstOrDefault() ?? "Client";
-
         return new AuthResponse(accessToken, expiresAt,
-            new AuthUserDto(user.Id, user.FirstName, user.LastName, user.Email ?? "", primaryRole));
+            new AuthUserDto(user.Id, user.FirstName, user.LastName, user.Email ?? "", roles.ToArray()));
     }
 }
