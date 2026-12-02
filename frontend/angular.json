@@ -24,7 +24,8 @@
           "configurations": {
             "production": {
               "budgets": [{ "type": "initial", "maximumWarning": "500kB", "maximumError": "1MB" }],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "optimization": { "fonts": { "inline": false } }
             },
             "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
           },

@@ -1,14 +1,14 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ApiService } from './api.service';
-import { Course } from './course.model';
+import { HomeApiService } from '../../services/home-api.service';
+import { Course } from '../../models/course.model';
 
 @Component({
-  selector: 'app-root',
   standalone: true,
-  templateUrl: './app.component.html'
+  templateUrl: './home.component.html',
+  styleUrl: './home.component.css'
 })
-export class AppComponent implements OnInit {
-  private readonly api = inject(ApiService);
+export class HomeComponent implements OnInit {
+  private readonly api = inject(HomeApiService);
   readonly status = signal('Connexion à l’API…');
   readonly courses = signal<Course[]>([]);
   readonly error = signal('');

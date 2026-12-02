@@ -1,0 +1,33 @@
+<main class="auth-page">
+  <mat-card class="auth-card">
+    <mat-card-header>
+      <mat-card-title>Se connecter</mat-card-title>
+      <mat-card-subtitle>Accédez à votre compte Kineline.</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Adresse e-mail</mat-label>
+          <input matInput type="email" autocomplete="email" formControlName="email" required>
+          @if (form.controls.email.touched && form.controls.email.hasError('required')) { <mat-error>L’adresse e-mail est obligatoire.</mat-error> }
+          @if (form.controls.email.touched && form.controls.email.hasError('email')) { <mat-error>Saisissez une adresse e-mail valide.</mat-error> }
+          @if (form.controls.email.touched && form.controls.email.hasError('maxlength')) { <mat-error>L’adresse e-mail est trop longue.</mat-error> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Mot de passe</mat-label>
+          <input matInput type="password" autocomplete="current-password" formControlName="password" required>
+          @if (form.controls.password.touched && form.controls.password.invalid) { <mat-error>Le mot de passe est obligatoire.</mat-error> }
+        </mat-form-field>
+
+        @if (errorMessage()) { <p class="form-error" role="alert">{{ errorMessage() }}</p> }
+        <button mat-flat-button class="submit-button" type="submit" [disabled]="loading()">
+          @if (loading()) { <mat-spinner diameter="20" aria-label="Connexion en cours"></mat-spinner> } @else { Se connecter }
+        </button>
+      </form>
+    </mat-card-content>
+    <mat-card-actions>
+      <span>Pas encore de compte ?</span><a routerLink="/inscription">Créer un compte</a>
+    </mat-card-actions>
+  </mat-card>
+</main>

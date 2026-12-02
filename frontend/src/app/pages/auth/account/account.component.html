@@ -1,0 +1,21 @@
+<main class="auth-page">
+  <mat-card class="auth-card">
+    <mat-card-header>
+      <mat-card-title>Mon compte</mat-card-title>
+      <mat-card-subtitle>Votre profil Kineline</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (loading()) {
+        <div class="loading-state"><mat-spinner diameter="28" aria-label="Chargement du profil"></mat-spinner></div>
+      } @else if (user(); as profile) {
+        <dl class="profile-list">
+          <div><dt>Nom</dt><dd>{{ profile.firstName }} {{ profile.lastName }}</dd></div>
+          <div><dt>Adresse e-mail</dt><dd>{{ profile.email }}</dd></div>
+          <div><dt>Rôle(s)</dt><dd>{{ profile.roles.join(', ') }}</dd></div>
+        </dl>
+      } @else {
+        <p class="form-error" role="alert">{{ errorMessage() }}</p>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>
