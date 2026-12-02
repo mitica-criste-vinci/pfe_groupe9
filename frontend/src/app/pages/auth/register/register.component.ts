@@ -3,6 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -35,6 +36,12 @@ export class RegisterComponent {
   private readonly router = inject(Router);
   readonly loading = signal(false);
   readonly errorMessage = signal('');
+  readonly confirmPasswordErrorStateMatcher: ErrorStateMatcher = {
+    isErrorState: (control, form) => {
+      const passwordMismatch = control?.parent?.hasError('passwordMismatch') ?? false;
+      return !!control && (control.invalid || passwordMismatch) && (control.touched || !!form?.submitted);
+    }
+  };
   readonly form = this.formBuilder.group({
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
