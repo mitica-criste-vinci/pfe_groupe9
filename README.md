@@ -24,7 +24,7 @@ docker compose up -d
 Dans un terminal :
 
 ```bash
-cd backend/Kineline.Api
+cd backend
 dotnet tool restore
 dotnet ef database update
 dotnet run --urls http://localhost:5080
@@ -35,7 +35,7 @@ dotnet run --urls http://localhost:5080
 Dans un autre terminal :
 
 ```bash
-cd frontend/kineline-web
+cd frontend
 npm install
 npm start
 ```

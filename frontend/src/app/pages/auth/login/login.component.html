@@ -6,7 +6,7 @@
     </mat-card-header>
     <mat-card-content>
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Adresse e-mail</mat-label>
           <input matInput type="email" autocomplete="email" formControlName="email" required>
           @if (form.controls.email.touched && form.controls.email.hasError('required')) { <mat-error>L’adresse e-mail est obligatoire.</mat-error> }
@@ -14,7 +14,7 @@
           @if (form.controls.email.touched && form.controls.email.hasError('maxlength')) { <mat-error>L’adresse e-mail est trop longue.</mat-error> }
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Mot de passe</mat-label>
           <input matInput type="password" autocomplete="current-password" formControlName="password" required>
           @if (form.controls.password.touched && form.controls.password.invalid) { <mat-error>Le mot de passe est obligatoire.</mat-error> }

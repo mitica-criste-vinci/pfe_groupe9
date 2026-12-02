@@ -4,8 +4,8 @@
 mat-card-header { margin-bottom: 18px; }
 mat-card-title { color: #155e62; font-family: 'Manrope', sans-serif; font-size: 25px; font-weight: 800; }
 mat-card-subtitle { margin-top: 7px; color: #71878a; }
-form { display: grid; gap: 6px; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+form { display: grid; gap: 12px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
 mat-form-field { width: 100%; }
 .submit-button { width: 100%; min-height: 48px; margin: 8px 0 4px; border-radius: 12px; }
 .form-error { margin: 2px 0 8px; padding: 12px 14px; border-radius: 10px; background: #fff1f0; color: #a52e2e; font-size: 14px; }
