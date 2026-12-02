@@ -3,14 +3,14 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AuthUser } from '../../../../core/auth/auth.models';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthUser } from '../../../models/auth.models';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   standalone: true,
   imports: [MatCardModule, MatProgressSpinnerModule],
   templateUrl: './account.component.html',
-  styleUrl: '../../styles/auth-pages.css'
+  styleUrl: '../../../styles/auth-pages.css'
 })
 export class AccountComponent implements OnInit {
   private readonly auth = inject(AuthService);

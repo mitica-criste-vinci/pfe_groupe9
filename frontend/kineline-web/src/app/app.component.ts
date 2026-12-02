@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { SiteHeaderComponent } from './shared/layout/site-header/site-header.component';
+import { SiteHeaderComponent } from './components/layout/site-header/site-header.component';
 
 @Component({
   selector: 'app-root',

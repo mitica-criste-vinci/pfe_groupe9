@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { HomeApiService } from '../data-access/home-api.service';
-import { Course } from '../models/course.model';
+import { HomeApiService } from '../../services/home-api.service';
+import { Course } from '../../models/course.model';
 
 @Component({
   standalone: true,

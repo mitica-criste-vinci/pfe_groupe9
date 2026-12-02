@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
-import { AccountComponent } from './features/auth/pages/account/account.component';
-import { LoginComponent } from './features/auth/pages/login/login.component';
-import { RegisterComponent } from './features/auth/pages/register/register.component';
-import { HomeComponent } from './features/home/pages/home.component';
+import { authGuard } from './guards/auth.guard';
+import { AccountComponent } from './pages/auth/account/account.component';
+import { LoginComponent } from './pages/auth/login/login.component';
+import { RegisterComponent } from './pages/auth/register/register.component';
+import { HomeComponent } from './pages/home/home.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, title: 'Kineline — Accueil' },

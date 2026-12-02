@@ -6,8 +6,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { getAuthErrorMessage } from '../../../../core/auth/auth-errors';
+import { AuthService } from '../../../services/auth.service';
+import { getAuthErrorMessage } from '../../../utils/auth-errors';
 
 const matchingPasswords: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const password = control.get('password')?.value;
@@ -27,7 +27,7 @@ const notFutureDate: ValidatorFn = (control: AbstractControl): ValidationErrors 
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule],
   templateUrl: './register.component.html',
-  styleUrl: '../../styles/auth-pages.css'
+  styleUrl: '../../../styles/auth-pages.css'
 })
 export class RegisterComponent {
   private readonly formBuilder = inject(FormBuilder).nonNullable;

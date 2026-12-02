@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { API_URL } from '../api/api-url';
-import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from './auth.models';
+import { API_URL } from '../config/api-url';
+import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from '../models/auth.models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

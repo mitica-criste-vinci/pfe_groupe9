@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { API_URL } from '../../../core/api/api-url';
+import { API_URL } from '../config/api-url';
 import { Course } from '../models/course.model';
 
 @Injectable({ providedIn: 'root' })
