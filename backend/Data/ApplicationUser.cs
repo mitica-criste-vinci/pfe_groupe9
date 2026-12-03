@@ -8,4 +8,5 @@ public sealed class ApplicationUser : IdentityUser
     public required string LastName { get; set; }
     public DateOnly BirthDate { get; set; }
     public required string Address { get; set; }
+    public bool IsActive { get; set; } = true;
 }
