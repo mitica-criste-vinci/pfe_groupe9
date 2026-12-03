@@ -1,6 +1,6 @@
+using Kineline.Api.Data.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Kineline.Api.Data.Entities;
 
 namespace Kineline.Api.Data;
 
@@ -8,6 +8,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<Activity> Activities => Set<Activity>();
+    public DbSet<ActivitySchedule> ActivitySchedules => Set<ActivitySchedule>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<ClosurePeriod> ClosurePeriods => Set<ClosurePeriod>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();

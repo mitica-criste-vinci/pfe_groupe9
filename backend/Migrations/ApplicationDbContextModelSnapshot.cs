@@ -128,6 +128,45 @@ namespace Kineline.Api.Migrations
                     b.ToTable("Activity", (string)null);
                 });
 
+            modelBuilder.Entity("Kineline.Api.Data.Entities.ActivitySchedule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ActivityId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CoachName")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly>("LocalStartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId", "DayOfWeek", "LocalStartTime")
+                        .IsUnique();
+
+                    b.ToTable("ActivitySchedule", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ActivitySchedule_Capacity_Positive", "\"Capacity\" > 0");
+
+                            t.HasCheckConstraint("CK_ActivitySchedule_Duration_Positive", "\"DurationMinutes\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Kineline.Api.Data.Entities.ClientSubscription", b =>
                 {
                     b.Property<int>("Id")
@@ -344,7 +383,6 @@ namespace Kineline.Api.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("CoachName")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<int>("DurationMinutes")
@@ -566,6 +604,15 @@ namespace Kineline.Api.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Kineline.Api.Data.Entities.ActivitySchedule", b =>
+                {
+                    b.HasOne("Kineline.Api.Data.Entities.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.ClientSubscription", b =>

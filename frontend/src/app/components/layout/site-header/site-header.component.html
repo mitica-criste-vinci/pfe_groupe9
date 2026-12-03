@@ -1,5 +1,11 @@
 <mat-toolbar>
   <a mat-button routerLink="/" aria-label="Kineline, accueil">KINELINE</a>
+  <nav class="activity-nav" aria-label="Activités">
+    @for (activity of activityPages; track activity.slug) {
+      <a mat-button [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
+         ariaCurrentWhenActive="page">{{ activity.name }}</a>
+    }
+  </nav>
   <nav aria-label="Navigation du compte">
     @if (auth.user(); as user) {
       <a mat-button routerLink="/compte">{{ user.firstName }} {{ user.lastName }}</a>

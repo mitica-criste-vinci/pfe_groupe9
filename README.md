@@ -27,7 +27,7 @@ Dans un terminal :
 cd backend
 dotnet tool restore
 dotnet ef database update
-dotnet run --urls http://localhost:5080
+dotnet run --urls http://localhost:5000
 ```
 
 ### Frontend

@@ -1,18 +1,20 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from '../../../services/auth.service';
+import { activityPages } from '../../../config/activities';
 
 @Component({
   selector: 'app-site-header',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatToolbarModule],
+  imports: [RouterLink, RouterLinkActive, MatButtonModule, MatToolbarModule],
   templateUrl: './site-header.component.html',
   styleUrl: './site-header.component.css'
 })
 export class SiteHeaderComponent {
   readonly auth = inject(AuthService);
+  readonly activityPages = activityPages;
   private readonly router = inject(Router);
 
   logout(): void {

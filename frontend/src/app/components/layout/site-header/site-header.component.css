@@ -1,1 +1,15 @@
-mat-toolbar { justify-content: space-between; }
+mat-toolbar {
+  height: auto;
+  min-height: 64px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 4px;
+}
+
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.activity-nav a.current { background: #dcefeb; color: #085c60; }
+
+@media (max-width: 720px) {
+  .activity-nav { order: 1; width: 100%; }
+}
