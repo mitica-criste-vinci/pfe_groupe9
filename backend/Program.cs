@@ -3,6 +3,7 @@ using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
+using Kineline.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
 const string angularDev = "AngularDev";
 builder.Services.AddCors(options => options.AddPolicy(angularDev, policy => policy
     .WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddControllers();
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
@@ -40,6 +42,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager();
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -61,27 +64,7 @@ app.UseCors(angularDev);
 app.UseAuthentication();
 app.UseAuthorization();
 
-await AuthEndpoints.EnsureRolesAsync(app.Services);
+await AuthRoleSeeder.EnsureRolesAsync(app.Services);
 
-app.MapGet("/api/health", async (ApplicationDbContext database, CancellationToken cancellationToken) =>
-{
-    var connected = await database.Database.CanConnectAsync(cancellationToken);
-    return Results.Ok(new
-    {
-        status = connected ? "ok" : "degraded",
-        message = "L’API Kineline répond.",
-        database = connected ? "connectée" : "indisponible"
-    });
-});
-
-app.MapGet("/api/courses", () => Results.Ok(new[]
-{
-    new Course(1, "Aquabike", "Lundi", "18:30", 12, 8),
-    new Course(2, "Aquagym", "Mardi", "09:45", 10, 4),
-    new Course(3, "Aquapower", "Jeudi", "18:30", 12, 6)
-}));
-
-app.MapAuthEndpoints();
+app.MapControllers();
 app.Run();
-
-record Course(int Id, string Activity, string Day, string StartTime, int Capacity, int Reserved);
