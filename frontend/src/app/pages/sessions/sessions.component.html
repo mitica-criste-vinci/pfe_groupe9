@@ -1,0 +1,56 @@
+<main class="page">
+  <h1>{{ selectedActivity()?.name ?? (activeActivity() | titlecase) ?? 'Séances' }}</h1>
+  @if (activeActivity()) {
+    <form [formGroup]="filters" (ngSubmit)="applyFilters()">
+      <label>Date à Bruxelles
+        <input type="date" formControlName="date" />
+      </label>
+      <button mat-flat-button type="submit">Filtrer</button>
+    </form>
+  }
+
+  @if (loading()) {
+    <p role="status">Chargement des séances…</p>
+  } @else if (listError()) {
+    <p role="alert">{{ listError() }}</p>
+  } @else if (activeActivity()) {
+    @for (session of sessions(); track session.id) {
+      <article class="course-card">
+        <div>
+          <h2>{{ session.activity }}</h2>
+          <time [attr.datetime]="session.startsAtUtc">{{ formatStart(session.startsAtUtc) }}</time>
+          <span> · {{ session.durationInMinutes }} min</span>
+        </div>
+        <span class="places">{{ availablePlaces(session) }} places libres</span>
+      </article>
+    } @empty {
+      <p>Aucune séance pour ces critères.</p>
+    }
+  } @else {
+    <p>Choisissez une activité dans le menu.</p>
+  }
+
+  @if (auth.user()?.roles?.includes('Gestionnaire')) {
+    @if (catalogError()) {
+      <p role="alert">{{ catalogError() }}</p>
+    }
+    @if (selectedActivity(); as activity) {
+      <h2>Paramètres · {{ activity.name }}</h2>
+      <form [formGroup]="settings" (ngSubmit)="saveSettings()" ngNativeValidate>
+        <label>Capacité
+          <input type="number" formControlName="capacity" min="1" step="1" required />
+        </label>
+        <label>Durée (minutes)
+          <input type="number" formControlName="durationInMinutes" min="1" step="1" required />
+        </label>
+        <button mat-flat-button type="submit" [disabled]="settings.invalid || saving()">Enregistrer</button>
+      </form>
+      @if (settingsError()) {
+        <p role="alert">{{ settingsError() }}</p>
+      }
+      @if (notice()) {
+        <p role="status">{{ notice() }}</p>
+      }
+    }
+  }
+</main>

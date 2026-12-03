@@ -3,6 +3,7 @@ using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
+using Kineline.Api.Sessions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +11,14 @@ using Microsoft.IdentityModel.Tokens;
 
 DotEnvConfiguration.Load();
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration["Urls"] ??= "http://localhost:5080";
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("La chaîne ConnectionStrings:DefaultConnection est requise.");
+                       ?? throw new InvalidOperationException(
+                           "La chaîne ConnectionStrings:DefaultConnection est requise.");
 var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("La clé Jwt:Key doit être définie dans le fichier .env ou l’environnement.");
+             ?? throw new InvalidOperationException(
+                 "La clé Jwt:Key doit être définie dans le fichier .env ou l’environnement.");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "Kineline.Api";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "Kineline.Web";
 
@@ -55,6 +59,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         RoleClaimType = ClaimTypes.Role
     });
 builder.Services.AddAuthorization();
+builder.Services.AddHostedService<SessionScheduleWorker>();
 
 var app = builder.Build();
 app.UseCors(angularDev);
@@ -74,14 +79,6 @@ app.MapGet("/api/health", async (ApplicationDbContext database, CancellationToke
     });
 });
 
-app.MapGet("/api/courses", () => Results.Ok(new[]
-{
-    new Course(1, "Aquabike", "Lundi", "18:30", 12, 8),
-    new Course(2, "Aquagym", "Mardi", "09:45", 10, 4),
-    new Course(3, "Aquapower", "Jeudi", "18:30", 12, 6)
-}));
-
 app.MapAuthEndpoints();
+app.MapSessionEndpoints();
 app.Run();
-
-record Course(int Id, string Activity, string Day, string StartTime, int Capacity, int Reserved);

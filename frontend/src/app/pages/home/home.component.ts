@@ -1,16 +1,20 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { HomeApiService } from '../../services/home-api.service';
-import { Course } from '../../models/course.model';
+import { RouterLink } from '@angular/router';
+import { Activity } from '../../models/session.model';
+import { SessionsService } from '../../services/sessions.service';
 
 @Component({
   standalone: true,
+  imports: [RouterLink],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
 export class HomeComponent implements OnInit {
   private readonly api = inject(HomeApiService);
+  private readonly sessionsApi = inject(SessionsService);
   readonly status = signal('Connexion à l’API…');
-  readonly courses = signal<Course[]>([]);
+  readonly activities = signal<Activity[]>([]);
   readonly error = signal('');
 
   ngOnInit(): void {
@@ -22,9 +26,9 @@ export class HomeComponent implements OnInit {
       }
     });
 
-    this.api.getCourses().subscribe({
-      next: (courses) => this.courses.set(courses),
-      error: () => this.error.set('Les séances n’ont pas pu être chargées.')
+    this.sessionsApi.listActivities().subscribe({
+      next: (activities) => this.activities.set(activities),
+      error: () => this.error.set('Les activités n’ont pas pu être chargées.')
     });
   }
 }

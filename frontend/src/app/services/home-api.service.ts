@@ -2,7 +2,6 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../config/api-url';
-import { Course } from '../models/course.model';
 
 @Injectable({ providedIn: 'root' })
 export class HomeApiService {
@@ -12,7 +11,4 @@ export class HomeApiService {
     return this.http.get<{ status: string; message: string; database: string }>(`${API_URL}/health`);
   }
 
-  getCourses(): Observable<Course[]> {
-    return this.http.get<Course[]>(`${API_URL}/courses`);
-  }
 }

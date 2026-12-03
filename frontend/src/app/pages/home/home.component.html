@@ -11,17 +11,17 @@
   </section>
 
   <section class="courses">
-    <h2>Séances de démonstration</h2>
-    @for (course of courses(); track course.id) {
+    <h2>Activités aquatiques</h2>
+    @for (activity of activities(); track activity.code) {
       <article class="course-card">
         <div>
-          <h3>{{ course.activity }}</h3>
-          <p>{{ course.day }} · {{ course.startTime }}</p>
+          <h3>{{ activity.name }}</h3>
+          <p>{{ activity.durationInMinutes }} min</p>
         </div>
-        <span class="places">{{ course.capacity - course.reserved }} places</span>
+        <a routerLink="/sessions" [queryParams]="{ activity: activity.code }">Voir les séances</a>
       </article>
     } @empty {
-      @if (!error()) { <p>Chargement des séances…</p> }
+      @if (!error()) { <p>Chargement des activités…</p> }
     }
   </section>
 </main>

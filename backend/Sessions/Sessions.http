@@ -1,0 +1,89 @@
+@api = http://localhost:5080/api
+
+### Aquabike sessions and Angular CORS
+GET {{api}}/sessions?activity=aquabike
+Origin: http://localhost:4200
+
+> {%
+  client.test("Aquabike returns 11 weekly sessions", () => {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(Array.isArray(response.body) && response.body.length === 11);
+    client.assert(response.body.every(session =>
+      session.activity === "Aquabike" &&
+      typeof session.startsAtUtc === "string" &&
+      Number.isInteger(session.capacity) &&
+      Number.isInteger(session.durationInMinutes) &&
+      Number.isInteger(session.reserved) && session.reserved >= 0));
+    client.assert(response.headers.valueOf("Access-Control-Allow-Origin") === "http://localhost:4200");
+  });
+%}
+
+### Aquagym sessions
+GET {{api}}/sessions?activity=aquagym
+
+> {%
+  client.test("Aquagym returns six weekly sessions", () => {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(Array.isArray(response.body) && response.body.length === 6);
+    client.assert(response.body.every(session => session.activity.toLowerCase().startsWith("aquagym")));
+  });
+%}
+
+### Aquapower sessions
+GET {{api}}/sessions?activity=aquapower
+
+> {%
+  client.test("Aquapower returns four weekly sessions", () => {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(Array.isArray(response.body) && response.body.length === 4);
+    client.assert(response.body.every(session => session.activity === "Aquapower"));
+  });
+%}
+
+### Aquabike on the next Monday
+< {%
+  const monday = new Date();
+  const daysUntilMonday = (8 - monday.getUTCDay()) % 7 || 7;
+  monday.setUTCDate(monday.getUTCDate() + daysUntilMonday);
+  request.variables.set("monday", monday.toISOString().slice(0, 10));
+%}
+GET {{api}}/sessions?activity=aquabike&date={{monday}}
+
+> {%
+  client.test("Date filter returns the three Monday Aquabike sessions", () => {
+    client.assert(response.status === 200, "Expected HTTP 200");
+    client.assert(Array.isArray(response.body) && response.body.length === 3);
+    const monday = request.variables.get("monday");
+    client.assert(response.body.every(session =>
+      session.activity === "Aquabike" && session.startsAtUtc.startsWith(monday + "T")));
+    client.assert(response.body.every((session, index, sessions) =>
+      index === 0 || Date.parse(sessions[index - 1].startsAtUtc) <= Date.parse(session.startsAtUtc)));
+  });
+%}
+
+### Missing activity
+GET {{api}}/sessions
+
+> {%
+  client.test("Activity is required", () => {
+    client.assert(response.status === 400, "Expected HTTP 400");
+  });
+%}
+
+### Unknown activity
+GET {{api}}/sessions?activity=unknown
+
+> {%
+  client.test("Unknown activity is rejected", () => {
+    client.assert(response.status === 400, "Expected HTTP 400");
+  });
+%}
+
+### Invalid date
+GET {{api}}/sessions?activity=aquabike&date=not-a-date
+
+> {%
+  client.test("Invalid date is rejected", () => {
+    client.assert(response.status === 400, "Expected HTTP 400");
+  });
+%}

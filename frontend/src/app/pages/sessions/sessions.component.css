@@ -1,0 +1,10 @@
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+label { display: grid; gap: .4rem; }
+input { font: inherit; border: 1px solid #71878a; border-radius: .5rem; padding: .6rem; }
+.course-card h2 { font-size: 1.1rem; margin: 0 0 .4rem; }
