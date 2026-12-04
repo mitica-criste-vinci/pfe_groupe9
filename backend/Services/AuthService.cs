@@ -43,7 +43,7 @@ public sealed class AuthService(
             return new AuthOperationResult<AuthResponse>(ValidationErrors: identityErrors);
         }
 
-        await users.AddToRoleAsync(user, "Client");
+        await users.AddToRoleAsync(user, nameof(AppRole.Client));
         return new AuthOperationResult<AuthResponse>(await tokens.CreateAsync(user));
     }
 

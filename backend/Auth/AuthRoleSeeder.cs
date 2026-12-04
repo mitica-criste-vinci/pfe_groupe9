@@ -8,7 +8,7 @@ public static class AuthRoleSeeder
     {
         using var scope = services.CreateScope();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var name in new[] { "Client", "Etudiant", "Gestionnaire" })
+        foreach (var name in Enum.GetNames<AppRole>())
         {
             if (await roles.RoleExistsAsync(name)) continue;
             var result = await roles.CreateAsync(new IdentityRole(name));
