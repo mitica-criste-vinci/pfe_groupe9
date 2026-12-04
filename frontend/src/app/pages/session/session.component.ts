@@ -1,0 +1,65 @@
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { isCancelled, remainingPlaces, sessionDate } from '../../models/session.model';
+import { SessionsService } from '../../services/sessions.service';
+
+@Component({
+  imports: [RouterLink],
+  template: `
+    <main class="page">
+      <a routerLink="/">← Retour au planning</a>
+      @let result = state();
+      @if (result.kind === 'ready') {
+        @let session = result.session;
+        <h1>{{ session.activityName }}</h1>
+        <dl>
+          <dt>Horaire</dt><dd>{{ date(session.startsAtUtc) }}</dd>
+          <dt>Durée</dt><dd>{{ session.durationMinutes }} min</dd>
+          @if (session.coachName) { <dt>Coach</dt><dd>{{ session.coachName }}</dd> }
+          @if (isCancelled(session)) {
+            <dt>Statut</dt><dd>Annulée @if (session.cancellationReason) { · {{ session.cancellationReason }} }</dd>
+          } @else {
+            <dt>Places restantes</dt><dd>{{ remainingPlaces(session) }} sur {{ session.capacity }}</dd>
+          }
+        </dl>
+      } @else if (result.kind === 'error') {
+        <p role="alert">{{ result.message }}</p>
+      } @else {
+        <p role="status">Chargement de la séance…</p>
+      }
+    </main>
+  `,
+  styles: `
+    h1 { margin-top: 24px; }
+    a { color: #085c60; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 20px; padding: 20px;
+      background: white; border-radius: 14px; }
+    dt { font-weight: 700; }
+    dd { margin: 0; }
+  `
+})
+export class SessionComponent {
+  private readonly sessionsService = inject(SessionsService);
+  readonly date = sessionDate;
+  readonly isCancelled = isCancelled;
+  readonly remainingPlaces = remainingPlaces;
+  readonly state = toSignal(inject(ActivatedRoute).paramMap.pipe(
+    switchMap(params => {
+      const id = Number(params.get('id'));
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        return of({ kind: 'error' as const, message: 'Cette séance est introuvable.' });
+      }
+      return this.sessionsService.getById(id).pipe(
+        map(session => ({ kind: 'ready' as const, session })),
+        catchError((error: HttpErrorResponse) => of({
+          kind: 'error' as const,
+          message: error.status === 404 ? 'Cette séance est introuvable.' : 'Impossible de charger la séance.'
+        })),
+        startWith({ kind: 'loading' as const })
+      );
+    })
+  ), { initialValue: { kind: 'loading' as const } });
+}

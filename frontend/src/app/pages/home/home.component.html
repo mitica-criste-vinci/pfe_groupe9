@@ -1,15 +1,29 @@
-<main class="page">
-  <section class="hero">
-    <p class="eyebrow">CENTRE KINELINE</p>
-    <h1>Vos séances, en un coup d’œil</h1>
-    <p class="subtitle">Retrouvez les activités du centre et gérez votre compte en ligne.</p>
-  </section>
+<main class="page calendar-page">
+  <header class="calendar-header">
+    <h1>{{ activity ? activity.name : 'Planning des séances' }}</h1>
+    <div class="calendar-toolbar">
+      <h2 id="calendar-month" aria-live="polite">{{ monthLabel() }}</h2>
+      <div class="calendar-controls">
+        <button type="button" class="arrow" aria-label="Mois précédent" (click)="moveMonth(-1)">‹</button>
+        <button type="button" (click)="showCurrentMonth()">Aujourd’hui</button>
+        <button type="button" class="arrow" aria-label="Mois suivant" (click)="moveMonth(1)">›</button>
+      </div>
+    </div>
+  </header>
 
-  <section class="status" aria-live="polite">
-    <span class="dot" [class.dot-error]="error()"></span>
-    <span>{{ error() || status() }}</span>
-  </section>
+  @let result = state();
+  @if (result.kind === 'loading') {
+    <p class="feedback" role="status">Chargement des séances…</p>
+  } @else if (result.kind === 'error') {
+    <div class="feedback">
+      <p role="alert">Impossible de charger les séances.</p>
+      <button type="button" (click)="retry()">Réessayer</button>
+    </div>
+  } @else if (!result.sessions.length) {
+    <p class="feedback" role="status">Aucune séance ce mois-ci.</p>
+  }
 
+<<<<<<< HEAD
   <section class="courses">
     <h2>Activités aquatiques</h2>
     @for (activity of activities(); track activity.code) {
@@ -24,4 +38,44 @@
       @if (!error()) { <p>Chargement des activités…</p> }
     }
   </section>
+=======
+  <p class="scroll-hint">Faites défiler le calendrier pour voir toute la semaine.</p>
+  <div class="calendar-scroll" role="region" aria-labelledby="calendar-month" tabindex="0">
+    <table class="calendar" aria-labelledby="calendar-month" [attr.aria-busy]="result.kind === 'loading'">
+      <thead>
+        <tr>
+          @for (weekday of weekdays; track weekday) {
+            <th scope="col">{{ weekday }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (week of weeks(); track week[0].key) {
+          <tr>
+            @for (day of week; track day.key) {
+              <td [class.outside-month]="!day.inMonth" [class.today]="day.key === today">
+                <time class="day-number" [attr.datetime]="day.key" [attr.aria-label]="day.label"
+                      [attr.aria-current]="day.key === today ? 'date' : null">{{ day.number }}</time>
+                @if (day.sessions.length) {
+                  <ul class="day-sessions">
+                    @for (session of day.sessions; track session.id) {
+                      <li>
+                        <a class="calendar-session" [class.unavailable]="unavailable(session)"
+                           [routerLink]="['/seances', session.id]">
+                          <time [attr.datetime]="session.startsAtUtc">{{ time(session) }}</time>
+                          @if (!activity) { <span class="activity-name">{{ session.activityName }}</span> }
+                          <span class="availability">{{ availability(session) }}</span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+>>>>>>> origin/dev
 </main>

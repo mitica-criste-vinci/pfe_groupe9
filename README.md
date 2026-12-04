@@ -7,7 +7,7 @@ Application web Angular avec une API ASP.NET Core et PostgreSQL.
 - Docker Desktop
 - .NET SDK 10
 - Node.js et npm
-- Le fichier `.env` à la racine du dépôt. L’API et EF Core le chargent automatiquement.
+- Un fichier `.env` à la racine du dépôt.
 
 ## Lancer le projet
 
@@ -27,7 +27,7 @@ Dans un terminal :
 cd backend
 dotnet tool restore
 dotnet ef database update
-dotnet run --urls http://localhost:5080
+dotnet run --urls http://localhost:5000
 ```
 
 ### Frontend
@@ -41,6 +41,10 @@ npm start
 ```
 
 Ouvrir `http://localhost:4200`. Pour arrêter l’API et le frontend, faire `Ctrl+C` dans leurs terminaux.
+
+## Base de données
+
+Le schéma métier est géré par les migrations EF Core dans `backend/Migrations`. Pour appliquer les migrations existantes à la base de données, lance `dotnet ef database update` depuis le dossier `backend`. La commande `dotnet build` compile le projet, mais ne modifie pas la base de données.
 
 ## Rôles d’authentification
 

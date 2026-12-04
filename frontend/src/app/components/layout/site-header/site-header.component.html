@@ -1,9 +1,16 @@
 <mat-toolbar>
   <a mat-button routerLink="/" aria-label="Kineline, accueil">KINELINE</a>
+<<<<<<< HEAD
   <nav class="activity-nav" aria-label="Activités aquatiques">
     @for (activity of activities; track activity.code) {
       <a mat-button routerLink="/sessions" [queryParams]="{ activity: activity.code }"
         routerLinkActive="active-activity" ariaCurrentWhenActive="page">{{ activity.name }}</a>
+=======
+  <nav class="activity-nav" aria-label="Activités">
+    @for (activity of activityPages; track activity.slug) {
+      <a mat-button [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
+         ariaCurrentWhenActive="page">{{ activity.name }}</a>
+>>>>>>> origin/dev
     }
   </nav>
   <nav aria-label="Navigation du compte">

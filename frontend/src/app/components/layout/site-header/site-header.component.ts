@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { AuthService } from '../../../services/auth.service';
+import { activityPages } from '../../../config/activities';
 
 @Component({
   selector: 'app-site-header',
@@ -13,11 +14,15 @@ import { AuthService } from '../../../services/auth.service';
 })
 export class SiteHeaderComponent {
   readonly auth = inject(AuthService);
+<<<<<<< HEAD
   readonly activities = [
     { code: 'aquabike', name: 'Aquabike' },
     { code: 'aquagym', name: 'Aquagym' },
     { code: 'aquapower', name: 'Aquapower' }
   ];
+=======
+  readonly activityPages = activityPages;
+>>>>>>> origin/dev
   private readonly router = inject(Router);
 
   logout(): void {

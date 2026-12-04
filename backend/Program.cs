@@ -3,7 +3,12 @@ using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
+<<<<<<< HEAD
 using Kineline.Api.Sessions;
+=======
+using Kineline.Api.Filters;
+using Kineline.Api.Services;
+>>>>>>> origin/dev
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +33,7 @@ if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
 const string angularDev = "AngularDev";
 builder.Services.AddCors(options => options.AddPolicy(angularDev, policy => policy
     .WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddControllers();
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
@@ -44,6 +50,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager();
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -61,13 +68,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddAuthorization();
 builder.Services.AddHostedService<SessionScheduleWorker>();
 
+builder.Services.AddScoped<RequireActivityFilter>();
+
+builder.Services.AddScoped<IActivityScheduleService, ActivityScheduleService>();
+builder.Services.AddScoped<ISessionsService, SessionsService>();
+builder.Services.AddHostedService<SessionGenerationWorker>();
+
 var app = builder.Build();
 app.UseCors(angularDev);
 app.UseAuthentication();
 app.UseAuthorization();
 
-await AuthEndpoints.EnsureRolesAsync(app.Services);
+await AuthRoleSeeder.EnsureRolesAsync(app.Services);
 
+<<<<<<< HEAD
 app.MapGet("/api/health", async (ApplicationDbContext database, CancellationToken cancellationToken) =>
 {
     var connected = await database.Database.CanConnectAsync(cancellationToken);
@@ -82,3 +96,7 @@ app.MapGet("/api/health", async (ApplicationDbContext database, CancellationToke
 app.MapAuthEndpoints();
 app.MapSessionEndpoints();
 app.Run();
+=======
+app.MapControllers();
+app.Run();
+>>>>>>> origin/dev

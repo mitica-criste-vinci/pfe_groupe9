@@ -1,12 +1,18 @@
 mat-toolbar {
   height: auto;
   min-height: 64px;
+<<<<<<< HEAD
   flex-wrap: wrap;
   justify-content: space-between;
+=======
+  justify-content: space-between;
+  flex-wrap: wrap;
+>>>>>>> origin/dev
   gap: 4px 12px;
   padding-block: 4px;
 }
 
+<<<<<<< HEAD
 nav {
   display: flex;
   flex-wrap: wrap;
@@ -21,4 +27,11 @@ nav {
   .activity-nav {
     flex-basis: 100%;
   }
+=======
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.activity-nav a.current { background: #dcefeb; color: #085c60; }
+
+@media (max-width: 720px) {
+  .activity-nav { order: 1; width: 100%; }
+>>>>>>> origin/dev
 }
