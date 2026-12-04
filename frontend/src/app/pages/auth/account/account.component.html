@@ -1,20 +1,168 @@
 <main class="auth-page">
-  <mat-card class="auth-card">
+  <mat-card class="auth-card register-card">
     <mat-card-header>
-      <mat-card-title>Mon compte</mat-card-title>
-      <mat-card-subtitle>Votre profil Kineline</mat-card-subtitle>
+      <mat-card-title>
+        <button mat-icon-button type="button" aria-label="Retour au menu principal" (click)="goBack()">
+          <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>
+        </button>
+        Mon profil
+        @if (profile() && !editingProfile()) {
+          <button mat-icon-button type="button" aria-label="Modifier mes informations" (click)="startEditingProfile()">
+            <mat-icon fontSet="material-symbols-outlined">edit</mat-icon>
+          </button>
+        }
+      </mat-card-title>
+      <mat-card-subtitle>Gérez vos informations de membre Kineline.</mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
       @if (loading()) {
         <div class="loading-state"><mat-spinner diameter="28" aria-label="Chargement du profil"></mat-spinner></div>
-      } @else if (user(); as profile) {
-        <dl class="profile-list">
-          <div><dt>Nom</dt><dd>{{ profile.firstName }} {{ profile.lastName }}</dd></div>
-          <div><dt>Adresse e-mail</dt><dd>{{ profile.email }}</dd></div>
-          <div><dt>Rôle(s)</dt><dd>{{ profile.roles.join(', ') }}</dd></div>
-        </dl>
+      } @else if (profile(); as member) {
+        @if (profileError()) { <p class="form-error" role="alert">{{ profileError() }}</p> }
+        @if (profileMessage()) { <p role="status">{{ profileMessage() }}</p> }
+
+        @if (!editingProfile()) {
+          <section aria-labelledby="identity-heading">
+            <h2 id="identity-heading">Identité</h2>
+            <div class="profile-details">
+              <div class="profile-detail">
+                <span>Prénom</span>
+                <strong>{{ member.firstName }}</strong>
+              </div>
+              <div class="profile-detail">
+                <span>Nom</span>
+                <strong>{{ member.lastName }}</strong>
+              </div>
+              <div class="profile-detail">
+                <span>Date de naissance</span>
+                <strong>{{ member.birthDate }}</strong>
+              </div>
+            </div>
+          </section>
+
+          <mat-divider />
+
+          <section aria-labelledby="contact-heading">
+            <h2 id="contact-heading">Coordonnées</h2>
+            <div class="profile-details">
+              <div class="profile-detail profile-detail-wide">
+                <span>Adresse e-mail</span>
+                <strong>{{ member.email }}</strong>
+              </div>
+              <div class="profile-detail profile-detail-wide">
+                <span>Adresse</span>
+                <strong>{{ member.address }}</strong>
+              </div>
+              <div class="profile-detail">
+                <span>Numéro de téléphone</span>
+                <strong>{{ member.phoneNumber || 'Non renseigné' }}</strong>
+              </div>
+              <div class="profile-detail">
+                <span>Contact par SMS</span>
+                <strong>{{ member.smsContactConsent ? 'Accepté' : 'Non accepté' }}</strong>
+              </div>
+            </div>
+          </section>
+          @if (!member.phoneNumber) {
+            <button mat-stroked-button class="phone-sms-button" type="button" (click)="startEditingProfile()">
+              <mat-icon fontSet="material-symbols-outlined">sms</mat-icon>
+              Ajouter un numéro de téléphone pour les SMS
+            </button>
+          }
+        } @else {
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+            <div class="form-grid">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Prénom</mat-label>
+                <input matInput autocomplete="given-name" formControlName="firstName" required>
+                @if (profileForm.controls.firstName.touched && profileForm.controls.firstName.hasError('required')) { <mat-error>Le prénom est obligatoire.</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Nom</mat-label>
+                <input matInput autocomplete="family-name" formControlName="lastName" required>
+                @if (profileForm.controls.lastName.touched && profileForm.controls.lastName.hasError('required')) { <mat-error>Le nom est obligatoire.</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Date de naissance</mat-label>
+                <input matInput type="date" autocomplete="bday" formControlName="birthDate" required>
+                @if (profileForm.controls.birthDate.touched && profileForm.controls.birthDate.hasError('required')) { <mat-error>La date de naissance est obligatoire.</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Adresse e-mail</mat-label>
+                <input matInput type="email" autocomplete="email" formControlName="email" required>
+                @if (profileForm.controls.email.touched && profileForm.controls.email.hasError('required')) { <mat-error>L’adresse e-mail est obligatoire.</mat-error> }
+                @if (profileForm.controls.email.touched && profileForm.controls.email.hasError('email')) { <mat-error>Saisissez une adresse e-mail valide.</mat-error> }
+              </mat-form-field>
+            </div>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Adresse</mat-label>
+              <input matInput autocomplete="street-address" formControlName="address" required>
+              @if (profileForm.controls.address.touched && profileForm.controls.address.hasError('required')) { <mat-error>L’adresse est obligatoire.</mat-error> }
+              @if (profileForm.controls.address.touched && profileForm.controls.address.hasError('minlength')) { <mat-error>L’adresse doit contenir au moins 5 caractères.</mat-error> }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Numéro de téléphone</mat-label>
+                <span matTextPrefix>+32&nbsp;</span>
+                <input matInput type="tel" autocomplete="tel" placeholder="4XX XX XX XX" formControlName="phoneNumber">
+                @if (profileForm.controls.phoneNumber.touched && profileForm.controls.phoneNumber.hasError('belgianPhoneNumber')) { <mat-error>Saisissez les 8 ou 9 chiffres après +32.</mat-error> }
+            </mat-form-field>
+            @if (profileForm.hasError('smsPhoneRequired') && profileForm.controls.smsContactConsent.touched) { <p class="form-error" role="alert">Un numéro est requis pour accepter les contacts par SMS.</p> }
+
+            <mat-checkbox formControlName="smsContactConsent">
+              J’accepte d’être contacté(e) par SMS
+            </mat-checkbox>
+            <p>Cette préférence n’active pas l’envoi de SMS.</p>
+
+            <button mat-flat-button class="submit-button" type="submit" [disabled]="savingProfile()">
+              @if (savingProfile()) { Enregistrement… } @else { Enregistrer les modifications }
+            </button>
+            <button mat-button type="button" [disabled]="savingProfile()" (click)="cancelProfileEdit()">Annuler</button>
+          </form>
+        }
+
+        <mat-divider class="security-divider" />
+        <mat-accordion>
+          <mat-expansion-panel class="security-panel" [expanded]="editingPassword()" (opened)="startEditingPassword()" (closed)="cancelPasswordEdit()">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <mat-icon class="security-icon" fontSet="material-symbols-outlined">lock</mat-icon>
+                <span class="security-title">
+                  <strong>Sécurité du compte</strong>
+                  <small>Gérez votre mot de passe</small>
+                </span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+
+            @if (passwordMessage()) { <p role="status">{{ passwordMessage() }}</p> }
+            @if (passwordError()) { <p class="form-error" role="alert">{{ passwordError() }}</p> }
+            <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Mot de passe actuel</mat-label>
+                <input matInput type="password" autocomplete="current-password" formControlName="currentPassword" required>
+                @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.hasError('required')) { <mat-error>Le mot de passe actuel est obligatoire.</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Nouveau mot de passe</mat-label>
+                <input matInput type="password" autocomplete="new-password" formControlName="newPassword" required>
+                @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('minlength')) { <mat-error>Le nouveau mot de passe doit contenir au moins 12 caractères.</mat-error> }
+                @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.hasError('pattern')) { <mat-error>Il doit contenir une minuscule, une majuscule et un chiffre.</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Confirmer le nouveau mot de passe</mat-label>
+                <input matInput type="password" autocomplete="new-password" formControlName="confirmNewPassword" [errorStateMatcher]="confirmPasswordErrorStateMatcher" required>
+                @if (passwordForm.controls.confirmNewPassword.touched && passwordForm.controls.confirmNewPassword.hasError('required')) { <mat-error>La confirmation est obligatoire.</mat-error> }
+                @if (passwordForm.hasError('passwordMismatch') && passwordForm.controls.confirmNewPassword.touched) { <mat-error>Les nouveaux mots de passe ne correspondent pas.</mat-error> }
+              </mat-form-field>
+              <button mat-stroked-button class="submit-button" type="submit" [disabled]="changingPassword()">
+                @if (changingPassword()) { Modification… } @else { Confirmer le changement }
+              </button>
+            </form>
+          </mat-expansion-panel>
+        </mat-accordion>
       } @else {
-        <p class="form-error" role="alert">{{ errorMessage() }}</p>
+        <p class="form-error" role="alert">{{ profileError() }}</p>
       }
     </mat-card-content>
   </mat-card>

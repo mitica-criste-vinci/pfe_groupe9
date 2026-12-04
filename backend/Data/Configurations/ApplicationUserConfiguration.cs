@@ -9,5 +9,6 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
         builder.Property(user => user.IsActive).HasDefaultValue(true);
+        builder.Property(user => user.SmsContactConsent).HasDefaultValue(false);
     }
 }

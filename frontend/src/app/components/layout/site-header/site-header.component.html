@@ -6,13 +6,16 @@
          ariaCurrentWhenActive="page">{{ activity.name }}</a>
     }
   </nav>
-  <nav aria-label="Navigation du compte">
+  <nav class="account-nav" aria-label="Navigation du compte">
     @if (auth.user(); as user) {
-      <a mat-button routerLink="/compte">{{ user.firstName }} {{ user.lastName }}</a>
-      <button mat-flat-button type="button" (click)="logout()">Se déconnecter</button>
+      <a mat-flat-button class="account-button" routerLink="/compte">{{ user.firstName }} {{ user.lastName }}</a>
+      <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
+    } @else if (auth.accessToken) {
+      <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
+      <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
     } @else {
-      <a mat-button routerLink="/connexion">Se connecter</a>
-      <a mat-flat-button routerLink="/inscription">Créer un compte</a>
+      <a mat-stroked-button class="login-button" routerLink="/connexion">Se connecter</a>
+      <a mat-flat-button class="register-button" routerLink="/inscription">Créer un compte</a>
     }
   </nav>
 </mat-toolbar>

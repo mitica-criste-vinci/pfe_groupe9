@@ -5,9 +5,23 @@ mat-toolbar {
   flex-wrap: wrap;
   gap: 4px 12px;
   padding-block: 4px;
+  border-bottom: 1px solid #dcebe6;
+  background: #fff;
+  color: #174c4f;
 }
 
-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+nav[aria-label="Navigation du compte"] { justify-content: flex-end; }
+.account-button, .register-button {
+  --mdc-filled-button-container-color: #087e83;
+  --mdc-filled-button-label-text-color: #fff;
+  font-weight: 700;
+}
+.login-button, .logout-button {
+  --mdc-outlined-button-label-text-color: #155e62;
+  --mdc-outlined-button-outline-color: #9bbfba;
+  font-weight: 700;
+}
 .activity-nav a.current { background: #dcefeb; color: #085c60; }
 
 @media (max-width: 720px) {
