@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+
+.participants-page {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 56px;
+}
+
+.back-link {
+  margin-bottom: 16px;
+}
+
+.session-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 32px;
+  padding: 24px;
+}
+
+.session-info mat-card-header,
+.session-info mat-card-content {
+  margin: 0;
+  padding: 0;
+}
+
+.session-info mat-card-content {
+  margin-top: 12px;
+}
+
+.session-info p,
+.session-aside p {
+  margin: 0;
+}
+
+.session-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.session-aside mat-card-content,
+.session-aside mat-card-actions {
+  margin: 0;
+  padding: 0;
+}
+
+.session-aside mat-card-content {
+  text-align: right;
+}
+
+.session-aside mat-card-actions {
+  min-height: 0;
+}
+
+@media (max-width: 600px) {
+  .participants-page {
+    width: calc(100% - 32px);
+    padding: 24px 0 40px;
+  }
+
+  .session-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .session-aside {
+    align-items: stretch;
+  }
+
+  .session-aside mat-card-actions {
+    justify-content: flex-start;
+  }
+
+  .session-aside button {
+    width: 100%;
+  }
+}

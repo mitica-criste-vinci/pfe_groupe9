@@ -1,0 +1,13 @@
+<h2 mat-dialog-title>Retirer ce participant ?</h2>
+<mat-dialog-content>
+  <p>Retirer {{ data.participantName }} de la séance du {{ data.sessionLabel }} ?</p>
+  @if (data.usesSubscription) {
+    <mat-checkbox [checked]="restoreCredit()" (change)="restoreCredit.set($event.checked)">
+      Rendre la séance à l'abonnement
+    </mat-checkbox>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Fermer</button>
+  <button mat-flat-button type="button" (click)="confirm()">Retirer</button>
+</mat-dialog-actions>
