@@ -16,4 +16,6 @@ export const activityPages = [
   }
 ] as const;
 
-export type ActivityPage = (typeof activityPages)[number];
+export type ActivityPage = (typeof activityPages)[number] & {
+  photo?: { src: string; alt: string };
+};

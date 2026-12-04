@@ -85,7 +85,7 @@
       @for (session of sessions; track session.id) {
         <li>
           <a class="calendar-session" [class.unavailable]="unavailable(session)"
-             [routerLink]="['/seances', session.id]">
+             [routerLink]="[session.id]">
             <time [attr.datetime]="session.startsAtUtc">{{ time(session) }}</time>
             @if (!activity) { <span class="activity-name">{{ session.activityName }}</span> }
             <span class="availability">{{ availability(session) }}</span>

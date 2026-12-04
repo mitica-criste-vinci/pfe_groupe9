@@ -5,11 +5,7 @@ import { ActivityPage } from '../../config/activities';
 @Component({
   imports: [RouterLink],
   templateUrl: './activity-information.component.html',
-  styles: `
-    p { max-width: 58ch; font-size: 1.15rem; line-height: 1.65; }
-    a { display: inline-block; padding: .85rem 1.1rem; border-radius: var(--corner-control);
-        background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
-  `
+  styleUrl: './activity-information.component.css'
 })
 export class ActivityInformationComponent {
   private readonly route = inject(ActivatedRoute);

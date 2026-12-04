@@ -1,0 +1,5 @@
+p { max-width: 58ch; font-size: 1.15rem; line-height: 1.65; }
+a, button { display: inline-block; padding: .85rem 1.1rem; border-radius: var(--corner-control);
+        background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+section { margin-block: 2rem; }
+button { border: 0; font: inherit; cursor: pointer; }
