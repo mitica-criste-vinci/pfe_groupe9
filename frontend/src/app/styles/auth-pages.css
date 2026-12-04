@@ -12,6 +12,8 @@ mat-form-field { width: 100%; }
 mat-card-actions { display: flex; flex-wrap: wrap; gap: 6px; color: #62787b; font-size: 14px; }
 mat-card-actions a { color: #087e83; font-weight: 700; }
 .loading-state { display: flex; justify-content: center; padding: 28px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: #71878a; font-size: 13px; }
+.auth-divider::before, .auth-divider::after { flex: 1; height: 1px; background: #e3eeee; content: ''; }
 .profile-list { display: grid; gap: 16px; margin: 0; }
 .profile-list div { display: grid; gap: 4px; }
 .profile-list dt { color: #71878a; font-size: 13px; }

@@ -2,7 +2,15 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../config/api-url';
-import { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from '../models/auth.models';
+import {
+  AuthResponse,
+  AuthUser,
+  GoogleAuthRequest,
+  GoogleAuthResponse,
+  GoogleClientConfig,
+  LoginRequest,
+  RegisterRequest
+} from '../models/auth.models';
 import { MemberProfile } from '../models/profile.model';
 
 @Injectable({ providedIn: 'root' })
@@ -36,6 +44,18 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${API_URL}/auth/login`, request).pipe(
       tap((response) => this.accept(response))
+    );
+  }
+
+  getGoogleClientConfig(): Observable<GoogleClientConfig> {
+    return this.http.get<GoogleClientConfig>(`${API_URL}/auth/google/config`);
+  }
+
+  authenticateWithGoogle(request: GoogleAuthRequest): Observable<GoogleAuthResponse> {
+    return this.http.post<GoogleAuthResponse>(`${API_URL}/auth/google`, request).pipe(
+      tap((response) => {
+        if (response.authentication) this.accept(response.authentication);
+      })
     );
   }
 

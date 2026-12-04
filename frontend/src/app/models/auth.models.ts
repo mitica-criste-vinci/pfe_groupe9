@@ -26,3 +26,34 @@ export interface AuthResponse {
   expiresAtUtc: string;
   user: AuthUser;
 }
+
+export interface GoogleClientConfig {
+  clientId: string;
+}
+
+export interface GoogleAuthRequest {
+  idToken: string;
+  firstName?: string;
+  lastName?: string;
+  birthDate?: string;
+  address?: string;
+}
+
+export interface GoogleProfileCompletion {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+}
+
+export interface GoogleAuthResponse {
+  requiresProfileCompletion: boolean;
+  authentication: AuthResponse | null;
+  profile: GoogleProfileCompletion | null;
+}
+
+export interface GoogleProfileCompletionRequest {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  address: string;
+}
