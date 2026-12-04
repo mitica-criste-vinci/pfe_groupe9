@@ -6,11 +6,18 @@
     </svg>
     <strong>KINELINE</strong> Aqualine
   </a>
-  <nav class="activity-nav" aria-label="Activités">
-    @for (activity of activityPages; track activity.slug) {
-      <a mat-button [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
-         ariaCurrentWhenActive="page">{{ activity.name }}</a>
-    }
+  <nav class="activity-nav" aria-label="Navigation principale">
+    <button mat-button type="button" [matMenuTriggerFor]="activitiesMenu">
+      Activités <span aria-hidden="true">▾</span>
+    </button>
+    <mat-menu #activitiesMenu="matMenu" class="activities-menu">
+      @for (activity of activityPages; track activity.slug) {
+        <a mat-menu-item [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
+           ariaCurrentWhenActive="location">{{ activity.name }}</a>
+      }
+    </mat-menu>
+    <a mat-button routerLink="/calendrier" routerLinkActive="current"
+       ariaCurrentWhenActive="location">Calendrier des séances</a>
   </nav>
   <nav aria-label="Navigation du compte">
     @if (auth.user(); as user) {

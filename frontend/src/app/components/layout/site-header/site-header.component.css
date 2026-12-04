@@ -8,7 +8,7 @@ mat-toolbar {
 }
 
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.activity-nav a.current { background: var(--accent-soft); color: var(--accent); }
+.activity-nav a.current, a[mat-menu-item].current { background: var(--accent-soft); color: var(--accent); }
 
 @media (max-width: 720px) {
   .activity-nav { order: 1; width: 100%; }
@@ -17,3 +17,8 @@ mat-toolbar { background: white; border-bottom: 1px solid var(--panel-border); p
 .brand { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: var(--accent); font-size: 1.2rem; text-decoration: none; }
 .brand strong { color: var(--accent-ink); }
 .brand svg { margin-right: .25rem; padding: 5px; background: var(--accent); border-radius: 8px; }
+
+.activity-nav > a, .activity-nav > button { min-height: 44px; }
+.activity-nav button[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+a[mat-menu-item].current { box-shadow: inset 3px 0 var(--accent); }
+a[mat-menu-item]:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
