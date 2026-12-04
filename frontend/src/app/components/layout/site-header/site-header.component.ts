@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -15,6 +15,7 @@ import { activityPages } from '../../../config/activities';
 export class SiteHeaderComponent {
   readonly auth = inject(AuthService);
   readonly activityPages = activityPages;
+  readonly isManager = computed(() => this.auth.user()?.roles.includes('Gestionnaire') ?? false);
   private readonly router = inject(Router);
 
   logout(): void {

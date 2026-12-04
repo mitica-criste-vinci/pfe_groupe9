@@ -66,6 +66,7 @@ builder.Services.AddScoped<RequireActivityFilter>();
 
 builder.Services.AddScoped<IActivityScheduleService, ActivityScheduleService>();
 builder.Services.AddScoped<ISessionsService, SessionsService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
 
 var app = builder.Build();

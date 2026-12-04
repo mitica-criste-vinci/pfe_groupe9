@@ -1,0 +1,59 @@
+<h2 mat-dialog-title>Ajouter un participant</h2>
+<mat-dialog-content>
+  <p>Séance du {{ data.sessionLabel }}</p>
+
+  <mat-form-field>
+    <mat-label>Rechercher un client</mat-label>
+    <input matInput type="search" placeholder="Nom ou e-mail" [value]="search()" (input)="onSearch($event)">
+  </mat-form-field>
+
+  @let state = searchState();
+  @if (state.kind === 'loading') {
+    <p role="status">Recherche…</p>
+  } @else if (state.kind === 'error') {
+    <p role="alert">Impossible de rechercher les clients.</p>
+  } @else if (state.kind === 'ready') {
+    @if (state.clients.length === 0) {
+      <p>Aucun client trouvé.</p>
+    } @else {
+      <div style="display: flex; flex-direction: column; align-items: flex-start">
+        @for (client of state.clients; track client.userId) {
+          <button mat-button type="button" (click)="select(client)">
+            {{ client.firstName }} {{ client.lastName }} · {{ client.email }}
+          </button>
+        }
+      </div>
+    }
+  }
+
+  @if (selected(); as client) {
+    <h3>{{ client.firstName }} {{ client.lastName }}</h3>
+    <mat-radio-group style="display: flex; flex-direction: column" [value]="method()"
+                     (change)="method.set($event.value)">
+      <mat-radio-button value="Subscription" [disabled]="client.subscriptions.length === 0">
+        Abonnement
+        @if (client.subscriptions.length > 0) {
+          ({{ client.subscriptions[0].planName }}, {{ client.subscriptions[0].creditsRemaining }} séances restantes)
+        } @else {
+          (aucun abonnement valable)
+        }
+      </mat-radio-button>
+      <mat-radio-button value="Cash">Espèces</mat-radio-button>
+    </mat-radio-group>
+
+    @if (method() === 'Cash') {
+      <mat-form-field>
+        <mat-label>Montant encaissé (€)</mat-label>
+        <input matInput inputmode="decimal" [value]="amount()" (input)="onAmount($event)">
+      </mat-form-field>
+    }
+  }
+
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Fermer</button>
+  <button mat-flat-button type="button" [disabled]="!canSubmit()" (click)="submit()">Ajouter</button>
+</mat-dialog-actions>
