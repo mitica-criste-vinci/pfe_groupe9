@@ -5,8 +5,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public class ActivityScheduleService(ApplicationDbContext db) : IActivityScheduleService
+public class ActivityService(ApplicationDbContext db) : IActivityService
 {
+    public async Task<IReadOnlyList<ActivityResponse>> GetActivities(CancellationToken ct)
+    {
+        return await db.Activities
+            .OrderBy(activity => activity.Name)
+            .Select(activity => new ActivityResponse(activity.Id, activity.Name, activity.IsActive))
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<ActivityScheduleResponse>> GetActivitySchedules(int? activityId,
         CancellationToken ct)
     {
