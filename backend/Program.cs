@@ -64,7 +64,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<RequireActivityFilter>();
 
-builder.Services.AddScoped<IActivityScheduleService, ActivityScheduleService>();
+builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ISessionsService, SessionsService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();

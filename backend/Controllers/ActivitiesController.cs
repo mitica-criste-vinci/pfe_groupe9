@@ -1,21 +1,24 @@
-using Kineline.Api.Data;
+using Kineline.Api.Filters;
+using Kineline.Api.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Controllers;
 
 [ApiController]
 [Route("api/activities")]
-public class ActivitiesController(ApplicationDbContext db) : ControllerBase
+public class ActivitiesController(IActivityService activityService) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetActivities(CancellationToken ct)
     {
-        var activities = await db.Activities
-            .OrderBy(activity => activity.Name)
-            .Select(activity => new { activity.Id, activity.Name })
-            .ToListAsync(ct);
+        return Ok(activityService.GetActivities(ct));
+    }
+    // TODO: add a activity schedule get - to show the current activity schedule in the acitvities landing page
 
-        return Ok(activities);
+    [HttpGet("{activityId}/schedules")]
+    [ServiceFilter(typeof(RequireActivityFilter))]
+    public async Task<IActionResult> GetActivitySchedule([FromRoute] int activityId, CancellationToken ct)
+    {
+        return Ok(activityService.GetActivitySchedules(activityId, ct));
     }
 }
