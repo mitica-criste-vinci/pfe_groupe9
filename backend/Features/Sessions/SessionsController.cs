@@ -9,6 +9,8 @@ namespace Kineline.Api.Controllers;
 [Route("api/sessions")]
 public class SessionsController(ISessionsService sessionsService) : ControllerBase
 {
+    // List sessions.
+    // Optional filters are activityId, startDateInclusive, and endDateExclusive.
     [HttpGet]
     public async Task<IActionResult> GetSessions(
         [FromQuery] SessionFilters filters,
@@ -18,7 +20,7 @@ public class SessionsController(ISessionsService sessionsService) : ControllerBa
         return Ok(sessions);
     }
 
-    [HttpGet("{activityId:int}")]
+    [HttpGet("~/api/activities/{activityId}/sessions")]
     [ServiceFilter(typeof(RequireActivityFilter))]
     public async Task<IActionResult> GetSessionsByActivity(
         [FromRoute] int activityId,
@@ -29,7 +31,7 @@ public class SessionsController(ISessionsService sessionsService) : ControllerBa
         return Ok(sessions);
     }
 
-    [HttpGet("details/{sessionId:int}")]
+    [HttpGet("{sessionId:int}")]
     public async Task<IActionResult> GetSessionById(
         [FromRoute] int sessionId
     )

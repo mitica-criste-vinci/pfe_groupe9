@@ -4,6 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ActivityPage } from '../../config/activities';
+import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
 import { Session, isCancelled, remainingPlaces } from '../../models/session.model';
 
@@ -52,7 +53,7 @@ export class ScheduleComponent {
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage | undefined;
   readonly today = localDate.format(new Date());
   private readonly currentMonth = new Date(`${this.today.slice(0, 7)}-01T00:00:00Z`);
-  readonly calendarVisible = signal(false);
+  readonly calendarVisible = inject(ScheduleViewService).calendarVisible;
   readonly month = signal(this.currentMonth);
   readonly monthLabel = computed(() => monthName.format(this.month()));
   readonly weekdays = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];

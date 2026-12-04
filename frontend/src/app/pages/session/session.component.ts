@@ -10,7 +10,7 @@ import { SessionsService } from '../../services/sessions.service';
   imports: [RouterLink],
   template: `
     <main class="page">
-      <a routerLink="/calendrier">← Retour au planning</a>
+      <a routerLink="..">← Retour au planning</a>
       @let result = state();
       @if (result.kind === 'ready') {
         @let session = result.session;

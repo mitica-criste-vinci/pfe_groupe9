@@ -17,7 +17,7 @@ public sealed class ActivityScheduleConfiguration : IEntityTypeConfiguration<Act
         builder.HasIndex(schedule => new { schedule.ActivityId, schedule.DayOfWeek, schedule.LocalStartTime })
             .IsUnique();
         builder.HasOne<Activity>()
-            .WithMany()
+            .WithMany(activity => activity.Schedules)
             .HasForeignKey(schedule => schedule.ActivityId)
             .OnDelete(DeleteBehavior.Restrict);
     }

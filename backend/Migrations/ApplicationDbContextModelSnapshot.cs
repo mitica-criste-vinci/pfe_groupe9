@@ -609,7 +609,7 @@ namespace Kineline.Api.Migrations
             modelBuilder.Entity("Kineline.Api.Data.Entities.ActivitySchedule", b =>
                 {
                     b.HasOne("Kineline.Api.Data.Entities.Activity", null)
-                        .WithMany()
+                        .WithMany("Schedules")
                         .HasForeignKey("ActivityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -803,6 +803,8 @@ namespace Kineline.Api.Migrations
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.Activity", b =>
                 {
+                    b.Navigation("Schedules");
+
                     b.Navigation("Sessions");
 
                     b.Navigation("SubscriptionPlans");

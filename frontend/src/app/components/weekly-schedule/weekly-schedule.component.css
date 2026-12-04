@@ -1,0 +1,17 @@
+.week-scroll { overflow-x: auto; }
+.week-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+table { width: 100%; min-width: 39rem; table-layout: fixed; border-collapse: collapse; }
+th, td { padding: .8rem .25rem; text-align: center; }
+th { border-bottom: 1px solid var(--panel-border); font-size: 1rem; }
+td { vertical-align: top; height: 4rem; }
+th + th, td + td { border-left: 1px solid var(--panel-border); }
+ul { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+li {
+  display: grid;
+  gap: .15rem;
+  padding: .5rem .2rem;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--corner-control);
+  background: var(--accent-soft);
+}
+time { font-size: 1.125rem; color: var(--accent-ink); font-weight: 700; }
