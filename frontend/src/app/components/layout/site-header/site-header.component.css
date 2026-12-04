@@ -5,15 +5,42 @@ mat-toolbar {
   flex-wrap: wrap;
   gap: 4px 12px;
   padding-block: 4px;
+  padding-inline: max(1rem, calc((100% - 70rem) / 2));
+  border-bottom: 1px solid var(--panel-border);
+  background: #fff;
+  color: var(--accent-ink);
 }
 
-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+.brand strong { color: var(--accent-ink); }
+.brand svg { margin-right: .25rem; padding: 5px; background: var(--accent); border-radius: 8px; }
+
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.account-nav { justify-content: flex-end; }
+.account-button, .register-button {
+  --mdc-filled-button-container-color: var(--accent);
+  --mdc-filled-button-label-text-color: #fff;
+  --mdc-filled-button-container-shape: 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.login-button, .logout-button {
+  --mdc-outlined-button-label-text-color: var(--accent-ink);
+  --mdc-outlined-button-outline-color: var(--panel-border);
+  --mdc-outlined-button-container-shape: 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
 .activity-nav a.current { background: var(--accent-soft); color: var(--accent); }
 
 @media (max-width: 720px) {
   .activity-nav { order: 1; width: 100%; }
 }
-mat-toolbar { background: white; border-bottom: 1px solid var(--panel-border); padding-inline: max(1rem, calc((100% - 70rem) / 2)); }
-.brand { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: var(--accent); font-size: 1.2rem; text-decoration: none; }
-.brand strong { color: var(--accent-ink); }
-.brand svg { margin-right: .25rem; padding: 5px; background: var(--accent); border-radius: 8px; }
