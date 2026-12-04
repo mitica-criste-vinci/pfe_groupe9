@@ -5,13 +5,23 @@ import { AccountComponent } from './pages/auth/account/account.component';
 import { LoginComponent } from './pages/auth/login/login.component';
 import { RegisterComponent } from './pages/auth/register/register.component';
 
-const loadSchedule = () => import('./pages/home/home.component').then(module => module.HomeComponent);
+const loadSchedule = () => import('./pages/schedule/schedule.component').then(module => module.ScheduleComponent);
+
+const loadActivityInformation = () => import('./pages/activity/activity-information.component')
+  .then(module => module.ActivityInformationComponent);
 
 export const routes: Routes = [
-  { path: '', loadComponent: loadSchedule, title: 'Kineline — Accueil' },
+  { path: '', pathMatch: 'full', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'Kineline — Accueil' },
+  { path: 'calendrier', loadComponent: loadSchedule, title: 'Calendrier des séances — Kineline' },
   ...activityPages.map(activity => ({
     path: `activites/${activity.slug}`,
-    loadComponent: loadSchedule,
+    loadComponent: () => import('./pages/activity/activity.component').then(m => m.ActivityComponent),
+    children: [
+      { path: '', loadComponent: loadActivityInformation, title: `${activity.name} — Kineline` },
+      { path: 'calendrier', loadComponent: loadSchedule, data: { activity }, title: `Calendrier · ${activity.name} — Kineline` },
+      { path: 'reservation', loadComponent: loadActivityInformation, title: `Réservation · ${activity.name} — Kineline` },
+      { path: 'abonnement', loadComponent: loadActivityInformation, title: `Abonnement · ${activity.name} — Kineline` }
+    ],
     data: { activity },
     title: `${activity.name} — Kineline`
   })),

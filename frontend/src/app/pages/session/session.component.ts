@@ -10,7 +10,7 @@ import { SessionsService } from '../../services/sessions.service';
   imports: [RouterLink],
   template: `
     <main class="page">
-      <a routerLink="/">← Retour au planning</a>
+      <a routerLink="/calendrier">← Retour au planning</a>
       @let result = state();
       @if (result.kind === 'ready') {
         @let session = result.session;
@@ -34,9 +34,9 @@ import { SessionsService } from '../../services/sessions.service';
   `,
   styles: `
     h1 { margin-top: 24px; }
-    a { color: #085c60; }
+    a { color: var(--accent); }
     dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 20px; padding: 20px;
-      background: white; border-radius: 14px; }
+      background: white; border-radius: var(--corner-panel); }
     dt { font-weight: 700; }
     dd { margin: 0; }
   `

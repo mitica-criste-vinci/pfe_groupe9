@@ -16,6 +16,13 @@ html {
     typography: Roboto,
     density: 0,
   ));
+  @include mat.button-overrides((
+    filled-container-color: var(--accent),
+    filled-label-text-color: white,
+    text-label-text-color: var(--accent-ink),
+    filled-container-shape: var(--corner-control),
+    text-container-shape: var(--corner-control),
+  ));
 }
 
 body {

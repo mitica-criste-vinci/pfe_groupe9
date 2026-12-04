@@ -1,16 +1,16 @@
 .auth-page { display: flex; justify-content: center; padding: 28px 20px 64px; }
-.auth-card { width: min(100%, 480px); padding: 14px; border-radius: 22px; box-shadow: 0 16px 42px #164c4b14; }
+.auth-card { width: min(100%, 480px); padding: 14px; border-radius: var(--corner-panel); box-shadow: 0 16px 42px #164c4b14; }
 .register-card { width: min(100%, 620px); }
 mat-card-header { margin-bottom: 18px; }
-mat-card-title { color: #155e62; font-family: 'Manrope', sans-serif; font-size: 25px; font-weight: 800; }
+mat-card-title { color: var(--accent-ink); font-family: 'Manrope', sans-serif; font-size: 25px; font-weight: 800; }
 mat-card-subtitle { margin-top: 7px; color: #71878a; }
 form { display: grid; gap: 12px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
 mat-form-field { width: 100%; }
-.submit-button { width: 100%; min-height: 48px; margin: 8px 0 4px; border-radius: 12px; }
-.form-error { margin: 2px 0 8px; padding: 12px 14px; border-radius: 10px; background: #fff1f0; color: #a52e2e; font-size: 14px; }
+.submit-button { width: 100%; min-height: 48px; margin: 8px 0 4px; border-radius: var(--corner-control); }
+.form-error { margin: 2px 0 8px; padding: 12px 14px; border-radius: var(--corner-control); background: #fff1f0; color: #a52e2e; font-size: 14px; }
 mat-card-actions { display: flex; flex-wrap: wrap; gap: 6px; color: #62787b; font-size: 14px; }
-mat-card-actions a { color: #087e83; font-weight: 700; }
+mat-card-actions a { color: var(--accent); font-weight: 700; }
 .loading-state { display: flex; justify-content: center; padding: 28px; }
 .profile-list { display: grid; gap: 16px; margin: 0; }
 .profile-list div { display: grid; gap: 4px; }

@@ -1,5 +1,11 @@
 <mat-toolbar>
-  <a mat-button routerLink="/" aria-label="Kineline, accueil">KINELINE</a>
+  <a class="brand" routerLink="/" aria-label="Kineline Aqualine, accueil">
+    <svg aria-hidden="true" viewBox="0 0 32 32" width="38" height="38">
+      <path d="M5 13q3 0 4-2t5 0 5 0 5 0 3 2M5 19q3 0 4-2t5 0 5 0 5 0 3 2"
+            fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <strong>KINELINE</strong> Aqualine
+  </a>
   <nav class="activity-nav" aria-label="Activités">
     @for (activity of activityPages; track activity.slug) {
       <a mat-button [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
