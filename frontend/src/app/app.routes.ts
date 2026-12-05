@@ -40,6 +40,8 @@ export const routes: Routes = [
   { path: 'admin', loadComponent: () => import('./pages/admin/admin-home/admin-home.component').then(m => m.AdminHomeComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Administration — Kineline' },
   { path: 'admin/seances', loadComponent: () => import('./pages/admin/admin-sessions/admin-sessions.component').then(m => m.AdminSessionsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Séances — Kineline' }, 
   { path: 'admin/seances/:id', loadComponent: () => import('./pages/admin/session-participants/session-participants.component').then(m => m.SessionParticipantsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Participants — Kineline' },
+  { path: 'admin/clients', loadComponent: () => import('./pages/admin/admin-clients/admin-clients.component').then(m => m.AdminClientsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Clients — Kineline' },
+  { path: 'admin/clients/:id', loadComponent: () => import('./pages/admin/client-detail/client-detail.component').then(m => m.ClientDetailComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Fiche client — Kineline' },
   { path: 'connexion', component: LoginComponent, title: 'Connexion — Kineline' },
   { path: 'inscription', component: RegisterComponent, title: 'Créer un compte — Kineline' },
   { path: 'compte', component: AccountComponent, canActivate: [authGuard], title: 'Mon compte — Kineline' },

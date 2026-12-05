@@ -1,0 +1,116 @@
+:host {
+  display: block;
+}
+
+.client-detail-page {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 56px;
+}
+
+.back-link {
+  margin-bottom: 16px;
+}
+
+.page-heading {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #087e83;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.page-heading h1,
+.section-heading h2 {
+  margin: 0;
+}
+
+.page-heading p,
+.section-heading p {
+  margin: 8px 0 0;
+  color: #526b70;
+}
+
+.content-section + .content-section {
+  margin-top: 32px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.detail-table {
+  width: 100%;
+  min-width: 760px;
+}
+
+.reservations-table {
+  min-width: 520px;
+}
+
+.subscription-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e4f3ef;
+  color: #17684f;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.subscription-status--expired {
+  background: #fff0e8;
+  color: #9c4425;
+}
+
+.subscription-status--empty {
+  background: #fff6db;
+  color: #765914;
+}
+
+.empty-state,
+.state-card {
+  border-color: #d7e5e5;
+  background: #f7fbfa;
+}
+
+.empty-state mat-card-content,
+.state-card mat-card-content {
+  padding: 8px;
+  color: #526b70;
+}
+
+@media (max-width: 600px) {
+  .client-detail-page {
+    width: calc(100% - 32px);
+    padding: 24px 0 40px;
+  }
+
+  .page-heading {
+    margin-bottom: 24px;
+  }
+
+  .content-section + .content-section {
+    margin-top: 24px;
+  }
+}
