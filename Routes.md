@@ -16,6 +16,9 @@
 | `POST /api/admin/sessions/{sessionId}/participants` | AdminController      | Add a participant to a session.                                                                 |
 | `DELETE /api/admin/reservations/{reservationId}`    | AdminController      | Cancel a reservation. The optional `restoreCredit` flag defaults to true.                       |
 | `GET /api/admin/clients`                            | AdminController      | Search clients for a session using `search` and `sessionId`.                                    |
+| `GET /api/admin/clients/lookup`                     | AdminClientsController | Search clients by name or e-mail using `search` (2 characters minimum).                     |
+| `GET /api/admin/clients/{userId}`                   | AdminClientsController | Get a client with all subscriptions and upcoming reservations.                              |
+| `POST /api/admin/subscriptions/{subscriptionId}/extend` | AdminClientsController | Extend a subscription by `days` (1 to 365). Moves `ExpiresAtUtc` only; credits unchanged.  |
 
 ## Dawid
 

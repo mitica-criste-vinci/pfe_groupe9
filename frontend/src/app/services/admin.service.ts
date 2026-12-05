@@ -4,7 +4,10 @@ import { API_URL } from '../config/api-url';
 import {
   AddParticipantRequest,
   AddParticipantResponse,
+  ClientDetail,
   ClientSearchResult,
+  ClientSummary,
+  ExtendSubscriptionResponse,
   SessionParticipants
 } from '../models/admin.models';
 
@@ -30,5 +33,19 @@ export class AdminService {
   addParticipant(sessionId: number, request: AddParticipantRequest) {
     return this.http.post<AddParticipantResponse>(
       `${this.url}/sessions/${sessionId}/participants`, request);
+  }
+
+  lookupClients(search: string) {
+    const params = new HttpParams().set('search', search);
+    return this.http.get<ClientSummary[]>(`${this.url}/clients/lookup`, { params });
+  }
+
+  getClient(userId: string) {
+    return this.http.get<ClientDetail>(`${this.url}/clients/${userId}`);
+  }
+
+  extendSubscription(subscriptionId: number, days: number) {
+    return this.http.post<ExtendSubscriptionResponse>(
+      `${this.url}/subscriptions/${subscriptionId}/extend`, { days });
   }
 }

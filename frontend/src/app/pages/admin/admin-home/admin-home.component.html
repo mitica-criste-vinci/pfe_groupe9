@@ -17,11 +17,16 @@
       </mat-card>
     </a>
 
-    <mat-card class="admin-card admin-card--clients" appearance="outlined">
-      <mat-card-header>
-        <mat-card-title>Clients</mat-card-title>
-        <mat-card-subtitle>Fiches clients et abonnements</mat-card-subtitle>
-      </mat-card-header>
-    </mat-card>
+    <a class="admin-card-link" routerLink="/admin/clients">
+      <mat-card class="admin-card admin-card--clients" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Clients</mat-card-title>
+          <mat-card-subtitle>Fiches clients et abonnements</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-actions align="end">
+          <span class="admin-card-action">Voir les clients →</span>
+        </mat-card-actions>
+      </mat-card>
+    </a>
   </section>
 </main>
