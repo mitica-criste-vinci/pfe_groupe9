@@ -36,6 +36,12 @@ public sealed class ExtendSubscriptionRequest
 {
     [Range(1, 365)]
     public int Days { get; init; }
+
+    /// <summary>Motif journalisé (KinelineCancellation, MedicalCertificate, Goodwill, Correction, Other).</summary>
+    public string? Reason { get; init; }
+
+    [StringLength(500)]
+    public string? Comment { get; init; }
 }
 
-public sealed record ExtendSubscriptionResponse(int SubscriptionId, DateTimeOffset ExpiresAtUtc);
+public sealed record ExtendSubscriptionResponse(int SubscriptionId, DateTimeOffset ExpiresAtUtc);

@@ -1,3 +1,4 @@
+using Kineline.Api.Billing;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
@@ -70,9 +71,16 @@ public class AdminService(ApplicationDbContext db) : IAdminService
         var subscription = reservation.ClientSubscription;
         if (restoreCredit && subscription is not null)
         {
-            subscription.CreditsRemaining = Math.Min(
-                subscription.CreditsRemaining + 1,
-                subscription.SubscriptionPlan.CreditsGranted);
+            var total = subscription.SubscriptionPlan.CreditsGranted + await db.SubscriptionAdjustments
+                .Where(a => a.ClientSubscriptionId == subscription.Id
+                    && a.Kind == AdjustmentKinds.Credits
+                    && a.Reason != AdjustmentReasons.ReservationCancelled)
+                .SumAsync(a => a.CreditsDelta, ct);
+            var before = subscription.CreditsRemaining;
+            subscription.CreditsRemaining = Math.Min(before + 1, total);
+            if (subscription.CreditsRemaining != before)
+                SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Credits, before, subscription.ExpiresAtUtc,
+                    AdjustmentReasons.ReservationCancelled, $"Désinscription de la réservation n° {reservation.Id}.", managerId);
         }
 
         await db.SaveChangesAsync(ct);
@@ -204,6 +212,8 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             db.Payments.Add(new Payment
             {
                 Reservation = reservation,
+                UserId = request.UserId,
+                CreatedAtUtc = now,
                 AmountCents = request.AmountCents!.Value,
                 Method = "Cash",
                 Status = "Paid",

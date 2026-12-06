@@ -1,0 +1,108 @@
+namespace Kineline.Api.Billing;
+
+public sealed record PlanDto(
+    int Id,
+    int ActivityId,
+    string ActivityName,
+    string Name,
+    int CreditsGranted,
+    int ValidityDays,
+    int PriceCents,
+    int PricePerSessionCents);
+
+public sealed record SubscriptionDto(
+    int Id,
+    int PlanId,
+    string PlanName,
+    int ActivityId,
+    string ActivityName,
+    int CreditsGranted,
+    int CreditsRemaining,
+    DateTimeOffset StartsAtUtc,
+    DateTimeOffset ExpiresAtUtc,
+    string State,
+    int? PaidAmountCents,
+    DateTimeOffset? PaidAtUtc,
+    string? PaymentMethod);
+
+public sealed record PaymentDto(
+    int Id,
+    string? PlanName,
+    string? ActivityName,
+    int AmountCents,
+    string Method,
+    string Status,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? PaidAtUtc,
+    string? ClientName,
+    string? RecordedByName,
+    string? FailureReason);
+
+public sealed record ClientSummaryDto(string Id, string FirstName, string LastName, string Email);
+
+public sealed record ClientBillingOverview(
+    ClientSummaryDto Client,
+    IReadOnlyList<SubscriptionDto> Subscriptions,
+    IReadOnlyList<PaymentDto> Payments);
+
+public sealed record DeskClientDto(
+    string Id,
+    string FirstName,
+    string LastName,
+    string Email,
+    IReadOnlyList<SubscriptionDto> ActiveSubscriptions);
+
+public sealed record StartCheckoutRequest(int PlanId);
+
+public sealed record StartQrCheckoutRequest(string UserId, int PlanId);
+
+public sealed record CheckoutStartedDto(int PaymentId, string SessionId, string CheckoutUrl, DateTimeOffset ExpiresAtUtc);
+
+public sealed record CheckoutInfoDto(
+    string SessionId,
+    int PaymentId,
+    string Status,
+    string Method,
+    int AmountCents,
+    string PlanName,
+    string ActivityName,
+    int CreditsGranted,
+    int ValidityDays,
+    string ClientDisplayName,
+    DateTimeOffset? ExpiresAtUtc,
+    string? FailureReason);
+
+public sealed record CompleteCheckoutRequest(bool Succeeded, string? Instrument);
+
+public sealed record PaymentStatusDto(
+    int PaymentId,
+    string Status,
+    string Method,
+    int AmountCents,
+    DateTimeOffset? PaidAtUtc,
+    string? FailureReason,
+    SubscriptionDto? Subscription);
+
+public sealed record DeskSaleRequest(string UserId, int PlanId, string Method, int? CashReceivedCents);
+
+public sealed record DeskSaleResponse(PaymentDto Payment, SubscriptionDto Subscription, int? ChangeDueCents);
+
+public sealed record SummaryLineDto(string Label, int Count, int TotalCents);
+
+public sealed record DailySummaryDto(
+    DateOnly Date,
+    int Count,
+    int TotalCents,
+    IReadOnlyList<SummaryLineDto> ByMethod,
+    IReadOnlyList<SummaryLineDto> ByStaff,
+    IReadOnlyList<PaymentDto> Payments);
+
+public enum BillingErrorCode { NotFound, Invalid, Conflict, Forbidden }
+
+public sealed record BillingError(BillingErrorCode Code, string Message);
+
+public sealed record BillingResult<T>(T? Value, BillingError? Error)
+{
+    public static BillingResult<T> Ok(T value) => new(value, null);
+    public static BillingResult<T> Fail(BillingErrorCode code, string message) => new(default, new BillingError(code, message));
+}

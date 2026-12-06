@@ -17,7 +17,8 @@ Le diagramme visuel classique est dans [DSD_Kineline.svg](DSD_Kineline.svg) (ver
 | `SubscriptionPlan` | `Id` PK, `ActivityId` FK, `Name`, `CreditsGranted`, `ValidityDays`, `PriceCents`, `IsActive` | Formules proposées par activité. Une formule à la séance peut avoir un crédit. |
 | `ClientSubscription` | `Id` PK, `UserId` FK, `SubscriptionPlanId` FK, `PurchasedAtUtc`, `StartsAtUtc`, `ExpiresAtUtc`, `CreditsRemaining`, `Status` | Abonnement acheté par un client et suivi de ses crédits. |
 | `Reservation` | `Id` PK, `SessionId` FK, `UserId` FK, `ClientSubscriptionId` FK nullable, `ReservedAtUtc`, `Status`, `CancelledAtUtc`, `CancelledByUserId` FK nullable, `AttendanceStatus`, `AttendanceMarkedByUserId` FK nullable, `AttendanceMarkedAtUtc` nullable | Réservation, annulation et présence. Mettre la présence ici évite une table séparée. |
-| `Payment` | `Id` PK, `ReservationId` FK nullable, `ClientSubscriptionId` FK nullable, `AmountCents`, `Method`, `Status`, `PaidAtUtc`, `RecordedByUserId` FK nullable | Paiement en ligne ou en espèces. Un paiement concerne soit une réservation, soit un abonnement. |
+| `Payment` | `Id` PK, `UserId` FK nullable, `SubscriptionPlanId` FK nullable, `ReservationId` FK nullable, `ClientSubscriptionId` FK nullable unique, `AmountCents`, `Method`, `Status`, `CreatedAtUtc`, `PaidAtUtc`, `ExpiresAtUtc`, `ProviderSessionId` unique, `FailureReason`, `RecordedByUserId` FK nullable | Paiement en ligne (`Online`), par QR code (`QrCode`), en espèces (`Cash`) ou par carte à l’accueil (`Card`). Statuts : `Pending`, `Paid`, `Failed`, `Cancelled`, `Expired`. Un achat de formule garde `SubscriptionPlanId` ; l’abonnement est créé et lié au moment où le paiement passe à `Paid`. |
+| `SubscriptionAdjustment` | `Id` PK, `ClientSubscriptionId` FK, `Kind` (`Credits` ou `Extension`), `CreditsDelta`, `DaysDelta`, `CreditsBefore`, `CreditsAfter`, `ExpiresBeforeUtc`, `ExpiresAfterUtc`, `Reason`, `Comment` nullable, `PerformedByUserId` FK nullable, `CreatedAtUtc` | Journal des modifications d’un abonnement : séances ajoutées ou retirées, prolongations, séance rendue après une annulation. |
 | `WaitlistEntry` | `Id` PK, `SessionId` FK, `UserId` FK, `CreatedAtUtc`, `Status` | Inscription simple à la liste d’attente d’une séance. |
 | `Notification` | `Id` PK, `UserId` FK, `Title`, `Message`, `CreatedAtUtc`, `ReadAtUtc` nullable | Notification affichée dans l’application. Pas de table de suivi d’envoi séparée. |
 
@@ -47,3 +48,22 @@ Le diagramme visuel classique est dans [DSD_Kineline.svg](DSD_Kineline.svg) (ver
 - Pas de table `NotificationDelivery` : la première version stocke les notifications dans l’application. L’e-mail pourra être ajouté ensuite.
 - Pas de table de justificatifs médicaux ; le besoin et les règles RGPD doivent d’abord être confirmés.
 - Pas de génération automatique des séances récurrentes : les séances peuvent être créées à l’avance. Ajouter un modèle de récurrence seulement si nécessaire.
+
+## Paiements et abonnements
+
+- **Un abonnement est valide dès l’achat.** Un paiement réglé crée l’abonnement actif (`StartsAtUtc` = maintenant, `ExpiresAtUtc` = maintenant + `ValidityDays`, `CreditsRemaining` = `CreditsGranted`) dans la même transaction. Il n’existe donc jamais de paiement réglé sans abonnement, ni l’inverse.
+- **Pas d’achat anticipé.** Tant qu’un abonnement de la même activité a des crédits et n’est pas expiré, un nouvel achat est refusé.
+- **Même règle pour tous les canaux** : paiement en ligne par le client, QR code affiché à l’accueil, espèces ou carte encaissées par un étudiant ou un gestionnaire.
+- **Une seule tentative en cours** par client et par activité : une nouvelle tentative, ou un encaissement à l’accueil, annule les paiements `Pending` précédents.
+- **Pas de double activation** : la confirmation est idempotente (mise à jour conditionnelle sur `Status = 'Pending'`, verrou PostgreSQL par client).
+- **Rien n’est remboursable.** Une séance annulée par Kineline rend le crédit, qui peut être reporté tant que la formule est valide.
+- La séance à l’unité est une formule à 1 crédit valable 30 jours.
+- Contraintes : `CK_Payment_AtMostOneTarget`, `CK_Payment_PaidHasTarget`, `CK_Payment_PositiveAmount`.
+
+### Gestion des abonnements (gestionnaires)
+
+- **Journal obligatoire.** Toute modification d’un abonnement après l’achat (séances ajoutées ou retirées, prolongation, séance rendue lors du retrait d’un participant) crée une ligne `SubscriptionAdjustment` avec l’avant/après, le motif et l’auteur.
+- **Motifs** : `KinelineCancellation`, `MedicalCertificate`, `Goodwill`, `Correction`, `Other` (commentaire obligatoire) ; `ReservationCancelled` est ajouté automatiquement par le système.
+- **Total de séances d’un abonnement** = `CreditsGranted` de la formule + somme des `CreditsDelta` manuels (hors `ReservationCancelled`). On ne peut jamais rendre plus de séances que ce total, ni descendre sous zéro.
+- **Formules** : une formule déjà vendue garde son nombre de séances et sa validité (les abonnements existants en dépendent) ; son nom, son prix et sa mise en vente restent modifiables. « Retirer » supprime une formule jamais vendue, sinon la retire seulement de la vente (`IsActive = false`).
+- **Activités** : un gestionnaire peut créer, renommer, ouvrir ou fermer une activité. Ses formules apparaissent alors à la caisse automatiquement. Les pages publiques d’activité restent, elles, décrites dans `frontend/src/app/config/activities.ts`.

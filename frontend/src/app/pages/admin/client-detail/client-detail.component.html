@@ -13,7 +13,7 @@
       <div class="section-heading">
         <div>
           <h2 id="subscriptions-heading">Abonnements</h2>
-          <p>Consultez les forfaits et prolongez leur période de validité.</p>
+          <p>Consultez les forfaits, ajustez les séances et prolongez leur validité. Chaque modification est enregistrée dans le journal.</p>
         </div>
       </div>
       @if (client.subscriptions.length === 0) {
@@ -54,13 +54,53 @@
               <ng-container matColumnDef="actions">
                 <th mat-header-cell *matHeaderCellDef>Actions</th>
                 <td mat-cell *matCellDef="let s">
-                  <button mat-flat-button type="button" [disabled]="busy()" (click)="extend(s)">Prolonger</button>
+                  <div class="row-actions">
+                    <button mat-stroked-button type="button" [disabled]="busy()" (click)="adjust(s, client.firstName + ' ' + client.lastName)">Ajuster les séances</button>
+                    <button mat-flat-button type="button" [disabled]="busy()" (click)="extend(s)">Prolonger</button>
+                  </div>
                 </td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="subscriptionColumns"></tr>
               <tr mat-row *matRowDef="let row; columns: subscriptionColumns"></tr>
             </table>
           </div>
+        </mat-card>
+      }
+    </section>
+
+
+    <section class="content-section" aria-labelledby="journal-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="journal-heading">Journal des modifications</h2>
+          <p>Séances ajoutées ou retirées, prolongations : qui, quand et pourquoi.</p>
+        </div>
+      </div>
+      @if (journal().length === 0) {
+        <mat-card class="empty-state" appearance="outlined">
+          <mat-card-content>Aucune modification enregistrée pour ce client.</mat-card-content>
+        </mat-card>
+      } @else {
+        <mat-card class="table-card" appearance="outlined">
+          <ul class="journal">
+            @for (entry of journal(); track entry.id) {
+              <li>
+                <span class="journal-badge" [class.journal-badge--minus]="entry.creditsDelta < 0" [class.journal-badge--days]="entry.kind === 'Extension'">
+                  @if (entry.kind === 'Extension') { +{{ entry.daysDelta }} j }
+                  @else { {{ entry.creditsDelta > 0 ? '+' : '' }}{{ entry.creditsDelta }} }
+                </span>
+                <div class="journal-body">
+                  <strong>
+                    @if (entry.kind === 'Extension') { Prolongé jusqu'au {{ day(entry.expiresAfterUtc) }} }
+                    @else { Séances : {{ entry.creditsBefore }} → {{ entry.creditsAfter }} }
+                    · {{ entry.activityName }} · {{ entry.planName }}
+                  </strong>
+                  <span>{{ reasonLabels[entry.reason] ?? entry.reason }}@if (entry.comment) { — « {{ entry.comment }} » }</span>
+                  <small>{{ formatDateTime(entry.createdAtUtc) }} · {{ entry.performedByName ?? 'Système' }}</small>
+                </div>
+              </li>
+            }
+          </ul>
         </mat-card>
       }
     </section>
@@ -110,4 +150,4 @@
       <mat-card-content role="status">Chargement de la fiche…</mat-card-content>
     </mat-card>
   }
-</main>
+</main>

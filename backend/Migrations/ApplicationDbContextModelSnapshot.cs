@@ -282,12 +282,27 @@ namespace Kineline.Api.Migrations
                     b.Property<int?>("ClientSubscriptionId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<string>("Method")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<DateTimeOffset?>("PaidAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProviderSessionId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.Property<string>("RecordedByUserId")
                         .HasColumnType("text");
@@ -297,19 +312,42 @@ namespace Kineline.Api.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("SubscriptionPlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClientSubscriptionId");
+                    b.HasIndex("ClientSubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payment_ClientSubscriptionId");
+
+                    b.HasIndex("PaidAtUtc");
+
+                    b.HasIndex("ProviderSessionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Payment_ProviderSessionId");
 
                     b.HasIndex("RecordedByUserId");
 
                     b.HasIndex("ReservationId");
 
+                    b.HasIndex("SubscriptionPlanId");
+
+                    b.HasIndex("UserId", "Status");
+
                     b.ToTable("Payment", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Payment_ExactlyOneTarget", "((\"ReservationId\" IS NOT NULL AND \"ClientSubscriptionId\" IS NULL) OR (\"ReservationId\" IS NULL AND \"ClientSubscriptionId\" IS NOT NULL))");
+                            t.HasCheckConstraint("CK_Payment_AtMostOneTarget", "NOT (\"ReservationId\" IS NOT NULL AND \"ClientSubscriptionId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Payment_PaidHasTarget", "\"Status\" <> 'Paid' OR \"ReservationId\" IS NOT NULL OR \"ClientSubscriptionId\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Payment_PositiveAmount", "\"AmountCents\" > 0");
                         });
                 });
 
@@ -408,6 +446,66 @@ namespace Kineline.Api.Migrations
                         {
                             t.HasCheckConstraint("CK_Session_Capacity_Positive", "\"Capacity\" > 0");
                         });
+                });
+
+            modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionAdjustment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClientSubscriptionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreditsAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CreditsBefore")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CreditsDelta")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DaysDelta")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("ExpiresAfterUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresBeforeUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("PerformedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientSubscriptionId");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("PerformedByUserId");
+
+                    b.ToTable("SubscriptionAdjustment", (string)null);
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionPlan", b =>
@@ -667,11 +765,25 @@ namespace Kineline.Api.Migrations
                         .HasForeignKey("ReservationId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Kineline.Api.Data.Entities.SubscriptionPlan", "SubscriptionPlan")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionPlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Kineline.Api.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("ClientSubscription");
 
                     b.Navigation("RecordedByUser");
 
                     b.Navigation("Reservation");
+
+                    b.Navigation("SubscriptionPlan");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.Reservation", b =>
@@ -723,6 +835,24 @@ namespace Kineline.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Activity");
+                });
+
+            modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionAdjustment", b =>
+                {
+                    b.HasOne("Kineline.Api.Data.Entities.ClientSubscription", "ClientSubscription")
+                        .WithMany("Adjustments")
+                        .HasForeignKey("ClientSubscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kineline.Api.Data.ApplicationUser", "PerformedByUser")
+                        .WithMany()
+                        .HasForeignKey("PerformedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ClientSubscription");
+
+                    b.Navigation("PerformedByUser");
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionPlan", b =>
@@ -817,6 +947,8 @@ namespace Kineline.Api.Migrations
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.ClientSubscription", b =>
                 {
+                    b.Navigation("Adjustments");
+
                     b.Navigation("Payments");
 
                     b.Navigation("Reservations");

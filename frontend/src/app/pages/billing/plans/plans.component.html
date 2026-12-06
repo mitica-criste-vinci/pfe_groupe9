@@ -1,0 +1,91 @@
+<main class="plans-page">
+  <header class="hero">
+    <p class="eyebrow">{{ activity.name }} · Formules et tarifs</p>
+    <h1>Choisissez votre formule</h1>
+    <p class="lead">
+      Payez en ligne en une minute ou directement à l’accueil du centre.
+      <strong>Votre abonnement est actif tout de suite</strong> : vous pouvez réserver vos séances dès le paiement.
+    </p>
+    <ol class="steps" aria-label="Comment ça marche">
+      <li><span>1</span> Je choisis une formule</li>
+      <li><span>2</span> Je paie en ligne ou à l’accueil</li>
+      <li><span>3</span> Je réserve mes séances</li>
+    </ol>
+  </header>
+
+  @if (activeSubscription(); as current) {
+    <section class="current" aria-live="polite">
+      <div class="current-icon" aria-hidden="true">✓</div>
+      <div>
+        <h2>Vous avez déjà un abonnement {{ current.activityName }} actif</h2>
+        <p>
+          Il vous reste <strong>{{ current.creditsRemaining }} séance{{ current.creditsRemaining > 1 ? 's' : '' }}</strong>,
+          valable{{ current.creditsRemaining > 1 ? 's' : '' }} jusqu’au <strong>{{ formatDate(current.expiresAtUtc) }}</strong>.
+          Vous pourrez acheter une nouvelle formule quand celle-ci sera épuisée ou expirée.
+        </p>
+      </div>
+      <div class="current-actions">
+        <a class="btn btn-primary" routerLink="../calendrier">Réserver une séance</a>
+        <a class="btn btn-ghost" routerLink="/compte/abonnements">Mon abonnement</a>
+      </div>
+    </section>
+  }
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
+  @if (loading()) {
+    <div class="grid" aria-busy="true">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="card skeleton"></div> }
+    </div>
+  } @else {
+    <section class="grid" aria-label="Formules {{ activity.name }}">
+      @for (plan of packPlans(); track plan.id) {
+        <article class="card" [class.featured]="plan.bestValue">
+          @if (plan.bestValue) { <span class="ribbon">Meilleur prix par séance</span> }
+          <h2 class="credits"><strong>{{ plan.creditsGranted }}</strong> séances</h2>
+          <p class="validity">Valables {{ validityLabel(plan.validityDays) }}</p>
+          <p class="price">{{ money(plan.priceCents) }}</p>
+          <p class="per">soit {{ money(plan.pricePerSessionCents) }} la séance</p>
+          @if (plan.savingsCents > 0) {
+            <p class="savings">Vous économisez {{ money(plan.savingsCents) }}</p>
+          }
+          <button class="btn btn-primary btn-block" type="button"
+                  [disabled]="!!activeSubscription() || payingPlanId() !== null"
+                  (click)="pay(plan)">
+            @if (payingPlanId() === plan.id) { <span class="spinner" aria-hidden="true"></span> Ouverture… } @else { Payer en ligne }
+          </button>
+        </article>
+      }
+    </section>
+
+    @if (singlePlan(); as single) {
+      <section class="single">
+        <div>
+          <h2>Envie d’essayer ?</h2>
+          <p>Une séance à l’unité, valable {{ validityLabel(single.validityDays) }}. Si le centre annule le cours, votre séance est reportée.</p>
+        </div>
+        <p class="single-price">{{ money(single.priceCents) }}</p>
+        <button class="btn btn-outline" type="button"
+                [disabled]="!!activeSubscription() || payingPlanId() !== null"
+                (click)="pay(single)">
+          @if (payingPlanId() === single.id) { Ouverture… } @else { Acheter 1 séance }
+        </button>
+      </section>
+    }
+  }
+
+  <section class="desk">
+    <div class="desk-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="34" height="34"><path fill="currentColor" d="M12 2a5 5 0 0 1 5 5c0 2.8-2.2 5-5 5s-5-2.2-5-5a5 5 0 0 1 5-5Zm0 12c5.3 0 9 2.7 9 5.5V22H3v-2.5C3 16.7 6.7 14 12 14Z"/></svg>
+    </div>
+    <div>
+      <h2>Vous préférez payer à l’accueil ?</h2>
+      <p>
+        Passez au centre avant votre cours : notre équipe encaisse en <strong>espèces</strong>, par <strong>carte bancaire</strong>
+        ou par <strong>QR code</strong>, et active votre abonnement devant vous. Elle peut aussi vous inscrire à vos séances.
+      </p>
+    </div>
+  </section>
+
+  <p class="footnote">Les formules ne sont pas remboursables. Une séance annulée par Kineline vous est rendue et peut être reportée.</p>
+</main>
