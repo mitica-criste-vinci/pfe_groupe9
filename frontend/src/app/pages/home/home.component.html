@@ -1,0 +1,39 @@
+<main class="page discovery">
+  <header class="welcome">
+    <h1>Bienvenue chez <img class="kineline-wordmark" src="/assets/kineline-wordmark.png" alt="Kineline"></h1>
+    <p>Les cours en piscine du centre Kineline à Tubize.<br> Découvrez les activités et consultez les horaires des séances.</p>
+  </header>
+  <section aria-labelledby="activities">
+    <h2 id="activities">Nos activités</h2>
+    <div class="activity-grid">
+      @for (activity of activities; track activity.slug) {
+        <article>
+          <h3>{{ activity.name }}</h3>
+          <p>{{ activity.summary }}</p>
+          <a [routerLink]="['/activites', activity.slug]">Découvrir l’{{ activity.name }}</a>
+        </article>
+      }
+    </div>
+  </section>
+  <section aria-labelledby="space">
+    <h2 id="space">Mon espace</h2>
+    <div class="activity-grid">
+      <article>
+        <h3>Planning des cours</h3>
+        <p>Consultez les horaires et les places disponibles pour chaque séance.</p>
+        <a class="primary" routerLink="/calendrier">Voir le planning</a>
+      </article>
+      @for (shortcut of shortcuts; track shortcut.path) {
+        <article>
+          <h3>{{ shortcut.title }}</h3>
+          <p>Choisissez votre activité.</p>
+          <div class="shortcuts">
+            @for (activity of activities; track activity.slug) {
+              <a [routerLink]="['/activites', activity.slug, shortcut.path]">{{ activity.name }}</a>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+</main>

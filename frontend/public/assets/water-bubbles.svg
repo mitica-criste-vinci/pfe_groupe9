@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1318 660" fill="none">
+  <defs>
+    <radialGradient id="aqua" cx="30%" cy="24%" r="78%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".24" stop-color="#d8fbf6" stop-opacity=".86"/>
+      <stop offset=".68" stop-color="#8ce0d9" stop-opacity=".66"/>
+      <stop offset=".92" stop-color="#6bc7ce" stop-opacity=".42"/>
+      <stop offset=".98" stop-color="#fff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#86d5db" stop-opacity=".24"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="30%" cy="23%" r="78%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".25" stop-color="#e4f6ff" stop-opacity=".88"/>
+      <stop offset=".7" stop-color="#a9d8f3" stop-opacity=".72"/>
+      <stop offset=".93" stop-color="#8ec4e6" stop-opacity=".48"/>
+      <stop offset=".98" stop-color="#fff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#a6d4ec" stop-opacity=".26"/>
+    </radialGradient>
+    <filter id="shine" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="1.7"/>
+    </filter>
+    <symbol id="aqua-bubble" viewBox="-1 -1 2 2">
+      <circle r=".94" fill="url(#aqua)" stroke="#80cbd1" stroke-opacity=".42" stroke-width=".035"/>
+      <ellipse cx="-.34" cy="-.42" rx=".22" ry=".1" transform="rotate(-34 -.34 -.42)" fill="#fff" fill-opacity=".8" filter="url(#shine)"/>
+      <ellipse cx="-.34" cy="-.42" rx=".14" ry=".06" transform="rotate(-34 -.34 -.42)" fill="#fff" fill-opacity=".88"/>
+      <circle cx="-.14" cy="-.23" r=".045" fill="#fff" fill-opacity=".88"/>
+    </symbol>
+    <symbol id="blue-bubble" viewBox="-1 -1 2 2">
+      <circle r=".94" fill="url(#blue)" stroke="#83bddd" stroke-opacity=".46" stroke-width=".035"/>
+      <ellipse cx="-.34" cy="-.42" rx=".22" ry=".1" transform="rotate(-34 -.34 -.42)" fill="#fff" fill-opacity=".84" filter="url(#shine)"/>
+      <ellipse cx="-.34" cy="-.42" rx=".14" ry=".06" transform="rotate(-34 -.34 -.42)" fill="#fff" fill-opacity=".9"/>
+      <circle cx="-.14" cy="-.23" r=".045" fill="#fff" fill-opacity=".9"/>
+    </symbol>
+  </defs>
+
+  <g opacity=".88" transform="translate(0 -138)">
+    <!-- Upper-right water lines -->
+    <g stroke-linecap="round">
+      <path d="M982 188 C1031 172 1065 204 1118 188 S1216 173 1312 188" stroke="#a5dce2" stroke-opacity=".34" stroke-width="5"/>
+      <path d="M982 188 C1031 172 1065 204 1118 188 S1216 173 1312 188" stroke="#83bdcc" stroke-opacity=".48" stroke-width="2"/>
+      <path d="M982 213 C1031 197 1065 229 1118 213 S1216 198 1312 213" stroke="#a5dce2" stroke-opacity=".34" stroke-width="5"/>
+      <path d="M982 213 C1031 197 1065 229 1118 213 S1216 198 1312 213" stroke="#83bdcc" stroke-opacity=".48" stroke-width="2"/>
+      <path d="M982 238 C1031 222 1065 254 1118 238 S1216 223 1312 238" stroke="#a5dce2" stroke-opacity=".34" stroke-width="5"/>
+      <path d="M982 238 C1031 222 1065 254 1118 238 S1216 223 1312 238" stroke="#83bdcc" stroke-opacity=".48" stroke-width="2"/>
+      <path d="M982 263 C1031 247 1065 279 1118 263 S1216 248 1312 263" stroke="#a5dce2" stroke-opacity=".34" stroke-width="5"/>
+      <path d="M982 263 C1031 247 1065 279 1118 263 S1216 248 1312 263" stroke="#83bdcc" stroke-opacity=".48" stroke-width="2"/>
+      <path d="M982 288 C1031 272 1065 304 1118 288 S1216 273 1312 288" stroke="#a5dce2" stroke-opacity=".34" stroke-width="5"/>
+      <path d="M982 288 C1031 272 1065 304 1118 288 S1216 273 1312 288" stroke="#83bdcc" stroke-opacity=".48" stroke-width="2"/>
+    </g>
+    <!-- Mid-left water lines -->
+    <g stroke-linecap="round">
+      <path d="M-24 463 C28 447 62 480 116 463 S218 448 270 464" stroke="#a5dce2" stroke-opacity=".36" stroke-width="5"/>
+      <path d="M-24 463 C28 447 62 480 116 463 S218 448 270 464" stroke="#83bdcc" stroke-opacity=".5" stroke-width="2"/>
+      <path d="M-24 487 C28 471 62 504 116 487 S218 472 270 488" stroke="#a5dce2" stroke-opacity=".36" stroke-width="5"/>
+      <path d="M-24 487 C28 471 62 504 116 487 S218 472 270 488" stroke="#83bdcc" stroke-opacity=".5" stroke-width="2"/>
+      <path d="M-24 511 C28 495 62 528 116 511 S218 496 270 512" stroke="#a5dce2" stroke-opacity=".36" stroke-width="5"/>
+      <path d="M-24 511 C28 495 62 528 116 511 S218 496 270 512" stroke="#83bdcc" stroke-opacity=".5" stroke-width="2"/>
+      <path d="M-24 535 C28 519 62 552 116 535 S218 520 270 536" stroke="#a5dce2" stroke-opacity=".36" stroke-width="5"/>
+      <path d="M-24 535 C28 519 62 552 116 535 S218 520 270 536" stroke="#83bdcc" stroke-opacity=".5" stroke-width="2"/>
+    </g>
+
+    <!-- Glassy round bubbles -->
+    <use href="#aqua-bubble" x="34" y="204" width="42" height="42"/>
+    <use href="#blue-bubble" x="91" y="239" width="18" height="18"/>
+    <use href="#blue-bubble" x="65" y="267" width="27" height="27"/>
+    <use href="#aqua-bubble" x="92" y="300" width="13" height="13"/>
+    <use href="#aqua-bubble" x="819" y="138" width="27" height="27"/>
+    <use href="#aqua-bubble" x="762" y="180" width="50" height="50"/>
+    <use href="#blue-bubble" x="829" y="241" width="35" height="35"/>
+    <use href="#blue-bubble" x="781" y="282" width="54" height="54"/>
+    <use href="#aqua-bubble" x="461" y="311" width="25" height="25"/>
+    <use href="#aqua-bubble" x="1187" y="325" width="20" height="20"/>
+    <use href="#blue-bubble" x="1194" y="466" width="21" height="21"/>
+    <use href="#blue-bubble" x="1207" y="507" width="34" height="34"/>
+    <use href="#aqua-bubble" x="1167" y="540" width="44" height="44"/>
+    <use href="#aqua-bubble" x="478" y="544" width="28" height="28"/>
+    <use href="#blue-bubble" x="91" y="568" width="23" height="23"/>
+    <use href="#aqua-bubble" x="59" y="607" width="40" height="40"/>
+    <use href="#blue-bubble" x="102" y="655" width="18" height="18"/>
+  </g>
+</svg>

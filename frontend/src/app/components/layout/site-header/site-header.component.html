@@ -1,0 +1,23 @@
+<mat-toolbar>
+  <a class="brand" routerLink="/" aria-label="Kineline, accueil">
+    <span class="brand-mark" aria-hidden="true">
+      <img src="/assets/aqualine-k-mark.png" alt="" width="44" height="49">
+    </span>
+    <strong>Aqualine</strong>
+  </a>
+  <nav class="account-nav" aria-label="Navigation du compte">
+    @if (auth.user(); as user) {
+      @if (isManager()) {
+        <a mat-button routerLink="/admin" routerLinkActive="current">Administration</a>
+      }
+      <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
+      <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
+    } @else if (auth.accessToken) {
+      <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
+      <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
+    } @else {
+      <a mat-flat-button class="login-button" routerLink="/connexion">Se connecter</a>
+      <a mat-flat-button class="register-button" routerLink="/inscription">Créer un compte</a>
+    }
+  </nav>
+</mat-toolbar>

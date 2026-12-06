@@ -1,0 +1,78 @@
+:host {
+  display: block;
+}
+
+.admin-home-page {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 56px;
+}
+
+.admin-home-heading {
+  margin-bottom: 24px;
+}
+
+.admin-home-heading p {
+  margin: 12px 0 0;
+}
+
+.admin-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.admin-card-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-card {
+  min-height: 180px;
+  height: 100%;
+  justify-content: space-between;
+  transition: transform 160ms ease;
+}
+
+.admin-card-link:hover .admin-card {
+  transform: translateY(-3px);
+}
+
+.admin-card-link:focus-visible {
+  border-radius: 12px;
+  outline: 3px solid #087e83;
+  outline-offset: 4px;
+}
+
+.admin-card--sessions {
+  border-color: transparent;
+  background: linear-gradient(130deg, #087e83, #31a99a);
+  color: #fff;
+}
+
+.admin-card--sessions mat-card-title,
+.admin-card--sessions mat-card-subtitle {
+  color: inherit;
+}
+
+.admin-card-action {
+  color: inherit;
+  font-weight: 700;
+}
+
+.admin-card--clients {
+  background: var(--mat-sys-surface-container-low);
+}
+
+@media (max-width: 600px) {
+  .admin-home-page {
+    width: calc(100% - 32px);
+    padding: 24px 0 40px;
+  }
+
+  .admin-card-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

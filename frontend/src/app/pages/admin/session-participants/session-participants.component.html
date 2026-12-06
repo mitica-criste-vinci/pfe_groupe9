@@ -1,0 +1,67 @@
+<main class="participants-page">
+  <a class="back-link" mat-button routerLink="/admin/seances">← Retour aux séances</a>
+  @let result = state();
+  @if (result.kind === 'ready') {
+    @let session = result.data;
+    <mat-card appearance="outlined">
+      <div class="session-layout">
+        <div class="session-info">
+          <mat-card-header>
+            <h1>{{ session.activityName }}</h1>
+          </mat-card-header>
+          <mat-card-content>
+            <p>
+              {{ date(session.startsAtUtc) }} · {{ session.durationMinutes }} min
+              @if (session.coachName) { · Coach : {{ session.coachName }} }
+            </p>
+          </mat-card-content>
+        </div>
+        <div class="session-aside">
+          <mat-card-content>
+            <p><strong>Places prises</strong><br>{{ session.participantCount }} / {{ session.capacity }}</p>
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <button mat-flat-button type="button" (click)="add(session)">Ajouter un participant</button>
+          </mat-card-actions>
+        </div>
+      </div>
+    </mat-card>
+
+    @if (session.participants.length === 0) {
+      <p>Aucun participant pour cette séance.</p>
+    } @else {
+      <table mat-table [dataSource]="session.participants">
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef>Nom</th>
+          <td mat-cell *matCellDef="let p">{{ p.firstName }} {{ p.lastName }} @if (p.partySize > 1) { · {{ p.partySize }} personnes }</td>
+        </ng-container>
+        <ng-container matColumnDef="email">
+          <th mat-header-cell *matHeaderCellDef>E-mail</th>
+          <td mat-cell *matCellDef="let p">{{ p.email }}</td>
+        </ng-container>
+        <ng-container matColumnDef="payment">
+          <th mat-header-cell *matHeaderCellDef>Paiement</th>
+          <td mat-cell *matCellDef="let p">
+            {{ paymentLabel(p) }}@if (p.paymentStatus) { ({{ p.paymentStatus }}) }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="attendance">
+          <th mat-header-cell *matHeaderCellDef>Présence</th>
+          <td mat-cell *matCellDef="let p">{{ p.attendanceStatus ?? '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>Actions</th>
+          <td mat-cell *matCellDef="let p">
+            <button mat-button type="button" [disabled]="busy()" (click)="remove(session, p)">Retirer</button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    }
+  } @else if (result.kind === 'error') {
+    <p role="alert">{{ result.message }}</p>
+  } @else {
+    <p role="status">Chargement des participants…</p>
+  }
+</main>

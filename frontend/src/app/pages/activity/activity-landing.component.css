@@ -1,0 +1,24 @@
+.activity-landing { max-width: 74rem; padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem); }
+.introduction h1 { max-width: none; }
+.introduction p { max-width: 68ch; margin: .75rem 0 1.75rem; font-size: 1.1rem; line-height: 1.6; }
+.widgets { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); align-items: start; gap: 1.25rem; }
+.panel { border: 1px solid var(--panel-border); border-radius: var(--corner-panel); background: white; }
+.schedule { overflow: hidden; }
+.schedule-title { display: flex; align-items: center; gap: .85rem; padding: 1.25rem; background: var(--accent); color: white; }
+.schedule-title svg { flex: none; }
+h2 { margin: 0; font-size: 1.25rem; }
+.schedule-title h2 { font-size: clamp(1.35rem, 3vw, 1.75rem); }
+.schedule-body, footer { padding-inline: 1.25rem; }
+footer { padding-block: 1rem; border-top: 1px solid var(--panel-border); }
+a, button { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; text-underline-offset: .2em; }
+.calendar-link, button { padding: .5rem .85rem; border-radius: var(--corner-control); background: var(--accent-soft); }
+button { margin-bottom: 1rem; border: 0; font: inherit; cursor: pointer; }
+.side-widgets { display: grid; gap: 1rem; }
+.subscription { padding: 1.25rem; }
+.subscription a { margin-top: .5rem; }
+.activity-photo, .water-pattern { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--corner-panel); }
+.water-pattern { background: repeating-radial-gradient(ellipse at 85% 130%, transparent 0 1.65rem, #08749020 1.7rem 1.8rem, transparent 1.85rem 3rem), var(--accent-soft); }
+@media (max-width: 48rem) {
+  .widgets { grid-template-columns: 1fr; }
+  .water-pattern { display: none; }
+}

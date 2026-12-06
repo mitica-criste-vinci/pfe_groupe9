@@ -1,0 +1,62 @@
+<main class="auth-page">
+  <mat-card class="auth-card register-card">
+    <mat-card-header>
+      <mat-card-title>Créer un compte</mat-card-title>
+      <mat-card-subtitle>Inscrivez-vous au Centre Kineline.</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="form-grid">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Prénom</mat-label><input matInput autocomplete="given-name" formControlName="firstName" required>
+            @if (form.controls.firstName.touched && form.controls.firstName.invalid) { <mat-error>Le prénom est obligatoire (100 caractères maximum).</mat-error> }
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Nom</mat-label><input matInput autocomplete="family-name" formControlName="lastName" required>
+            @if (form.controls.lastName.touched && form.controls.lastName.invalid) { <mat-error>Le nom est obligatoire (100 caractères maximum).</mat-error> }
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Date de naissance</mat-label><input matInput type="date" autocomplete="bday" formControlName="birthDate" required>
+          @if (form.controls.birthDate.touched && form.controls.birthDate.hasError('required')) { <mat-error>La date de naissance est obligatoire.</mat-error> }
+          @if (form.controls.birthDate.touched && form.controls.birthDate.hasError('futureDate')) { <mat-error>La date ne peut pas être dans le futur.</mat-error> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Adresse</mat-label><input matInput autocomplete="street-address" formControlName="address" required>
+          @if (form.controls.address.touched && form.controls.address.invalid) { <mat-error>Saisissez une adresse d’au moins 5 caractères (300 maximum).</mat-error> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Adresse e-mail</mat-label><input matInput type="email" autocomplete="email" formControlName="email" required>
+          @if (form.controls.email.touched && form.controls.email.hasError('required')) { <mat-error>L’adresse e-mail est obligatoire.</mat-error> }
+          @if (form.controls.email.touched && form.controls.email.hasError('email')) { <mat-error>Saisissez une adresse e-mail valide.</mat-error> }
+          @if (form.controls.email.touched && form.controls.email.hasError('maxlength')) { <mat-error>L’adresse e-mail est trop longue.</mat-error> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Mot de passe</mat-label><input matInput type="password" autocomplete="new-password" formControlName="password" required>
+          @if (form.controls.password.touched && form.controls.password.hasError('required')) { <mat-error>Le mot de passe est obligatoire.</mat-error> }
+          @if (form.controls.password.touched && form.controls.password.hasError('minlength')) { <mat-error>12 caractères minimum.</mat-error> }
+          @if (form.controls.password.touched && form.controls.password.hasError('pattern')) { <mat-error>Ajoutez au moins une majuscule, une minuscule et un chiffre.</mat-error> }
+          <mat-hint>12 caractères minimum, avec une majuscule, une minuscule et un chiffre.</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Confirmer le mot de passe</mat-label><input matInput type="password" autocomplete="new-password" formControlName="confirmPassword" [errorStateMatcher]="confirmPasswordErrorStateMatcher" required>
+          @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.hasError('required')) { <mat-error>La confirmation du mot de passe est obligatoire.</mat-error> }
+          @if (form.controls.confirmPassword.touched && form.controls.confirmPassword.valid && form.hasError('passwordMismatch')) { <mat-error>Les mots de passe ne correspondent pas.</mat-error> }
+        </mat-form-field>
+
+        @if (errorMessage()) { <p class="form-error" role="alert">{{ errorMessage() }}</p> }
+        <button mat-flat-button class="submit-button" type="submit" [disabled]="loading()">
+          @if (loading()) { <mat-spinner diameter="20" aria-label="Création du compte en cours"></mat-spinner> } @else { Créer mon compte }
+        </button>
+      </form>
+    </mat-card-content>
+    <mat-card-actions>
+      <span>Vous avez déjà un compte ?</span><a routerLink="/connexion">Se connecter</a>
+    </mat-card-actions>
+  </mat-card>
+</main>
