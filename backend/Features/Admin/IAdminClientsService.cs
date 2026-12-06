@@ -9,4 +9,4 @@ public interface IAdminClientsService
     Task<ClientDetailResponse?> GetClient(string userId, CancellationToken ct);
 
     Task<ExtendSubscriptionResponse?> ExtendSubscription(int subscriptionId, ExtendSubscriptionRequest request, string managerId, CancellationToken ct);
-}
+}

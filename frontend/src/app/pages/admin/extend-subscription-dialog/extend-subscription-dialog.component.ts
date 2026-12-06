@@ -75,4 +75,4 @@ export class ExtendSubscriptionDialogComponent {
     const days = this.days();
     if (days && !this.commentMissing()) this.dialogRef.close({ days, reason: this.reason(), comment: this.comment().trim() || null });
   }
-}
+}

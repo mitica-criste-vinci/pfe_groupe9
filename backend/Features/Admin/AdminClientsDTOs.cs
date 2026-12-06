@@ -44,4 +44,4 @@ public sealed class ExtendSubscriptionRequest
     public string? Comment { get; init; }
 }
 
-public sealed record ExtendSubscriptionResponse(int SubscriptionId, DateTimeOffset ExpiresAtUtc);
+public sealed record ExtendSubscriptionResponse(int SubscriptionId, DateTimeOffset ExpiresAtUtc);

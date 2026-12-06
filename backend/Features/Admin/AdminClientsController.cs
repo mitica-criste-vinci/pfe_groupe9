@@ -39,4 +39,4 @@ public class AdminClientsController(IAdminClientsService clientsService) : Contr
         var result = await clientsService.ExtendSubscription(subscriptionId, request, managerId, ct);
         return result is null ? NotFound(new { message = "Abonnement introuvable." }) : Ok(result);
     }
-}
+}
