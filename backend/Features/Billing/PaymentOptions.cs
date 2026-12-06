@@ -1,4 +1,4 @@
-namespace Kineline.Api.Billing;
+namespace Kineline.Api.Configuration;
 
 public sealed class PaymentOptions
 {

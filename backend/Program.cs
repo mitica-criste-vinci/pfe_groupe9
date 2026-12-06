@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Text;
 using Kineline.Api.Auth;
-using Kineline.Api.Billing;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
 using Kineline.Api.Filters;

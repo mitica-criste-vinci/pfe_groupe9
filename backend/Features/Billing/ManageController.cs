@@ -1,7 +1,9 @@
+using Kineline.Api.Data.DTOs;
+using Kineline.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Kineline.Api.Billing;
+namespace Kineline.Api.Controllers;
 
 /// <summary>Gestion des abonnements, des formules et des activités (gestionnaires).</summary>
 [ApiController]
