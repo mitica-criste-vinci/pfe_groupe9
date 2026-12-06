@@ -13,6 +13,8 @@ interface PlanCard extends Plan {
 }
 
 @Component({
+  selector: 'app-plans',
+  standalone: true,
   imports: [RouterLink],
   templateUrl: './plans.component.html',
   styleUrl: './plans.component.css'
