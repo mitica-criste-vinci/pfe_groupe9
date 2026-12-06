@@ -23,6 +23,8 @@ import { PlanDialogComponent, PlanDialogData } from '../plan-dialog/plan-dialog.
 type Tab = 'board' | 'catalog' | 'journal';
 
 @Component({
+  selector: 'app-subscriptions-admin',
+  standalone: true,
   imports: [RouterLink, MatSlideToggleModule],
   templateUrl: './subscriptions-admin.component.html',
   styleUrl: './subscriptions-admin.component.css'

@@ -13,6 +13,8 @@ type View = 'loading' | 'form' | 'processing' | 'paid' | 'failed' | 'closed' | '
  * le client y arrive depuis le site, ou un proche y arrive en scannant le QR code de l’accueil.
  */
 @Component({
+  selector: 'app-checkout',
+  standalone: true,
   imports: [RouterLink],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.css'

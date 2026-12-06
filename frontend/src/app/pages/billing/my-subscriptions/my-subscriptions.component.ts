@@ -8,6 +8,8 @@ import {
 } from '../../../utils/billing-format';
 
 @Component({
+  selector: 'app-my-subscriptions',
+  standalone: true,
   imports: [RouterLink],
   templateUrl: './my-subscriptions.component.html',
   styleUrl: './my-subscriptions.component.css'

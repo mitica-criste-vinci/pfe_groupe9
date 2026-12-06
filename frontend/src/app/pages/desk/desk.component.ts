@@ -24,6 +24,8 @@ interface Receipt {
 }
 
 @Component({
+  selector: 'app-desk',
+  standalone: true,
   imports: [FormsModule, RouterLink],
   templateUrl: './desk.component.html',
   styleUrl: './desk.component.css'
