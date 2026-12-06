@@ -1,0 +1,23 @@
+.dialog-title { margin-bottom: 0; color: #123849; font-family: 'Manrope', sans-serif; }
+.dialog-content { display: grid; gap: 16px; min-width: min(420px, calc(100vw - 80px)); padding-top: 8px; line-height: 1.5; }
+.dialog-intro { margin: 0; color: #526b70; }
+.mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 12px; background: #e8f1f2; }
+.mode button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: #35585f; font: inherit; font-weight: 700; cursor: pointer; }
+.mode button.on { background: #fff; color: #123849; box-shadow: 0 2px 8px #0f3d4a1a; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.stepper button { width: 48px; height: 48px; border: 1.5px solid #cfdfe1; border-radius: 50%; background: #fff; color: #087490; font-size: 24px; font-weight: 700; cursor: pointer; }
+.stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.stepper output { min-width: 140px; color: #123849; font-size: 18px; text-align: center; }
+.stepper strong { font-family: 'Manrope', sans-serif; font-size: 34px; }
+.preview { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 14px; border: 1px solid #d7e5e5; border-radius: 12px; background: #f7fbfa; }
+.preview div { display: grid; justify-items: center; }
+.preview span { color: #526b70; font-size: 0.82rem; }
+.preview strong { color: #123849; font-family: 'Manrope', sans-serif; font-size: 26px; }
+.preview .arrow { color: #087490; font-size: 22px; }
+.preview.ko { border-color: #f1c4bf; background: #fff4f2; }
+.warning { margin: -6px 0 0; color: #a52e2e; font-size: 0.9rem; }
+.reasons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.reasons legend { width: 100%; margin-bottom: 8px; padding: 0; color: #526b70; font-size: 0.85rem; font-weight: 600; }
+.reason { min-height: 40px; padding: 0 14px; border: 1.5px solid #cfdfe1; border-radius: 999px; background: #fff; color: #123849; font: inherit; font-weight: 600; cursor: pointer; }
+.reason.on { border-color: #087490; background: #087490; color: #fff; }
+.reason:focus-visible, .mode button:focus-visible, .stepper button:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }

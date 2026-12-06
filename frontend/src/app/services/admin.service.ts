@@ -44,8 +44,8 @@ export class AdminService {
     return this.http.get<ClientDetail>(`${this.url}/clients/${userId}`);
   }
 
-  extendSubscription(subscriptionId: number, days: number) {
+  extendSubscription(subscriptionId: number, days: number, reason?: string, comment?: string | null) {
     return this.http.post<ExtendSubscriptionResponse>(
-      `${this.url}/subscriptions/${subscriptionId}/extend`, { days });
+      `${this.url}/subscriptions/${subscriptionId}/extend`, { days, reason, comment });
   }
 }

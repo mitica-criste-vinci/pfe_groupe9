@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { adjustmentReasonLabels, manualReasons } from '../../../utils/billing-format';
 
 export interface ExtendSubscriptionDialogData {
   planName: string;
@@ -11,6 +12,8 @@ export interface ExtendSubscriptionDialogData {
 
 export interface ExtendSubscriptionDialogResult {
   days: number;
+  reason: string;
+  comment: string | null;
 }
 
 const dateFormatter = new Intl.DateTimeFormat('fr-BE', {
@@ -32,6 +35,12 @@ export class ExtendSubscriptionDialogComponent {
     inject<MatDialogRef<ExtendSubscriptionDialogComponent, ExtendSubscriptionDialogResult>>(MatDialogRef);
 
   readonly daysInput = signal('14');
+  readonly reason = signal<string>('MedicalCertificate');
+  readonly comment = signal('');
+  readonly reasons = manualReasons;
+  readonly reasonLabels = adjustmentReasonLabels;
+  readonly presets = [7, 14, 28];
+  readonly commentMissing = computed(() => this.reason() === 'Other' && !this.comment().trim());
   readonly currentDate = dateFormatter.format(new Date(this.data.expiresAtUtc));
 
   readonly days = computed(() => {
@@ -54,12 +63,16 @@ export class ExtendSubscriptionDialogComponent {
     return date !== null && date.getTime() < Date.now();
   });
 
+  onComment(event: Event): void {
+    this.comment.set((event.target as HTMLTextAreaElement).value);
+  }
+
   onDays(event: Event): void {
     this.daysInput.set((event.target as HTMLInputElement).value);
   }
 
   confirm(): void {
     const days = this.days();
-    if (days) this.dialogRef.close({ days });
+    if (days && !this.commentMissing()) this.dialogRef.close({ days, reason: this.reason(), comment: this.comment().trim() || null });
   }
 }

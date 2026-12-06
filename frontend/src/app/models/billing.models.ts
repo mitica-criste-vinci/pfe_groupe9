@@ -1,0 +1,102 @@
+export type PaymentMethod = 'Online' | 'QrCode' | 'Cash' | 'Card';
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Expired';
+export type SubscriptionState = 'Active' | 'Exhausted' | 'Expired';
+
+export interface Plan {
+  id: number;
+  activityId: number;
+  activityName: string;
+  name: string;
+  creditsGranted: number;
+  validityDays: number;
+  priceCents: number;
+  pricePerSessionCents: number;
+}
+
+export interface Subscription {
+  id: number;
+  planId: number;
+  planName: string;
+  activityId: number;
+  activityName: string;
+  creditsGranted: number;
+  creditsRemaining: number;
+  startsAtUtc: string;
+  expiresAtUtc: string;
+  state: SubscriptionState;
+  paidAmountCents: number | null;
+  paidAtUtc: string | null;
+  paymentMethod: PaymentMethod | null;
+}
+
+export interface Payment {
+  id: number;
+  planName: string | null;
+  activityName: string | null;
+  amountCents: number;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  createdAtUtc: string;
+  paidAtUtc: string | null;
+  clientName: string | null;
+  recordedByName: string | null;
+  failureReason: string | null;
+}
+
+export interface ClientSummary { id: string; firstName: string; lastName: string; email: string; }
+
+export interface ClientBillingOverview {
+  client: ClientSummary;
+  subscriptions: Subscription[];
+  payments: Payment[];
+}
+
+export interface DeskClient extends ClientSummary { activeSubscriptions: Subscription[]; }
+
+export interface DeskNewClient { firstName: string; lastName: string; birthDate: string; address: string; email: string; phone: string; }
+
+export type DeskCreateClientRequest = Omit<DeskNewClient, 'phone'> & { phone: string | null };
+
+export interface DeskClientCreated { client: DeskClient; login: string; temporaryPassword: string; }
+
+export interface CheckoutStarted { paymentId: number; sessionId: string; checkoutUrl: string; expiresAtUtc: string; }
+
+export interface CheckoutInfo {
+  sessionId: string;
+  paymentId: number;
+  status: PaymentStatus;
+  method: PaymentMethod;
+  amountCents: number;
+  planName: string;
+  activityName: string;
+  creditsGranted: number;
+  validityDays: number;
+  clientDisplayName: string;
+  expiresAtUtc: string | null;
+  failureReason: string | null;
+}
+
+export interface PaymentStatusResult {
+  paymentId: number;
+  status: PaymentStatus;
+  method: PaymentMethod;
+  amountCents: number;
+  paidAtUtc: string | null;
+  failureReason: string | null;
+  subscription: Subscription | null;
+}
+
+export interface DeskSaleRequest { userId: string; planId: number; method: 'Cash' | 'Card'; cashReceivedCents?: number | null; }
+
+export interface DeskSaleResponse { payment: Payment; subscription: Subscription; changeDueCents: number | null; }
+
+export interface SummaryLine { label: string; count: number; totalCents: number; }
+
+export interface DailySummary {
+  date: string;
+  count: number;
+  totalCents: number;
+  byMethod: SummaryLine[];
+  byStaff: SummaryLine[];
+  payments: Payment[];
+}

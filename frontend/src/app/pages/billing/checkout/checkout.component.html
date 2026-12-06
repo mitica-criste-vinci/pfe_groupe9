@@ -1,0 +1,132 @@
+<main class="checkout-page">
+  <div class="demo-banner" role="note">Mode démonstration : aucun argent réel n’est débité.</div>
+
+  @switch (view()) {
+    @case ('loading') {
+      <div class="panel center"><span class="spinner big" aria-label="Chargement"></span></div>
+    }
+
+    @case ('notfound') {
+      <div class="panel center">
+        <h1>Lien de paiement introuvable</h1>
+        <p>Ce lien n’existe pas ou n’est plus valable.</p>
+        <a class="btn btn-primary" routerLink="/">Retour à l’accueil</a>
+      </div>
+    }
+
+    @case ('closed') {
+      <div class="panel center">
+        <div class="result-icon neutral" aria-hidden="true">i</div>
+        <h1>Ce paiement n’est plus disponible</h1>
+        <p>{{ message() || 'La page de paiement a expiré ou a été annulée.' }}</p>
+        @if (!isQr()) { <a class="btn btn-primary" routerLink="/compte/abonnements">Voir mes abonnements</a> }
+      </div>
+    }
+
+    @case ('paid') {
+      <div class="panel center success">
+        <div class="result-icon ok" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="44" height="44"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        @if (isQr()) {
+          <h1>Merci, le paiement est reçu&nbsp;!</h1>
+          <p class="big">L’abonnement de <strong>{{ info()?.clientDisplayName }}</strong> est activé. Vous pouvez fermer cette page.</p>
+        } @else {
+          <h1>Paiement réussi&nbsp;!</h1>
+          <p class="big">Votre abonnement <strong>{{ info()?.activityName }}</strong> est actif dès maintenant.</p>
+        }
+
+        @if (subscription(); as sub) {
+          <div class="mini-card">
+            <span>{{ sub.activityName }} · {{ sub.planName }}</span>
+            <strong>{{ sub.creditsRemaining }} séance{{ sub.creditsRemaining > 1 ? 's' : '' }}</strong>
+            <span>valable{{ sub.creditsRemaining > 1 ? 's' : '' }} jusqu’au {{ formatDate(sub.expiresAtUtc) }}</span>
+          </div>
+        }
+
+        @if (isOwner()) {
+          <div class="actions">
+            @if (slug(); as s) { <a class="btn btn-primary" [routerLink]="['/activites', s, 'calendrier']">Réserver ma première séance</a> }
+            <a class="btn btn-outline" routerLink="/compte/abonnements">Voir mon abonnement</a>
+          </div>
+        }
+      </div>
+    }
+
+    @case ('failed') {
+      <div class="panel center">
+        <div class="result-icon ko" aria-hidden="true">!</div>
+        <h1>Le paiement n’a pas abouti</h1>
+        <p class="big">{{ message() || 'Le paiement a été refusé.' }}</p>
+        <p>Aucun montant n’a été débité. Vous pouvez réessayer ou payer à l’accueil du centre.</p>
+        @if (!isQr()) { <a class="btn btn-primary" routerLink="/">Revenir au site</a> }
+      </div>
+    }
+
+    @default {
+      @if (info(); as i) {
+        <div class="layout">
+          <section class="summary" aria-label="Récapitulatif">
+            <p class="merchant">
+              <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28"><path d="M5 13q3 0 4-2t5 0 5 0 5 0 3 2M5 19q3 0 4-2t5 0 5 0 5 0 3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              Kineline Aqualine
+            </p>
+            <p class="label">Montant à payer</p>
+            <p class="amount">{{ money(i.amountCents) }}</p>
+            <dl>
+              <div><dt>Formule</dt><dd>{{ i.activityName }} · {{ i.planName }}</dd></div>
+              <div><dt>Séances</dt><dd>{{ i.creditsGranted }}</dd></div>
+              <div><dt>Validité</dt><dd>{{ validityLabel(i.validityDays) }} à partir d’aujourd’hui</dd></div>
+              <div><dt>Pour</dt><dd>{{ i.clientDisplayName }}</dd></div>
+            </dl>
+            @if (isQr()) { <p class="note">Vous payez pour un proche, depuis l’accueil du centre.</p> }
+          </section>
+
+          <section class="pay" aria-label="Paiement">
+            <h1>Paiement sécurisé</h1>
+            <div class="methods" role="radiogroup" aria-label="Moyen de paiement">
+              <button type="button" role="radio" [attr.aria-checked]="instrument() === 'bancontact'"
+                      [class.selected]="instrument() === 'bancontact'" (click)="instrument.set('bancontact')"
+                      [disabled]="view() === 'processing'">
+                <span class="method-badge bc">BC</span> Bancontact
+              </button>
+              <button type="button" role="radio" [attr.aria-checked]="instrument() === 'card'"
+                      [class.selected]="instrument() === 'card'" (click)="instrument.set('card')"
+                      [disabled]="view() === 'processing'">
+                <span class="method-badge cc">
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h20" stroke="currentColor" stroke-width="2"/></svg>
+                </span> Carte bancaire
+              </button>
+            </div>
+
+            @if (instrument() === 'bancontact') {
+              <div class="method-body">
+                <p>Vous allez confirmer le paiement dans votre application bancaire.</p>
+                <p class="hint">Démonstration : la confirmation est simulée.</p>
+              </div>
+            } @else {
+              <div class="method-body card-form">
+                <label>Numéro de carte<input value="4242 4242 4242 4242" readonly></label>
+                <div class="row">
+                  <label>Expiration<input value="12 / 29" readonly></label>
+                  <label>Code<input value="123" readonly></label>
+                </div>
+                <p class="hint">Carte de test pré-remplie.</p>
+              </div>
+            }
+
+            <button class="btn btn-primary btn-block pay-button" type="button" [disabled]="view() === 'processing'" (click)="pay(true)">
+              @if (view() === 'processing') { <span class="spinner" aria-hidden="true"></span> Validation en cours… }
+              @else { Payer {{ money(i.amountCents) }} }
+            </button>
+            <button class="link" type="button" [disabled]="view() === 'processing'" (click)="pay(false)">Simuler un refus de la banque</button>
+            <p class="secure">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Z"/></svg>
+              Connexion chiffrée · Paiement unique, non remboursable
+            </p>
+          </section>
+        </div>
+      }
+    }
+  }
+</main>

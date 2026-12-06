@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -30,7 +31,12 @@ public class AdminClientsController(IAdminClientsService clientsService) : Contr
     public async Task<IActionResult> ExtendSubscription(
         int subscriptionId, ExtendSubscriptionRequest request, CancellationToken ct)
     {
-        var result = await clientsService.ExtendSubscription(subscriptionId, request.Days, ct);
+        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (managerId is null) return Unauthorized();
+        if (request.Reason == "Other" && string.IsNullOrWhiteSpace(request.Comment))
+            return BadRequest(new { message = "Précisez le motif dans le commentaire." });
+
+        var result = await clientsService.ExtendSubscription(subscriptionId, request, managerId, ct);
         return result is null ? NotFound(new { message = "Abonnement introuvable." }) : Ok(result);
     }
 }

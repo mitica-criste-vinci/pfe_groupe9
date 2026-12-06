@@ -1,3 +1,4 @@
+using Kineline.Api.Billing;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Microsoft.EntityFrameworkCore;
@@ -54,7 +55,9 @@ public class AdminClientsService(ApplicationDbContext db) : IAdminClientsService
                 cs.StartsAtUtc,
                 cs.ExpiresAtUtc,
                 cs.CreditsRemaining,
-                cs.SubscriptionPlan.CreditsGranted))
+                cs.SubscriptionPlan.CreditsGranted + cs.Adjustments
+                    .Where(a => a.Kind == AdjustmentKinds.Credits && a.Reason != AdjustmentReasons.ReservationCancelled)
+                    .Sum(a => a.CreditsDelta)))
             .ToListAsync(ct);
 
         var now = DateTimeOffset.UtcNow;
@@ -70,13 +73,16 @@ public class AdminClientsService(ApplicationDbContext db) : IAdminClientsService
     }
 
     public async Task<ExtendSubscriptionResponse?> ExtendSubscription(
-        int subscriptionId, int days, CancellationToken ct)
+        int subscriptionId, ExtendSubscriptionRequest request, string managerId, CancellationToken ct)
     {
         var subscription = await db.ClientSubscriptions
             .SingleOrDefaultAsync(cs => cs.Id == subscriptionId, ct);
         if (subscription is null) return null;
 
-        subscription.ExpiresAtUtc = subscription.ExpiresAtUtc.AddDays(days);
+        var expiresBefore = subscription.ExpiresAtUtc;
+        subscription.ExpiresAtUtc = subscription.ExpiresAtUtc.AddDays(request.Days);
+        SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Extension, subscription.CreditsRemaining, expiresBefore,
+            AdjustmentReasons.IsManual(request.Reason) ? request.Reason! : AdjustmentReasons.Correction, request.Comment, managerId);
         await db.SaveChangesAsync(ct);
         return new ExtendSubscriptionResponse(subscription.Id, subscription.ExpiresAtUtc);
     }
