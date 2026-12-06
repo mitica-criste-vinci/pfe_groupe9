@@ -1,12 +1,13 @@
 export interface Participant {
   reservationId: number;
-  userId: string;
+  userId: string | null;
   firstName: string;
   lastName: string;
   email: string;
   paymentMethod: string | null;
   paymentStatus: string | null;
   attendanceStatus: string | null;
+  partySize: number;
 }
 
 export interface SessionParticipants {

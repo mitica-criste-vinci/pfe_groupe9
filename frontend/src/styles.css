@@ -1,15 +1,21 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 :root {
-  --page-surface: #f1f7f7;
-  --accent-soft: #e3f1f2;
-  --accent: #087490;
-  --accent-ink: #123849;
-  --panel-border: #d4e5e8;
+  --page-surface: #eff8f8;
+  --accent-soft: #dff2f3;
+  --accent: #087e98;
+  --accent-ink: #103943;
+  --panel-border: #cfe4e8;
   --corner-panel: 10px;
   --corner-control: 5px;
  font-family: 'DM Sans', sans-serif; color: #172f36; background: #fafbf9; font-synthesis: none; }
 * { box-sizing: border-box; }
-body { background: var(--page-surface); color: var(--accent-ink); margin: 0; min-width: 320px; min-height: 100vh; }
+body {
+  background-color: var(--page-surface);
+  color: var(--accent-ink);
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
 .page { max-width: 760px; margin: 0 auto; padding: 64px 24px; }
 h1, h2, h3 { font-family: 'Manrope', sans-serif; }
 h1 { max-width: 480px; margin: 0; font-size: clamp(32px, 6vw, 48px); line-height: 1.08; }

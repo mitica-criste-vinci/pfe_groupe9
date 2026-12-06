@@ -1,13 +1,14 @@
-.discovery { max-width: 76rem; padding: clamp(2rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem); }
+.discovery { position: relative; isolation: isolate; max-width: 76rem; padding: clamp(2rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem); }
+.discovery::before { position: absolute; z-index: -1; inset-block: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: url('/assets/water-bubbles.svg') center top / 100% auto no-repeat; content: ''; pointer-events: none; }
 .welcome h1 { max-width: none; font-size: clamp(2rem, 4vw, 2.6rem); }
+.kineline-wordmark { display: inline-block; width: auto; height: 1em; margin-left: .14em; vertical-align: -.13em; }
 .discovery p { color: #44626f; line-height: 1.55; font-size: 1.05rem; }
 .welcome p { max-width: 64ch; margin: .8rem 0 0; }
 section { margin-top: 2.5rem; }
 section h2 { font-size: 1.4rem; margin: 0 0 1rem; }
 .activity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
 article { display: flex; flex-direction: column; padding: 1.4rem; border: 1px solid var(--panel-border); border-radius: var(--corner-panel); background: white; }
-.activity-icon { width: 3rem; height: 3rem; padding: .7rem; margin-bottom: .9rem; color: var(--accent); background: var(--accent-soft); border-radius: 8px; }
-article h3 { margin: 0; font-size: 1.2rem; }
+article h3 { margin: 0; font-size: clamp(1.45rem, 2vw, 1.7rem); color: var(--accent-ink); }
 article p { margin: .65rem 0 1rem; }
 article a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; text-underline-offset: .2em; }
 article > a { align-self: start; margin-top: auto; }

@@ -1,24 +1,10 @@
 <mat-toolbar>
-  <a class="brand" routerLink="/" aria-label="Kineline Aqualine, accueil">
-    <svg aria-hidden="true" viewBox="0 0 32 32" width="38" height="38">
-      <path d="M5 13q3 0 4-2t5 0 5 0 5 0 3 2M5 19q3 0 4-2t5 0 5 0 5 0 3 2"
-            fill="none" stroke="white" stroke-width="2" stroke-linecap="round"/>
-    </svg>
-    <strong>KINELINE</strong> Aqualine
+  <a class="brand" routerLink="/" aria-label="Kineline, accueil">
+    <span class="brand-mark" aria-hidden="true">
+      <img src="/assets/aqualine-k-mark.png" alt="" width="44" height="49">
+    </span>
+    <strong>Aqualine</strong>
   </a>
-  <nav class="activity-nav" aria-label="Navigation principale">
-    <button mat-button type="button" [matMenuTriggerFor]="activitiesMenu">
-      Activités <span aria-hidden="true">▾</span>
-    </button>
-    <mat-menu #activitiesMenu="matMenu" class="activities-menu">
-      @for (activity of activityPages; track activity.slug) {
-        <a mat-menu-item [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
-           ariaCurrentWhenActive="location">{{ activity.name }}</a>
-      }
-    </mat-menu>
-    <a mat-button routerLink="/calendrier" routerLinkActive="current"
-       ariaCurrentWhenActive="location">Calendrier des séances</a>
-  </nav>
   <nav class="account-nav" aria-label="Navigation du compte">
     @if (auth.user(); as user) {
       @if (isManager()) {
@@ -30,7 +16,7 @@
       <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
       <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
     } @else {
-      <a mat-stroked-button class="login-button" routerLink="/connexion">Se connecter</a>
+      <a mat-flat-button class="login-button" routerLink="/connexion">Se connecter</a>
       <a mat-flat-button class="register-button" routerLink="/inscription">Créer un compte</a>
     }
   </nav>

@@ -14,6 +14,11 @@ function scheduleRoutes(title: string): Routes {
   return [
     { path: '', pathMatch: 'full', loadComponent: loadSchedule, title },
     {
+      path: ':id/reserver',
+      loadComponent: () => import('./pages/reservation/reservation.component').then(m => m.ReservationComponent),
+      title: 'Réserver une séance — Kineline'
+    },
+    {
       path: ':id',
       loadComponent: () => import('./pages/session/session.component').then(m => m.SessionComponent),
       title: 'Séance — Kineline'

@@ -4,13 +4,14 @@ namespace Kineline.Api.Data.DTOs;
 
 public sealed record ParticipantResponse(
     int ReservationId,
-    string UserId,
+    string? UserId,
     string FirstName,
     string LastName,
     string Email,
     string? PaymentMethod,
     string? PaymentStatus,
-    string? AttendanceStatus);
+    string? AttendanceStatus,
+    int PartySize);
 
 public sealed record SessionParticipantsResponse(
     int SessionId,

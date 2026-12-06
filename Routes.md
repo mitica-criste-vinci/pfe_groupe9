@@ -6,6 +6,8 @@
 | `GET /api/sessions`                                 | SessionsController   | List sessions. Optional filters are `activityId`, `startDateInclusive`, and `endDateExclusive`. |
 | `GET /api/sessions/{activityId}`                    | SessionsController   | List sessions for one activity.                                                                 |
 | `GET /api/sessions/details/{sessionId}`             | SessionsController   | Get one session by ID.                                                                          |
+| `GET /api/reservations/sessions/{sessionId}/options` | ReservationsController | Return the session and the signed-in client's valid subscriptions.                            |
+| `POST /api/reservations`                            | ReservationsController | Reserve one place with a valid subscription or one-shot cash payment.                          |
 | `GET /api/courses`                                  | CoursesController    | List hard-coded sample courses.                                                                 |
 | `POST /api/auth/register`                           | AuthController       | Create an account.                                                                              |
 | `POST /api/auth/login`                              | AuthController       | Sign in.                                                                                        |

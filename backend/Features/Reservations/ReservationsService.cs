@@ -1,0 +1,219 @@
+using System.Data;
+using Kineline.Api.Data;
+using Kineline.Api.Data.DTOs;
+using Kineline.Api.Data.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace Kineline.Api.Services;
+
+public sealed class ReservationsService(ApplicationDbContext db) : IReservationsService
+{
+    // The prototype uses the one-shot price shown in the project mock-up: 17 €.
+    private const int OneShotPriceCents = 1700;
+    private static readonly TimeSpan BookingCutoff = TimeSpan.FromMinutes(30);
+
+    public async Task<IReadOnlyList<MyReservationResponse>> GetMine(
+        string userId, CancellationToken ct)
+    {
+        return await db.Reservations
+            .AsNoTracking()
+            .Where(reservation => reservation.UserId == userId)
+            .OrderBy(reservation => reservation.Session.StartsAtUtc)
+            .ThenBy(reservation => reservation.Id)
+            .Select(reservation => new MyReservationResponse(
+                reservation.Id,
+                reservation.SessionId,
+                reservation.Session.Activity.Name,
+                reservation.Session.StartsAtUtc,
+                reservation.Session.DurationMinutes,
+                reservation.PartySize,
+                reservation.Status,
+                reservation.CancelledAtUtc,
+                reservation.AttendanceStatus))
+            .ToListAsync(ct);
+    }
+
+    public async Task<ReservationOptionsResponse?> GetOptions(
+        int sessionId, string? userId, CancellationToken ct)
+    {
+        var session = await db.Sessions
+            .Where(s => s.Id == sessionId)
+            .Select(s => new
+            {
+                s.Id,
+                ActivityName = s.Activity.Name,
+                s.ActivityId,
+                s.StartsAtUtc,
+                s.DurationMinutes,
+                s.Capacity,
+                s.Status,
+                s.CancellationReason,
+                ReservedCount = s.Reservations.Where(r => r.CancelledAtUtc == null).Sum(r => (int?)r.PartySize) ?? 0
+            })
+            .SingleOrDefaultAsync(ct);
+
+        if (session is null) return null;
+
+        List<ReservationSubscriptionOption> subscriptions = [];
+        if (userId is not null)
+        {
+            subscriptions = await db.ClientSubscriptions
+                .Where(subscription => subscription.UserId == userId
+                    && subscription.SubscriptionPlan.ActivityId == session.ActivityId
+                    && subscription.Status.ToLower() == "active"
+                    && subscription.CreditsRemaining > 0
+                    && subscription.StartsAtUtc <= session.StartsAtUtc
+                    && subscription.ExpiresAtUtc >= session.StartsAtUtc)
+                .OrderBy(subscription => subscription.ExpiresAtUtc)
+                .ThenBy(subscription => subscription.Id)
+                .Select(subscription => new ReservationSubscriptionOption(
+                    subscription.Id,
+                    subscription.SubscriptionPlan.Name,
+                    subscription.CreditsRemaining,
+                    subscription.ExpiresAtUtc))
+                .ToListAsync(ct);
+        }
+
+        return new ReservationOptionsResponse(
+            session.Id,
+            session.ActivityName,
+            session.StartsAtUtc,
+            session.DurationMinutes,
+            session.Capacity,
+            session.ReservedCount,
+            session.Status,
+            session.CancellationReason,
+            OneShotPriceCents,
+            subscriptions);
+    }
+
+    public async Task<CreateReservationResult> Create(
+        CreateReservationRequest request, string? userId, CancellationToken ct)
+    {
+        var guestFirstName = request.GuestFirstName?.Trim();
+        var guestLastName = request.GuestLastName?.Trim();
+        var guestEmail = request.GuestEmail?.Trim();
+        if (request.PartySize is < 1 or > 16)
+            return new(CreateReservationError.InvalidPartySize);
+        var isGuest = userId is null;
+        if (isGuest && (string.IsNullOrWhiteSpace(guestFirstName)
+            || string.IsNullOrWhiteSpace(guestLastName)
+            || string.IsNullOrWhiteSpace(guestEmail)
+            || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(guestEmail)))
+            return new(CreateReservationError.GuestDetailsRequired);
+        var useSubscription = string.Equals(
+            request.PaymentMethod, "Subscription", StringComparison.OrdinalIgnoreCase);
+        var useCash = string.Equals(
+            request.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase);
+        if (!useSubscription && !useCash)
+            return new(CreateReservationError.InvalidPaymentMethod);
+        if (isGuest && useSubscription)
+            return new(CreateReservationError.NoValidSubscription);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, ct);
+
+        var session = await db.Sessions
+            .SingleOrDefaultAsync(s => s.Id == request.SessionId, ct);
+        if (session is null) return new(CreateReservationError.SessionNotFound);
+
+        if (session.CancellationReason is not null
+            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            return new(CreateReservationError.SessionUnavailable);
+
+        if (session.StartsAtUtc <= DateTimeOffset.UtcNow.Add(BookingCutoff))
+            return new(CreateReservationError.BookingClosed);
+
+        if (userId is not null)
+        {
+            var accountIsActive = await db.Users.AnyAsync(
+                user => user.Id == userId && user.IsActive, ct);
+            if (!accountIsActive) return new(CreateReservationError.AccountInactive);
+        }
+
+        var existing = userId is null ? null : await db.Reservations
+            .SingleOrDefaultAsync(r => r.SessionId == session.Id && r.UserId == userId, ct);
+        if (existing is not null && existing.CancelledAtUtc is null)
+            return new(CreateReservationError.AlreadyReserved);
+
+        var reservedCount = await db.Reservations
+            .Where(r => r.SessionId == session.Id && r.CancelledAtUtc == null)
+            .SumAsync(r => (int?)r.PartySize, ct) ?? 0;
+        if (reservedCount + request.PartySize > session.Capacity)
+            return new(CreateReservationError.SessionFull);
+
+        ClientSubscription? subscription = null;
+        if (useSubscription)
+        {
+            var subscriptions = db.ClientSubscriptions
+                .Where(candidate => candidate.UserId == userId
+                    && candidate.SubscriptionPlan.ActivityId == session.ActivityId
+                    && candidate.Status.ToLower() == "active"
+                    && candidate.CreditsRemaining >= request.PartySize
+                    && candidate.StartsAtUtc <= session.StartsAtUtc
+                    && candidate.ExpiresAtUtc >= session.StartsAtUtc);
+
+            if (request.ClientSubscriptionId is int selectedId)
+                subscriptions = subscriptions.Where(candidate => candidate.Id == selectedId);
+
+            subscription = await subscriptions
+                .OrderBy(candidate => candidate.ExpiresAtUtc)
+                .ThenBy(candidate => candidate.Id)
+                .FirstOrDefaultAsync(ct);
+
+            if (subscription is null)
+                return new(CreateReservationError.NoValidSubscription);
+
+            subscription.CreditsRemaining -= request.PartySize;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var reservation = existing ?? new Reservation
+        {
+            SessionId = session.Id,
+            UserId = userId,
+            ReservedAtUtc = now,
+            Status = "Confirmed"
+        };
+
+        reservation.ReservedAtUtc = now;
+        reservation.Status = "Confirmed";
+        reservation.CancelledAtUtc = null;
+        reservation.CancelledByUserId = null;
+        reservation.AttendanceStatus = null;
+        reservation.AttendanceMarkedByUserId = null;
+        reservation.AttendanceMarkedAtUtc = null;
+        reservation.ClientSubscriptionId = subscription?.Id;
+        reservation.PartySize = request.PartySize;
+        reservation.GuestFirstName = isGuest ? guestFirstName : null;
+        reservation.GuestLastName = isGuest ? guestLastName : null;
+        reservation.GuestEmail = isGuest ? guestEmail : null;
+
+        if (existing is null)
+            db.Reservations.Add(reservation);
+
+        if (useCash)
+        {
+            db.Payments.Add(new Payment
+            {
+                Reservation = reservation,
+                AmountCents = OneShotPriceCents * request.PartySize,
+                Method = "Cash",
+                Status = "Pending"
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        return new(CreateReservationError.None, new CreateReservationResponse(
+            reservation.Id,
+            session.Id,
+            useSubscription ? "Subscription" : "Cash",
+            useSubscription ? "Paid" : "Pending",
+            useSubscription ? 0 : OneShotPriceCents * request.PartySize,
+            subscription?.CreditsRemaining,
+            request.PartySize));
+    }
+}

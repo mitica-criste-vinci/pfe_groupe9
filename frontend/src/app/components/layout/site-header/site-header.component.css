@@ -5,47 +5,49 @@ mat-toolbar {
   flex-wrap: wrap;
   gap: 4px 12px;
   padding-block: 4px;
-  padding-inline: max(1rem, calc((100% - 70rem) / 2));
-  border-bottom: 1px solid var(--panel-border);
-  background: #fff;
-  color: var(--accent-ink);
+  padding-inline: 16px;
+  border-bottom: 1px solid #18515a;
+  background: #0a393f;
+  color: #effbfc;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: .35rem;
-  min-height: 44px;
-  color: var(--accent);
-  font-size: 1.2rem;
+  gap: 14px;
+  min-height: 56px;
+  margin-right: auto;
+  color: #effbfc;
+  font-size: 1.45rem;
   text-decoration: none;
 }
-.brand strong { color: var(--accent-ink); }
-.brand svg { margin-right: .25rem; padding: 5px; background: var(--accent); border-radius: 8px; }
+.brand strong { display: inline-flex; align-items: center; min-height: 56px; position: relative; top: 1px; font-family: 'Manrope', sans-serif; font-weight: 800; line-height: 1; letter-spacing: .01em; }
+.brand-mark { display: grid; flex: 0 0 56px; width: 56px; height: 56px; place-items: center; border: 1px solid rgb(255 255 255 / 90%); border-radius: 12px; background: #fff; box-shadow: 0 4px 13px rgb(0 0 0 / 28%), inset 0 0 0 1px rgb(10 57 63 / 7%); }
+.brand-mark img { display: block; width: 40px; height: 44px; object-fit: contain; }
 
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .account-nav { justify-content: flex-end; }
 .account-button, .register-button {
-  --mdc-filled-button-container-color: var(--accent);
-  --mdc-filled-button-label-text-color: #fff;
-  --mdc-filled-button-container-shape: 12px;
+  --mat-button-filled-container-color: var(--accent);
+  --mat-button-filled-label-text-color: #fff;
+  --mat-button-filled-container-shape: 12px;
   border-radius: 12px;
   font-weight: 700;
 }
-.login-button, .logout-button {
+.logout-button {
   --mdc-outlined-button-label-text-color: var(--accent-ink);
   --mdc-outlined-button-outline-color: var(--panel-border);
   --mdc-outlined-button-container-shape: 12px;
   border-radius: 12px;
   font-weight: 700;
 }
-.activity-nav a.current, a[mat-menu-item].current { background: var(--accent-soft); color: var(--accent); }
-
-@media (max-width: 720px) {
-  .activity-nav { order: 1; width: 100%; }
+.login-button {
+  --mat-button-filled-container-color: #fff;
+  --mat-button-filled-label-text-color: var(--accent);
+  --mat-button-filled-container-shape: 12px;
+  border-radius: 12px;
+  font-weight: 700;
 }
+.logout-button { --mdc-outlined-button-label-text-color: #effbfc; --mdc-outlined-button-outline-color: rgb(255 255 255 / 65%); }
 
-.activity-nav > a, .activity-nav > button { min-height: 44px; }
-.activity-nav button[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-a[mat-menu-item].current { box-shadow: inset 3px 0 var(--accent); }
-a[mat-menu-item]:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+@media (max-width: 720px) { mat-toolbar { gap: 8px; padding-inline: 16px; } .brand { margin-right: auto; } }

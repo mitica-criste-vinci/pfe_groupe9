@@ -41,7 +41,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                 session.StartsAtUtc,
                 session.DurationMinutes,
                 session.Capacity,
-                session.Reservations.Count(r => r.CancelledAtUtc == null),
+                session.Reservations.Where(r => r.CancelledAtUtc == null).Sum(r => r.PartySize),
                 session.Status,
                 session.CancellationReason
             )).ToListAsync(ct);
@@ -58,7 +58,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                 session.StartsAtUtc,
                 session.DurationMinutes,
                 session.Capacity,
-                session.Reservations.Count(r => r.CancelledAtUtc == null),
+                session.Reservations.Where(r => r.CancelledAtUtc == null).Sum(r => r.PartySize),
                 session.Status,
                 session.CancellationReason
             )).SingleOrDefaultAsync();
