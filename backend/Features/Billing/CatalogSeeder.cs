@@ -2,7 +2,7 @@ using Kineline.Api.Data;
 using Kineline.Api.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Kineline.Api.Billing;
+namespace Kineline.Api.Services;
 
 /// <summary>
 /// Données de départ du centre (présentation Kineline, tarifs au 01/01/2027).

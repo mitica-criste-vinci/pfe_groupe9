@@ -1,4 +1,6 @@
-namespace Kineline.Api.Billing;
+using System.ComponentModel.DataAnnotations;
+
+namespace Kineline.Api.Data.DTOs;
 
 public sealed record PlanDto(
     int Id,
@@ -106,3 +108,18 @@ public sealed record BillingResult<T>(T? Value, BillingError? Error)
     public static BillingResult<T> Ok(T value) => new(value, null);
     public static BillingResult<T> Fail(BillingErrorCode code, string message) => new(default, new BillingError(code, message));
 }
+
+/// <summary>Création d’un compte client à l’accueil (ex. senior qui n’est pas passé par le site).</summary>
+public sealed class DeskCreateClientRequest
+{
+    [Required, StringLength(100, MinimumLength = 1)] public string FirstName { get; init; } = "";
+    [Required, StringLength(100, MinimumLength = 1)] public string LastName { get; init; } = "";
+    [Required] public DateOnly? BirthDate { get; init; }
+    [Required, StringLength(300, MinimumLength = 5)] public string Address { get; init; } = "";
+    /// <summary>Obligatoire : tous les comptes sont identiques, qu’ils soient créés en ligne ou à l’accueil.</summary>
+    [Required, EmailAddress, StringLength(256)] public string Email { get; init; } = "";
+    [Phone, StringLength(30)] public string? Phone { get; init; }
+}
+
+/// <param name="TemporaryPassword">Donné une seule fois, à remettre au client.</param>
+public sealed record DeskClientCreatedDto(DeskClientDto Client, string Login, string TemporaryPassword);

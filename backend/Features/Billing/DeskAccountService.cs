@@ -1,31 +1,11 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using Kineline.Api.Auth;
 using Kineline.Api.Data;
+using Kineline.Api.Data.DTOs;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace Kineline.Api.Billing;
-
-/// <summary>Création d’un compte client à l’accueil (ex. senior qui n’est pas passé par le site).</summary>
-public sealed class DeskCreateClientRequest
-{
-    [Required, StringLength(100, MinimumLength = 1)] public string FirstName { get; init; } = "";
-    [Required, StringLength(100, MinimumLength = 1)] public string LastName { get; init; } = "";
-    [Required] public DateOnly? BirthDate { get; init; }
-    [Required, StringLength(300, MinimumLength = 5)] public string Address { get; init; } = "";
-    /// <summary>Obligatoire : tous les comptes sont identiques, qu’ils soient créés en ligne ou à l’accueil.</summary>
-    [Required, EmailAddress, StringLength(256)] public string Email { get; init; } = "";
-    [Phone, StringLength(30)] public string? Phone { get; init; }
-}
-
-/// <param name="TemporaryPassword">Donné une seule fois, à remettre au client.</param>
-public sealed record DeskClientCreatedDto(DeskClientDto Client, string Login, string TemporaryPassword);
-
-public interface IDeskAccountService
-{
-    Task<BillingResult<DeskClientCreatedDto>> CreateClient(DeskCreateClientRequest request, CancellationToken ct);
-}
+namespace Kineline.Api.Services;
 
 public sealed class DeskAccountService(ApplicationDbContext db, UserManager<ApplicationUser> users) : IDeskAccountService
 {
@@ -88,4 +68,3 @@ public sealed class DeskAccountService(ApplicationDbContext db, UserManager<Appl
         return new string(chars);
     }
 }
-

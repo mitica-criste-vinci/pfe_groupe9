@@ -1,4 +1,4 @@
-namespace Kineline.Api.Billing;
+namespace Kineline.Api.Services;
 
 /// <summary>Moyens de paiement acceptés. Stockés tels quels dans Payment.Method.</summary>
 public static class PaymentMethods
@@ -44,4 +44,26 @@ public static class BillingRoles
     public const string Staff = "Etudiant,Gestionnaire";
     /// <summary>Personnel autorisé à consulter la caisse globale.</summary>
     public const string Managers = "Gestionnaire";
+}
+
+public static class AdjustmentKinds
+{
+    public const string Credits = "Credits";
+    public const string Extension = "Extension";
+}
+
+public static class AdjustmentReasons
+{
+    public const string KinelineCancellation = "KinelineCancellation";
+    public const string MedicalCertificate = "MedicalCertificate";
+    public const string Goodwill = "Goodwill";
+    public const string Correction = "Correction";
+    public const string Other = "Other";
+    /// <summary>Automatique : crédit rendu quand un gestionnaire désinscrit un client d’une séance.</summary>
+    public const string ReservationCancelled = "ReservationCancelled";
+
+    /// <summary>Motifs qu’un gestionnaire peut choisir.</summary>
+    public static readonly string[] Manual = [KinelineCancellation, MedicalCertificate, Goodwill, Correction, Other];
+
+    public static bool IsManual(string? reason) => reason is not null && Manual.Contains(reason);
 }
