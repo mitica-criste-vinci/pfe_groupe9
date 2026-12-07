@@ -7,6 +7,7 @@ import { ActivityPage } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
 import { Session, isCancelled, remainingPlaces } from '../../models/session.model';
+import { AuthService } from '../../services/auth.service';
 
 const venueTimeZone = 'Europe/Brussels';
 const localDate = new Intl.DateTimeFormat('sv-SE', {
@@ -49,9 +50,11 @@ type ScheduleState =
 })
 export class ScheduleComponent {
   private readonly sessionsService = inject(SessionsService);
+  private readonly auth = inject(AuthService);
   private readonly refresh = signal(0);
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage | undefined;
   readonly today = localDate.format(new Date());
+  readonly isStudent = computed(() => this.auth.user()?.roles.includes('Etudiant') ?? false);
   private readonly currentMonth = new Date(`${this.today.slice(0, 7)}-01T00:00:00Z`);
   readonly calendarVisible = inject(ScheduleViewService).calendarVisible;
   readonly month = signal(this.currentMonth);
@@ -134,5 +137,11 @@ export class ScheduleComponent {
 
   unavailable(session: Session): boolean {
     return isCancelled(session) || remainingPlaces(session) === 0;
+  }
+
+  canTakeAttendance(session: Session): boolean {
+    return this.isStudent()
+      && !isCancelled(session)
+      && localDate.format(new Date(session.startsAtUtc)) === this.today;
   }
 }

@@ -94,6 +94,9 @@
             @if (!unavailable(session)) {
               <a class="reserve-link" [routerLink]="[session.id, 'reserver']">Réserver</a>
             }
+            @if (canTakeAttendance(session)) {
+              <a class="attendance-link" [routerLink]="['/etudiant/presences', session.id]">Prendre les présences</a>
+            }
           </div>
         </li>
       }
