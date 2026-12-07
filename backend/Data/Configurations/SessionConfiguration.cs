@@ -10,7 +10,6 @@ public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
     {
         builder.ToTable("Session", table => table.HasCheckConstraint("CK_Session_Capacity_Positive", "\"Capacity\" > 0"));
         builder.HasKey(session => session.Id);
-        builder.Property(session => session.CoachName).IsRequired();
         builder.Property(session => session.Status).IsRequired();
         builder.HasOne(session => session.Activity)
             .WithMany(activity => activity.Sessions)

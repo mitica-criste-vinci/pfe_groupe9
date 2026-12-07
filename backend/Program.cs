@@ -3,6 +3,8 @@ using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
+using Kineline.Api.Features.Notifications;
+using Kineline.Api.Filters;
 using Kineline.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -13,9 +15,11 @@ DotEnvConfiguration.Load();
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("La chaîne ConnectionStrings:DefaultConnection est requise.");
+                       ?? throw new InvalidOperationException(
+                           "La chaîne ConnectionStrings:DefaultConnection est requise.");
 var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("La clé Jwt:Key doit être définie dans le fichier .env ou l’environnement.");
+             ?? throw new InvalidOperationException(
+                 "La clé Jwt:Key doit être définie dans le fichier .env ou l’environnement.");
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "Kineline.Api";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "Kineline.Web";
 
@@ -44,6 +48,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
     options.TokenValidationParameters = new TokenValidationParameters
     {
@@ -60,12 +65,27 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddScoped<RequireActivityFilter>();
+
+builder.Services.AddScoped<IActivityService, ActivityService>();
+builder.Services.AddScoped<ISessionsService, SessionsService>();
+builder.Services.AddScoped<IReservationsService, ReservationsService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IAdminClientsService, AdminClientsService>();
+builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(PaymentOptions.SectionName));
+builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
+builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
+builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
+builder.Services.AddHostedService<SessionGenerationWorker>();
+
 var app = builder.Build();
 app.UseCors(angularDev);
 app.UseAuthentication();
 app.UseAuthorization();
 
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
+await CatalogSeeder.EnsureCatalogAsync(app.Services);
 
 app.MapControllers();
 app.Run();

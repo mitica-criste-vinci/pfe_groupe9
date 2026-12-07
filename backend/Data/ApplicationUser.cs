@@ -9,4 +9,5 @@ public sealed class ApplicationUser : IdentityUser
     public DateOnly BirthDate { get; set; }
     public required string Address { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool SmsContactConsent { get; set; }
 }

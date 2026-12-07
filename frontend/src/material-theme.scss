@@ -16,6 +16,13 @@ html {
     typography: Roboto,
     density: 0,
   ));
+  @include mat.button-overrides((
+    filled-container-color: var(--accent),
+    filled-label-text-color: white,
+    text-label-text-color: var(--accent-ink),
+    filled-container-shape: var(--corner-control),
+    text-container-shape: var(--corner-control),
+  ));
 }
 
 body {
@@ -34,4 +41,22 @@ body {
   // Reset the user agent margin.
   margin: 0;
   height: 100%;
+}
+
+// Material renders the dropdown panel in the overlay outside the site header.
+.activities-menu {
+  @include mat.menu-overrides((
+    container-color: white,
+    container-shape: var(--corner-panel),
+    container-elevation-shadow: 0 5px 16px rgba(18, 56, 73, .12),
+    item-label-text-font: ('DM Sans', sans-serif),
+    item-label-text-size: 1rem,
+    item-label-text-color: var(--accent-ink),
+    item-hover-state-layer-color: var(--accent-soft),
+    item-focus-state-layer-color: var(--accent-soft),
+    item-leading-spacing: 1rem,
+    item-trailing-spacing: 1rem,
+  ));
+  min-inline-size: 12rem;
+  border: 1px solid var(--panel-border);
 }

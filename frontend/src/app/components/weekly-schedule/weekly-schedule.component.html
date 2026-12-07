@@ -1,0 +1,32 @@
+<div class="week-scroll" role="region" aria-label="Horaires hebdomadaires par jour" tabindex="0">
+  <table aria-label="Horaires hebdomadaires">
+    <thead>
+      <tr>
+        @for (day of days(); track day.name) {
+          <th scope="col">{{ day.name }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        @for (day of days(); track day.name) {
+          <td>
+            @if (day.slots.length) {
+              <ul>
+                @for (slot of day.slots; track slot.id) {
+                  <li>
+                    <time [attr.datetime]="slot.localStartTime">{{ slot.localStartTime.slice(0, 5) }}</time>
+                    <span>{{ slot.durationInMinutes }} min</span>
+                  </li>
+                }
+              </ul>
+            }
+          </td>
+        }
+      </tr>
+    </tbody>
+  </table>
+</div>
+@if (!schedules().length) {
+  <p>Aucun horaire hebdomadaire pour cette activité.</p>
+}

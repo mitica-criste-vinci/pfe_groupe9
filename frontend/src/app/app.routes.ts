@@ -1,14 +1,58 @@
 import { Routes } from '@angular/router';
+import { activityPages } from './config/activities';
 import { authGuard } from './guards/auth.guard';
 import { AccountComponent } from './pages/auth/account/account.component';
 import { LoginComponent } from './pages/auth/login/login.component';
 import { RegisterComponent } from './pages/auth/register/register.component';
-import { HomeComponent } from './pages/home/home.component';
+
+const loadSchedule = () => import('./pages/schedule/schedule.component').then(module => module.ScheduleComponent);
+
+const loadActivityInformation = () => import('./pages/activity/activity-information.component')
+  .then(module => module.ActivityInformationComponent);
+
+function scheduleRoutes(title: string): Routes {
+  return [
+    { path: '', pathMatch: 'full', loadComponent: loadSchedule, title },
+    {
+      path: ':id/reserver',
+      loadComponent: () => import('./pages/reservation/reservation.component').then(m => m.ReservationComponent),
+      title: 'Réserver une séance — Kineline'
+    },
+    {
+      path: ':id',
+      loadComponent: () => import('./pages/session/session.component').then(m => m.SessionComponent),
+      title: 'Séance — Kineline'
+    }
+  ];
+}
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'Kineline — Accueil' },
+  { path: '', pathMatch: 'full', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'Kineline — Accueil' },
+  { path: 'calendrier', children: scheduleRoutes('Calendrier des séances — Kineline') },
+  ...activityPages.map(activity => ({
+    path: `activites/${activity.slug}`,
+    loadComponent: () => import('./pages/activity/activity.component').then(m => m.ActivityComponent),
+    children: [
+      { path: '', loadComponent: () => import('./pages/activity/activity-landing.component').then(m => m.ActivityLandingComponent), title: `${activity.name} — Kineline` },
+      { path: 'calendrier', data: { activity }, children: scheduleRoutes(`Calendrier · ${activity.name} — Kineline`) },
+      { path: 'reservation', loadComponent: loadActivityInformation, title: `Réservation · ${activity.name} — Kineline` },
+      { path: 'abonnement', loadComponent: () => import('./pages/billing/plans/plans.component').then(m => m.PlansComponent), title: `Formules · ${activity.name} — Kineline` }
+    ],
+    data: { activity },
+    title: `${activity.name} — Kineline`
+  })),
+  { path: 'seances/:id', redirectTo: 'calendrier/:id', pathMatch: 'full' },
+  { path: 'admin', loadComponent: () => import('./pages/admin/admin-home/admin-home.component').then(m => m.AdminHomeComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Administration — Kineline' },
+  { path: 'admin/seances', loadComponent: () => import('./pages/admin/admin-sessions/admin-sessions.component').then(m => m.AdminSessionsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Séances — Kineline' }, 
+  { path: 'admin/seances/:id', loadComponent: () => import('./pages/admin/session-participants/session-participants.component').then(m => m.SessionParticipantsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Participants — Kineline' },
+  { path: 'admin/clients', loadComponent: () => import('./pages/admin/admin-clients/admin-clients.component').then(m => m.AdminClientsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Clients — Kineline' },
+  { path: 'admin/clients/:id', loadComponent: () => import('./pages/admin/client-detail/client-detail.component').then(m => m.ClientDetailComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Fiche client — Kineline' },
+  { path: 'admin/abonnements', loadComponent: () => import('./pages/admin/subscriptions-admin/subscriptions-admin.component').then(m => m.SubscriptionsAdminComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Abonnements & formules — Kineline' },
   { path: 'connexion', component: LoginComponent, title: 'Connexion — Kineline' },
   { path: 'inscription', component: RegisterComponent, title: 'Créer un compte — Kineline' },
   { path: 'compte', component: AccountComponent, canActivate: [authGuard], title: 'Mon compte — Kineline' },
+  { path: 'compte/abonnements', loadComponent: () => import('./pages/billing/my-subscriptions/my-subscriptions.component').then(m => m.MySubscriptionsComponent), canActivate: [authGuard], title: 'Mes abonnements — Kineline' },
+  { path: 'paiement/:sessionId', loadComponent: () => import('./pages/billing/checkout/checkout.component').then(m => m.CheckoutComponent), title: 'Paiement sécurisé — Kineline' },
+  { path: 'caisse', loadComponent: () => import('./pages/desk/desk.component').then(m => m.DeskComponent), canActivate: [authGuard], data: { roles: ['Etudiant', 'Gestionnaire'] }, title: 'Caisse — Kineline' },
   { path: '**', redirectTo: '' }
 ];

@@ -1,0 +1,55 @@
+<main class="admin-home-page">
+  <header class="admin-home-heading">
+    <h1>Administration</h1>
+    <p>Espace réservé aux gestionnaires du centre.</p>
+  </header>
+
+  <section class="admin-card-grid" aria-label="Sections d'administration">
+    <a class="admin-card-link" routerLink="/admin/seances">
+      <mat-card class="admin-card admin-card--sessions" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Séances</mat-card-title>
+          <mat-card-subtitle>Participants, ajout et retrait</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-actions align="end">
+          <span class="admin-card-action">Voir les séances →</span>
+        </mat-card-actions>
+      </mat-card>
+    </a>
+
+    <a class="admin-card-link" routerLink="/admin/clients">
+      <mat-card class="admin-card admin-card--clients" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Clients</mat-card-title>
+          <mat-card-subtitle>Fiches clients et abonnements</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-actions align="end">
+          <span class="admin-card-action">Voir les clients →</span>
+        </mat-card-actions>
+      </mat-card>
+    </a>
+    <a class="admin-card-link" routerLink="/admin/abonnements">
+      <mat-card class="admin-card admin-card--clients" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Abonnements &amp; formules</mat-card-title>
+          <mat-card-subtitle>Suivi, relances, séances, tarifs et activités</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-actions align="end">
+          <span class="admin-card-action">Gérer les abonnements →</span>
+        </mat-card-actions>
+      </mat-card>
+    </a>
+    <a class="admin-card-link" routerLink="/caisse">
+      <mat-card class="admin-card admin-card--sessions" appearance="outlined">
+        <mat-card-header>
+          <mat-card-title>Caisse &amp; paiements</mat-card-title>
+          <mat-card-subtitle>Encaisser, activer un abonnement, caisse du jour</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-actions align="end">
+          <span class="admin-card-action">Ouvrir la caisse →</span>
+        </mat-card-actions>
+      </mat-card>
+    </a>
+
+  </section>
+</main>

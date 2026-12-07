@@ -1,0 +1,45 @@
+<h2 class="dialog-title" mat-dialog-title>Ajuster les séances</h2>
+<mat-dialog-content class="dialog-content">
+  <p class="dialog-intro">
+    @if (data.clientName) { <strong>{{ data.clientName }}</strong> · }{{ data.planName }}
+  </p>
+
+  <div class="mode" role="radiogroup" aria-label="Type d’ajustement">
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'add'" [class.on]="mode() === 'add'" (click)="mode.set('add')">+ Ajouter</button>
+    <button type="button" role="radio" [attr.aria-checked]="mode() === 'remove'" [class.on]="mode() === 'remove'" (click)="mode.set('remove')">− Retirer</button>
+  </div>
+
+  <div class="stepper">
+    <button type="button" aria-label="Une séance de moins" (click)="step(-1)" [disabled]="amount() <= 1">−</button>
+    <output aria-live="polite"><strong>{{ amount() }}</strong> séance{{ amount() > 1 ? 's' : '' }}</output>
+    <button type="button" aria-label="Une séance de plus" (click)="step(1)">+</button>
+  </div>
+
+  <div class="preview" [class.ko]="after() < 0">
+    <div><span>Avant</span><strong>{{ data.creditsRemaining }}</strong></div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div><span>Après</span><strong>{{ after() < 0 ? '—' : after() }}</strong></div>
+  </div>
+  @if (after() < 0) { <p class="warning" role="alert">Il ne reste que {{ data.creditsRemaining }} séance(s) à retirer.</p> }
+
+  <fieldset class="reasons">
+    <legend>Motif (enregistré dans le journal)</legend>
+    @for (r of reasons; track r) {
+      <button type="button" class="reason" [class.on]="reason() === r" [attr.aria-pressed]="reason() === r" (click)="reason.set(r)">
+        {{ reasonLabels[r] }}
+      </button>
+    }
+  </fieldset>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Commentaire {{ reason() === 'Other' ? '(obligatoire)' : '(facultatif)' }}</mat-label>
+    <textarea matInput rows="2" maxlength="500" [value]="comment()" (input)="onComment($event)"
+              placeholder="Ex. séance du 12/12 annulée (coach malade)"></textarea>
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Fermer</button>
+  <button mat-flat-button type="button" [disabled]="invalid()" (click)="confirm()">
+    {{ mode() === 'add' ? 'Ajouter' : 'Retirer' }} {{ amount() }} séance{{ amount() > 1 ? 's' : '' }}
+  </button>
+</mat-dialog-actions>
