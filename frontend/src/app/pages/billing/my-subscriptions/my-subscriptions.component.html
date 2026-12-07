@@ -1,0 +1,123 @@
+<main class="subs-page">
+  <header class="head">
+    <div>
+      <p class="eyebrow">Mon espace</p>
+      <h1>Mes abonnements</h1>
+      <p class="lead">Votre carte d’abonnement, toujours à jour. Plus besoin de carte papier.</p>
+    </div>
+  </header>
+
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+
+  @if (!overview() && !error()) {
+    <div class="cards"><div class="sub-card skeleton"></div></div>
+  }
+
+  @if (overview(); as o) {
+    @if (active().length) {
+      <section class="cards" aria-label="Abonnements actifs">
+        @for (sub of active(); track sub.id) {
+          <article class="sub-card" [attr.data-activity]="sub.activityId">
+            <header>
+              <div>
+                <p class="brand">KINELINE <span>Aqualine</span></p>
+                <h2>{{ sub.activityName }}</h2>
+                <p class="plan">{{ sub.planName }}</p>
+              </div>
+              <span class="badge">Actif</span>
+            </header>
+
+            <div class="credits">
+              <strong>{{ sub.creditsRemaining }}</strong>
+              <span>séance{{ sub.creditsRemaining > 1 ? 's' : '' }} restante{{ sub.creditsRemaining > 1 ? 's' : '' }}<br>sur {{ sub.creditsGranted }}</span>
+            </div>
+
+            @if (dots(sub.creditsGranted, sub.creditsRemaining).length) {
+              <div class="dots" [attr.aria-label]="sub.creditsRemaining + ' séances restantes sur ' + sub.creditsGranted">
+                @for (filled of dots(sub.creditsGranted, sub.creditsRemaining); track $index) {
+                  <span [class.filled]="filled"></span>
+                }
+              </div>
+            } @else {
+              <div class="bar" role="progressbar" [attr.aria-valuenow]="percent(sub.creditsGranted, sub.creditsRemaining)" aria-valuemin="0" aria-valuemax="100">
+                <span [style.width.%]="percent(sub.creditsGranted, sub.creditsRemaining)"></span>
+              </div>
+            }
+
+            <dl>
+              <div><dt>Valable jusqu’au</dt><dd>{{ formatDate(sub.expiresAtUtc) }} <small>encore {{ daysLeft(sub.expiresAtUtc) }} jours</small></dd></div>
+              <div><dt>Payé</dt><dd>{{ money(sub.paidAmountCents) }} le {{ formatDate(sub.paidAtUtc) }}
+                @if (sub.paymentMethod) { <small>{{ methodLabels[sub.paymentMethod] }}</small> }</dd></div>
+            </dl>
+
+            @if (activitySlug(sub.activityId); as slug) {
+              <a class="card-cta" [routerLink]="['/activites', slug, 'calendrier']">Réserver une séance →</a>
+            }
+          </article>
+        }
+      </section>
+    } @else {
+      <section class="empty">
+        <h2>Vous n’avez pas encore d’abonnement actif</h2>
+        <p>Choisissez une formule pour réserver vos séances. Le paiement en ligne prend une minute, ou passez à l’accueil.</p>
+      </section>
+    }
+
+    <section class="buy">
+      <h2>Acheter une formule</h2>
+      <div class="buy-grid">
+        @for (activity of activityPages; track activity.id) {
+          @if (activeIds().has(activity.id)) {
+            <div class="buy-tile disabled">
+              <strong>{{ activity.name }}</strong>
+              <span>Abonnement en cours</span>
+            </div>
+          } @else {
+            <a class="buy-tile" [routerLink]="['/activites', activity.slug, 'abonnement']">
+              <strong>{{ activity.name }}</strong>
+              <span>Voir les formules →</span>
+            </a>
+          }
+        }
+      </div>
+    </section>
+
+    @if (past().length) {
+      <section class="past">
+        <h2>Anciens abonnements</h2>
+        <ul>
+          @for (sub of past(); track sub.id) {
+            <li>
+              <span><strong>{{ sub.activityName }}</strong> · {{ sub.planName }}</span>
+              <span>{{ sub.state === 'Exhausted' ? 'Toutes les séances utilisées' : 'Expiré le ' + formatDate(sub.expiresAtUtc) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="history">
+      <h2>Historique des paiements</h2>
+      @if (payments().length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Formule</th><th>Moyen</th><th class="num">Montant</th><th>Statut</th></tr></thead>
+            <tbody>
+              @for (p of payments(); track p.id) {
+                <tr>
+                  <td>{{ formatDateTime(p.paidAtUtc ?? p.createdAtUtc) }}</td>
+                  <td>{{ p.activityName }} · {{ p.planName }}</td>
+                  <td>{{ methodLabels[p.method] }}</td>
+                  <td class="num">{{ money(p.amountCents) }}</td>
+                  <td><span class="status" [attr.data-status]="p.status">{{ statusLabels[p.status] }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="muted">Aucun paiement pour le moment.</p>
+      }
+    </section>
+  }
+</main>

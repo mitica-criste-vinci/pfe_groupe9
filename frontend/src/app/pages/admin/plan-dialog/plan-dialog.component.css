@@ -1,0 +1,6 @@
+.dialog-title { margin-bottom: 0; color: #123849; font-family: 'Manrope', sans-serif; }
+.dialog-content { display: grid; gap: 10px; min-width: min(520px, calc(100vw - 80px)); padding-top: 8px; line-height: 1.5; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.info { margin: 0 0 6px; padding: 12px 14px; border-radius: 10px; background: #fff6e0; color: #6d5300; font-size: 0.92rem; }
+.link { padding: 0; border: 0; background: none; color: #087490; font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }

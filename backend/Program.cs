@@ -69,6 +69,12 @@ builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ISessionsService, SessionsService>();
 builder.Services.AddScoped<IReservationsService, ReservationsService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IAdminClientsService, AdminClientsService>();
+builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(PaymentOptions.SectionName));
+builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
+builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
+builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
 
 var app = builder.Build();
@@ -77,6 +83,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
+await CatalogSeeder.EnsureCatalogAsync(app.Services);
 
 app.MapControllers();
 app.Run();

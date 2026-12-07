@@ -7,10 +7,14 @@
   </a>
   <nav class="account-nav" aria-label="Navigation du compte">
     @if (auth.user(); as user) {
+      @if (isStaff()) {
+        <a mat-button routerLink="/caisse" routerLinkActive="current">Caisse</a>
+      }
       @if (isManager()) {
         <a mat-button routerLink="/admin" routerLinkActive="current">Administration</a>
       }
-      <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
+      <a mat-button routerLink="/compte/abonnements" routerLinkActive="current">Mes abonnements</a>
+      <a mat-flat-button class="account-button" routerLink="/compte" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }">Mon compte</a>
       <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
     } @else if (auth.accessToken) {
       <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>

@@ -29,14 +29,22 @@
 }
 
 .admin-card {
+  position: relative;
   min-height: 180px;
   height: 100%;
   justify-content: space-between;
-  transition: transform 160ms ease;
+  overflow: hidden;
+  border-color: #dce8e7;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(18 56 73 / 5%);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .admin-card-link:hover .admin-card {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
+  border-color: #9dc9c2;
+  box-shadow: 0 8px 20px rgb(18 56 73 / 10%);
 }
 
 .admin-card-link:focus-visible {
@@ -46,23 +54,36 @@
 }
 
 .admin-card--sessions {
-  border-color: transparent;
-  background: linear-gradient(130deg, #087e83, #31a99a);
-  color: #fff;
-}
-
-.admin-card--sessions mat-card-title,
-.admin-card--sessions mat-card-subtitle {
-  color: inherit;
-}
-
-.admin-card-action {
-  color: inherit;
-  font-weight: 700;
+  border-top: 4px solid #087e83;
 }
 
 .admin-card--clients {
-  background: var(--mat-sys-surface-container-low);
+  border-top: 4px solid #31a99a;
+}
+
+.admin-card--sessions mat-card-subtitle,
+.admin-card--clients mat-card-subtitle {
+  color: #526b70;
+}
+
+.admin-card mat-card-title {
+  color: #123849;
+}
+
+.admin-card-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #e8f3f1;
+  color: #087e83;
+  font-weight: 700;
+  transition: background-color 160ms ease;
+}
+
+.admin-card-link:hover .admin-card-action {
+  background: #d7ebe7;
 }
 
 @media (max-width: 600px) {
