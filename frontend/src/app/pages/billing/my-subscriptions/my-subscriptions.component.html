@@ -8,6 +8,7 @@
   </header>
 
   @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (extensionRequestsError()) { <p class="alert" role="alert">{{ extensionRequestsError() }}</p> }
 
   @if (!overview() && !error()) {
     <div class="cards"><div class="sub-card skeleton"></div></div>
@@ -53,6 +54,18 @@
             @if (activitySlug(sub.activityId); as slug) {
               <a class="card-cta" [routerLink]="['/activites', slug, 'calendrier']">Réserver une séance →</a>
             }
+            @if (extensionRequestFor(sub.id); as request) {
+              <div class="extension-request" [attr.data-status]="request.status">
+                <strong>{{ extensionStatusLabel(request.status) }}</strong>
+                <span>Période demandée : {{ formatDate(request.startsOn) }} – {{ formatDate(request.endsOn) }}</span>
+                @if (request.rejectionReason) { <span>Motif du refus : {{ request.rejectionReason }}</span> }
+              </div>
+            }
+            <button class="extension-cta" type="button"
+                    [disabled]="requestingSubscriptionId() === sub.id || extensionRequestFor(sub.id)?.status === 'Pending'"
+                    (click)="requestExtension(sub)">
+              @if (requestingSubscriptionId() === sub.id) { Envoi… } @else { Demander une prolongation }
+            </button>
           </article>
         }
       </section>
@@ -88,8 +101,24 @@
         <ul>
           @for (sub of past(); track sub.id) {
             <li>
-              <span><strong>{{ sub.activityName }}</strong> · {{ sub.planName }}</span>
-              <span>{{ sub.state === 'Exhausted' ? 'Toutes les séances utilisées' : 'Expiré le ' + formatDate(sub.expiresAtUtc) }}</span>
+              <div class="past-info">
+                <span><strong>{{ sub.activityName }}</strong> · {{ sub.planName }}</span>
+                <span>{{ sub.state === 'Exhausted' ? 'Toutes les séances utilisées' : 'Expiré le ' + formatDate(sub.expiresAtUtc) }}</span>
+                @if (extensionRequestFor(sub.id); as request) {
+                  <span class="request-status" [attr.data-status]="request.status">
+                    {{ extensionStatusLabel(request.status) }}
+                    · {{ formatDate(request.startsOn) }} – {{ formatDate(request.endsOn) }}
+                    @if (request.rejectionReason) { · Motif : {{ request.rejectionReason }} }
+                  </span>
+                }
+              </div>
+              @if (canRequestExtension(sub)) {
+                <button class="extension-cta" type="button"
+                        [disabled]="requestingSubscriptionId() === sub.id || extensionRequestFor(sub.id)?.status === 'Pending'"
+                        (click)="requestExtension(sub)">
+                  @if (requestingSubscriptionId() === sub.id) { Envoi… } @else { Demander une prolongation }
+                </button>
+              }
             </li>
           }
         </ul>

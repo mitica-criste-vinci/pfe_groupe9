@@ -528,6 +528,70 @@ namespace Kineline.Api.Migrations
                     b.ToTable("SubscriptionAdjustment", (string)null);
                 });
 
+            modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionExtensionRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("CertificateFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<byte[]>("CertificatePdf")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ClientComment")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("ClientSubscriptionId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("ClientSubscriptionId", "Status")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("SubscriptionExtensionRequest", (string)null);
+                });
+
             modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionPlan", b =>
                 {
                     b.Property<int>("Id")
@@ -872,6 +936,24 @@ namespace Kineline.Api.Migrations
                     b.Navigation("ClientSubscription");
 
                     b.Navigation("PerformedByUser");
+                });
+
+            modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionExtensionRequest", b =>
+                {
+                    b.HasOne("Kineline.Api.Data.Entities.ClientSubscription", "ClientSubscription")
+                        .WithMany()
+                        .HasForeignKey("ClientSubscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kineline.Api.Data.ApplicationUser", "ReviewedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ClientSubscription");
+
+                    b.Navigation("ReviewedByUser");
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.SubscriptionPlan", b =>

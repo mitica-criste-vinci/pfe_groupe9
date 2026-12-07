@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../config/api-url';
+import { PendingExtensionRequest } from '../models/billing.models';
 import {
   AddParticipantRequest,
   AddParticipantResponse,
@@ -51,5 +52,21 @@ export class AdminService {
   extendSubscription(subscriptionId: number, days: number, reason?: string, comment?: string | null) {
     return this.http.post<ExtendSubscriptionResponse>(
       `${this.url}/subscriptions/${subscriptionId}/extend`, { days, reason, comment });
+  }
+
+  getPendingExtensionRequests() {
+    return this.http.get<PendingExtensionRequest[]>(`${this.url}/extension-requests`);
+  }
+
+  approveExtensionRequest(requestId: number) {
+    return this.http.post<void>(`${this.url}/extension-requests/${requestId}/approve`, {});
+  }
+
+  rejectExtensionRequest(requestId: number, reason: string) {
+    return this.http.post<void>(`${this.url}/extension-requests/${requestId}/reject`, { reason });
+  }
+
+  getExtensionCertificate(requestId: number) {
+    return this.http.get(`${this.url}/extension-requests/${requestId}/certificate`, { responseType: 'blob' });
   }
 }

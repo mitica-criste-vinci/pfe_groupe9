@@ -1,0 +1,11 @@
+<h2 mat-dialog-title>Refuser la demande ?</h2>
+<mat-dialog-content class="reject-dialog">
+  <p>{{ data.clientName }} · {{ data.activityName }}</p>
+  <p>Période demandée : {{ data.startsOn }} – {{ data.endsOn }}</p>
+  <label for="rejection-reason">Motif du refus (obligatoire)</label>
+  <textarea id="rejection-reason" rows="4" maxlength="500" [value]="reason()" (input)="onReason($event)"></textarea>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Retour</button>
+  <button mat-flat-button type="button" [disabled]="!reason().trim()" (click)="confirm()">Confirmer le refus</button>
+</mat-dialog-actions>
