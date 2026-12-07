@@ -25,6 +25,10 @@ export class AdminService {
     return this.http.delete<void>(`${this.url}/reservations/${reservationId}`, { params });
   }
 
+  cancelClientReservation(reservationId: number) {
+    return this.http.post<void>(`${this.url}/reservations/${reservationId}/cancel`, {});
+  }
+
   searchClients(search: string, sessionId: number) {
     const params = new HttpParams().set('search', search).set('sessionId', sessionId);
     return this.http.get<ClientSearchResult[]>(`${this.url}/clients`, { params });

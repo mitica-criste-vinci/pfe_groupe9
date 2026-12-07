@@ -38,6 +38,18 @@
                     <strong>{{ item.activityName }}</strong>
                     <span class="reservation-status">{{ reservationStatus(item) }}</span>
                   </div>
+                  <div class="reservation-actions">
+                    <span class="cancellation-deadline">{{ cancellationAvailability(item) }}</span>
+                    <button class="secondary-action" type="button"
+                            [disabled]="!item.canCancel || cancellingReservationId() !== null"
+                            (click)="cancelReservation(item)">
+                      @if (cancellingReservationId() === item.reservationId) {
+                        Annulation…
+                      } @else {
+                        Annuler
+                      }
+                    </button>
+                  </div>
                 </article>
               }
             </div>

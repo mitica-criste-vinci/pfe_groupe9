@@ -1,0 +1,12 @@
+<h2 mat-dialog-title>Annuler la réservation ?</h2>
+<mat-dialog-content>
+  <p>Annuler la réservation de {{ data.participantName }} pour la séance du {{ data.sessionLabel }} ?</p>
+  @if (data.usesSubscription) {
+    <p>Les crédits correspondant aux {{ data.partySize }} place(s) seront rendus à son abonnement, dans la limite autorisée.</p>
+  }
+  <p>Le délai d’annulation client ne s’applique pas à cette action du gestionnaire. Les paiements déjà encaissés ne sont pas remboursés automatiquement.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Garder la réservation</button>
+  <button mat-flat-button type="button" [mat-dialog-close]="true">Confirmer l’annulation</button>
+</mat-dialog-actions>
