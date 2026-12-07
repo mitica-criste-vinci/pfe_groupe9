@@ -1,11 +1,12 @@
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public class AdminService(ApplicationDbContext db) : IAdminService
+public class AdminService(ApplicationDbContext db, INotificationService notifications) : IAdminService
 {
     public async Task<SessionParticipantsResponse?> GetSessionParticipants(int sessionId, CancellationToken ct)
     {
@@ -146,7 +147,9 @@ public class AdminService(ApplicationDbContext db) : IAdminService
         if (!useSubscription && !useCash) return new(AddParticipantResult.InvalidPaymentMethod);
         if (useCash && request.AmountCents is not > 0) return new(AddParticipantResult.InvalidAmount);
 
-        var session = await db.Sessions.SingleOrDefaultAsync(s => s.Id == sessionId, ct);
+        var session = await db.Sessions
+            .Include(item => item.Activity)
+            .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
         if (session is null) return new(AddParticipantResult.SessionNotFound);
         if (session.CancellationReason is not null
             || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
@@ -223,6 +226,16 @@ public class AdminService(ApplicationDbContext db) : IAdminService
         }
 
         await db.SaveChangesAsync(ct);
+        await notifications.CreateAsync(
+            request.UserId,
+            "Inscription ajoutée",
+            $"L’équipe Kineline vous a inscrit à {session.Activity.Name}.",
+            ct);
+        await notifications.CreateForManagersAsync(
+            "Réservation modifiée",
+            $"Une inscription à {session.Activity.Name} a été ajoutée par l’équipe.",
+            ct);
+
         return new(AddParticipantResult.Added, reservation.Id);
     }
 }

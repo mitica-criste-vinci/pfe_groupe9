@@ -2,11 +2,12 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public sealed class ReservationsService(ApplicationDbContext db) : IReservationsService
+public sealed class ReservationsService(ApplicationDbContext db, INotificationService notifications) : IReservationsService
 {
     // The prototype uses the one-shot price shown in the project mock-up: 17 €.
     private const int OneShotPriceCents = 1700;
@@ -114,6 +115,7 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
             IsolationLevel.Serializable, ct);
 
         var session = await db.Sessions
+            .Include(item => item.Activity)
             .SingleOrDefaultAsync(s => s.Id == request.SessionId, ct);
         if (session is null) return new(CreateReservationError.SessionNotFound);
 
@@ -205,6 +207,22 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
         }
 
         await db.SaveChangesAsync(ct);
+
+        var activityName = session.Activity.Name;
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            await notifications.CreateAsync(
+                userId,
+                "Réservation enregistrée",
+                $"Votre réservation pour {activityName} a bien été enregistrée.",
+                ct);
+        }
+
+        await notifications.CreateForManagersAsync(
+            "Nouvelle réservation",
+            $"Une réservation pour {activityName} vient d’être enregistrée.",
+            ct);
+
         await transaction.CommitAsync(ct);
 
         return new(CreateReservationError.None, new CreateReservationResponse(

@@ -67,4 +67,29 @@ public sealed class NotificationService(ApplicationDbContext database) : INotifi
         });
         await database.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task CreateForManagersAsync(
+        string title,
+        string message,
+        CancellationToken cancellationToken)
+    {
+        var managerIds = await database.Users
+            .Where(user => user.IsActive && database.UserRoles.Any(userRole =>
+                userRole.UserId == user.Id
+                && database.Roles.Any(role => role.Id == userRole.RoleId && role.Name == "Gestionnaire")))
+            .Select(user => user.Id)
+            .ToListAsync(cancellationToken);
+
+        if (managerIds.Count == 0) return;
+
+        var createdAtUtc = DateTimeOffset.UtcNow;
+        database.Notifications.AddRange(managerIds.Select(userId => new Notification
+        {
+            UserId = userId,
+            Title = title,
+            Message = message,
+            CreatedAtUtc = createdAtUtc
+        }));
+        await database.SaveChangesAsync(cancellationToken);
+    }
 }
