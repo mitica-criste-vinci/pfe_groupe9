@@ -2,11 +2,16 @@ using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
 using Kineline.Api.Features.Notifications;
+using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public class AdminService(ApplicationDbContext db, INotificationService notifications) : IAdminService
+public class AdminService(
+    ApplicationDbContext db,
+    INotificationService notifications,
+    IEmailService emailService,
+    ILogger<AdminService> logger) : IAdminService
 {
     public async Task<SessionParticipantsResponse?> GetSessionParticipants(int sessionId, CancellationToken ct)
     {
@@ -156,8 +161,11 @@ public class AdminService(ApplicationDbContext db, INotificationService notifica
             || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
             return new(AddParticipantResult.SessionCancelled);
 
-        var clientExists = await db.Users.AnyAsync(u => u.Id == request.UserId && u.IsActive, ct);
-        if (!clientExists) return new(AddParticipantResult.ClientNotFound);
+        var client = await db.Users
+            .Where(user => user.Id == request.UserId && user.IsActive)
+            .Select(user => new { user.FirstName, user.Email })
+            .SingleOrDefaultAsync(ct);
+        if (client is null) return new(AddParticipantResult.ClientNotFound);
 
         var existing = await db.Reservations
             .SingleOrDefaultAsync(r => r.SessionId == sessionId && r.UserId == request.UserId, ct);
@@ -235,6 +243,29 @@ public class AdminService(ApplicationDbContext db, INotificationService notifica
             "Réservation modifiée",
             $"Une inscription à {session.Activity.Name} a été ajoutée par l’équipe.",
             ct);
+
+        if (!string.IsNullOrWhiteSpace(client.Email))
+        {
+            try
+            {
+                await emailService.SendReservationConfirmationAsync(new ReservationEmailDetails(
+                    client.Email,
+                    client.FirstName,
+                    session.Activity.Name,
+                    session.StartsAtUtc,
+                    session.DurationMinutes,
+                    1,
+                    useSubscription ? "Abonnement" : "Espèces",
+                    "Payé"),
+                    ct);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception,
+                    "Unable to send confirmation email for manager-created reservation {ReservationId}.",
+                    reservation.Id);
+            }
+        }
 
         return new(AddParticipantResult.Added, reservation.Id);
     }

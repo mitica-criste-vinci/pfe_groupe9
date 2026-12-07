@@ -19,6 +19,8 @@ Depuis la racine du dépôt :
 docker compose up -d
 ```
 
+Cette commande démarre aussi Mailpit pour les courriels de test. Consulte-les sur `http://localhost:8025`. L'API envoie les messages à `localhost:1025`; Mailpit les conserve localement et ne les transmet pas aux vraies adresses e-mail.
+
 ### API
 
 Dans un terminal :
@@ -45,6 +47,8 @@ Ouvrir `http://localhost:4200`. Pour arrêter l’API et le frontend, faire `Ctr
 ## Base de données
 
 Le schéma métier est géré par les migrations EF Core dans `backend/Migrations`. Pour appliquer les migrations existantes à la base de données, lance `dotnet ef database update` depuis le dossier `backend`. La commande `dotnet build` compile le projet, mais ne modifie pas la base de données.
+
+La migration du système de courriels ajoute un marqueur nullable au compte pour éviter de répéter un rappel d'inactivité avant qu'une nouvelle présence soit enregistrée. Applique-la avec la même commande `dotnet ef database update`.
 
 ## Rôles d’authentification
 
