@@ -31,14 +31,15 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             .Select(r => new ParticipantResponse(
                 r.Id,
                 r.UserId,
-                r.User.FirstName,
-                r.User.LastName,
-                r.User.Email ?? "",
+                r.User != null ? r.User.FirstName : r.GuestFirstName!,
+                r.User != null ? r.User.LastName : r.GuestLastName!,
+                r.User != null ? r.User.Email ?? "" : r.GuestEmail!,
                 r.ClientSubscriptionId != null
                     ? "Subscription"
                     : r.Payments.OrderByDescending(p => p.Id).Select(p => p.Method).FirstOrDefault(),
                 r.Payments.OrderByDescending(p => p.Id).Select(p => p.Status).FirstOrDefault(),
-                r.AttendanceStatus))
+                r.AttendanceStatus,
+                r.PartySize))
             .ToListAsync(ct);
 
         return new SessionParticipantsResponse(
@@ -49,7 +50,7 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             session.DurationMinutes,
             session.Capacity,
             session.Status,
-            participants.Count,
+            participants.Sum(p => p.PartySize),
             participants);
     }
 

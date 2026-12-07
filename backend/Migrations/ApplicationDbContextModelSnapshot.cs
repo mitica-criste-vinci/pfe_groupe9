@@ -377,6 +377,23 @@ namespace Kineline.Api.Migrations
                     b.Property<int?>("ClientSubscriptionId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("GuestEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<string>("GuestFirstName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("GuestLastName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("PartySize")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTimeOffset>("ReservedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -388,7 +405,6 @@ namespace Kineline.Api.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("UserId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
@@ -403,9 +419,13 @@ namespace Kineline.Api.Migrations
 
                     b.HasIndex("SessionId", "UserId")
                         .IsUnique()
-                        .HasDatabaseName("UX_Reservation_SessionId_UserId");
+                        .HasDatabaseName("UX_Reservation_SessionId_UserId")
+                        .HasFilter("\"UserId\" IS NOT NULL");
 
-                    b.ToTable("Reservation", (string)null);
+                    b.ToTable("Reservation", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Reservation_PartySize_Positive", "\"PartySize\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.Session", b =>
@@ -812,8 +832,7 @@ namespace Kineline.Api.Migrations
                     b.HasOne("Kineline.Api.Data.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("AttendanceMarkedByUser");
 
