@@ -80,6 +80,9 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
   border-radius: var(--corner-control); background: var(--accent); color: #fff; text-align: center;
   font-size: .8rem; font-weight: 700; text-decoration: none; }
 .reserve-link:hover { background: #075f75; text-decoration: underline; }
+.attendance-link { display: flex; min-height: 34px; align-items: center; justify-content: center; padding: 4px 8px;
+  border: 1px solid var(--accent, #0b6075); border-radius: 6px; color: var(--accent, #0b6075); font-weight: 700; text-align: center; }
+.attendance-link:hover { background: var(--accent-soft); text-decoration: underline; }
 @media (max-width: 770px) {
   .calendar-page { padding: 24px 16px 40px; }
   .scroll-hint { display: block; margin: 0 0 8px; color: #496368; font-size: .85rem; }
@@ -96,6 +99,7 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
 .agenda .availability { font-size: .9rem; }
 .agenda .session-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
 .agenda .reserve-link { padding-inline: .8rem; font-size: .9rem; }
+.agenda .attendance-link { grid-column: 2; padding-inline: .8rem; font-size: .9rem; }
 @media (max-width: 640px) {
   .agenda > li { grid-template-columns: 1fr; gap: .5rem; }
 }
