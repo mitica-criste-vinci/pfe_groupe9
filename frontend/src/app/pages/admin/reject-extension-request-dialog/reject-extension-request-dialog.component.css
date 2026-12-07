@@ -1,0 +1,30 @@
+.reject-dialog {
+  display: grid;
+  gap: 12px;
+  min-width: min(420px, 80vw);
+}
+
+.reject-dialog p {
+  margin: 0;
+}
+
+.reject-dialog label {
+  color: #23464e;
+  font-weight: 600;
+}
+
+.reject-dialog textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cfe4e8;
+  border-radius: 6px;
+  color: #103943;
+  font: inherit;
+  resize: vertical;
+}
+
+@media (max-width: 520px) {
+  .reject-dialog {
+    min-width: 0;
+  }
+}

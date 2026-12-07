@@ -51,6 +51,38 @@ export interface ClientBillingOverview {
   payments: Payment[];
 }
 
+export interface ClientExtensionRequest {
+  id: number;
+  subscriptionId: number;
+  planName: string;
+  activityName: string;
+  category: 'MedicalCertificate' | 'Other';
+  startsOn: string;
+  endsOn: string;
+  comment: string | null;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  createdAtUtc: string;
+  rejectionReason: string | null;
+}
+
+export interface PendingExtensionRequest {
+  id: number;
+  subscriptionId: number;
+  clientUserId: string;
+  clientName: string;
+  clientEmail: string;
+  planName: string;
+  activityName: string;
+  category: 'MedicalCertificate' | 'Other';
+  startsOn: string;
+  endsOn: string;
+  daysRequested: number;
+  comment: string | null;
+  certificateFileName: string | null;
+  createdAtUtc: string;
+  currentExpiresAtUtc: string;
+}
+
 export interface DeskClient extends ClientSummary { activeSubscriptions: Subscription[]; }
 
 export interface DeskNewClient { firstName: string; lastName: string; birthDate: string; address: string; email: string; phone: string; }
