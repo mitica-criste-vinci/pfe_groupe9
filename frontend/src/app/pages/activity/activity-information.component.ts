@@ -1,8 +1,21 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivityPage } from '../../config/activities';
 import { AuthService } from '../../services/auth.service';
 import { MyReservation, ReservationsService } from '../../services/reservations.service';
+import {
+  CancelReservationDialogComponent,
+  CancelReservationDialogData
+} from '../my-reservations/cancel-reservation-dialog.component';
+
+const cancellationDeadlineFormatter = new Intl.DateTimeFormat('fr-BE', {
+  timeZone: 'Europe/Brussels',
+  dateStyle: 'medium',
+  timeStyle: 'short'
+});
 
 @Component({
   imports: [RouterLink],
@@ -12,6 +25,8 @@ import { MyReservation, ReservationsService } from '../../services/reservations.
 export class ActivityInformationComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly reservationsService = inject(ReservationsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
   readonly activity = this.route.parent!.snapshot.data['activity'] as ActivityPage;
@@ -20,6 +35,7 @@ export class ActivityInformationComponent implements OnInit {
   readonly reservations = signal<MyReservation[]>([]);
   readonly loadingReservations = signal(false);
   readonly reservationsError = signal('');
+  readonly cancellingReservationId = signal<number | null>(null);
   readonly upcomingReservations = computed(() => this.reservations().filter(item =>
     new Date(item.startsAtUtc).getTime() >= Date.now() && !item.cancelledAtUtc
   ));
@@ -47,14 +63,23 @@ export class ActivityInformationComponent implements OnInit {
   }
 
   dayDate(value: string): string {
-    return new Intl.DateTimeFormat('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })
+    return new Intl.DateTimeFormat('fr-BE', {
+      timeZone: 'Europe/Brussels',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    })
       .format(new Date(value));
   }
 
   timeRange(value: string, durationMinutes: number): string {
     const start = new Date(value);
     const end = new Date(start.getTime() + durationMinutes * 60_000);
-    const formatter = new Intl.DateTimeFormat('fr-BE', { hour: '2-digit', minute: '2-digit' });
+    const formatter = new Intl.DateTimeFormat('fr-BE', {
+      timeZone: 'Europe/Brussels',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
     return `${formatter.format(start)} – ${formatter.format(end)}`;
   }
 
@@ -62,5 +87,52 @@ export class ActivityInformationComponent implements OnInit {
     if (item.cancelledAtUtc || item.status.toLowerCase() === 'cancelled') return 'Annulée';
     if (item.attendanceStatus) return item.attendanceStatus === 'Present' ? 'Présent' : 'Absence enregistrée';
     return `Confirmée · ${item.partySize} ${item.partySize === 1 ? 'personne' : 'personnes'}`;
+  }
+
+  cancellationDeadline(value: string): string {
+    return cancellationDeadlineFormatter.format(new Date(value));
+  }
+
+  cancellationAvailability(item: MyReservation): string {
+    if (item.canCancel)
+      return `Annulation possible jusqu'au ${this.cancellationDeadline(item.cancellationDeadlineUtc)}`;
+    if (Date.now() > new Date(item.cancellationDeadlineUtc).getTime())
+      return "Le délai d'annulation est dépassé.";
+    return "L'annulation n'est pas disponible pour cette séance.";
+  }
+
+  cancelReservation(item: MyReservation): void {
+    if (!item.canCancel || this.cancellingReservationId() !== null) return;
+
+    const dialogRef = this.dialog.open<
+      CancelReservationDialogComponent, CancelReservationDialogData, boolean
+    >(CancelReservationDialogComponent, {
+      data: {
+        activityName: item.activityName,
+        sessionLabel: `${this.dayDate(item.startsAtUtc)} · ${this.timeRange(item.startsAtUtc, item.durationMinutes)}`,
+        usesSubscription: item.usesSubscription,
+        partySize: item.partySize
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed !== true) return;
+
+      this.cancellingReservationId.set(item.reservationId);
+      this.reservationsService.cancel(item.reservationId).subscribe({
+        next: () => {
+          this.cancellingReservationId.set(null);
+          this.snackBar.open('Réservation annulée.', 'OK', { duration: 5000 });
+          this.loadReservations();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.cancellingReservationId.set(null);
+          const message = (error.error as { message?: string } | null)?.message;
+          this.snackBar.open(
+            message ?? "Impossible d'annuler cette réservation.", 'OK', { duration: 7000 });
+          this.loadReservations();
+        }
+      });
+    });
   }
 }

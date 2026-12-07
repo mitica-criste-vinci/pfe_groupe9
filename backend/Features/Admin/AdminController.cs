@@ -33,6 +33,41 @@ public class AdminController(IAdminService adminService) : ControllerBase
         {
             RemoveParticipantResult.NotFound => NotFound(),
             RemoveParticipantResult.AlreadyCancelled => Conflict(new { message = "Cette réservation est déjà annulée." }),
+            RemoveParticipantResult.NotGuestReservation => Conflict(new
+            {
+                message = "Utilisez l'action d'annulation pour une réservation client."
+            }),
+            _ => NoContent()
+        };
+    }
+
+    [HttpPost("reservations/{reservationId:int}/cancel")]
+    public async Task<IActionResult> CancelClientReservation(
+        int reservationId, CancellationToken ct)
+    {
+        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (managerId is null) return Unauthorized();
+
+        var result = await adminService.CancelClientReservation(reservationId, managerId, ct);
+        return result switch
+        {
+            CancelClientReservationResult.NotFound => NotFound(),
+            CancelClientReservationResult.NotClientReservation => Conflict(new
+            {
+                message = "Cette réservation ne correspond pas à un client avec compte."
+            }),
+            CancelClientReservationResult.AlreadyCancelled => Conflict(new
+            {
+                message = "Cette réservation est déjà annulée."
+            }),
+            CancelClientReservationResult.SessionCancelled => Conflict(new
+            {
+                message = "Cette séance est déjà annulée."
+            }),
+            CancelClientReservationResult.SessionAlreadyStarted => Conflict(new
+            {
+                message = "Cette séance a déjà commencé."
+            }),
             _ => NoContent()
         };
     }

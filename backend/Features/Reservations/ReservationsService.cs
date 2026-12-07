@@ -15,22 +15,129 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
     public async Task<IReadOnlyList<MyReservationResponse>> GetMine(
         string userId, CancellationToken ct)
     {
-        return await db.Reservations
+        var now = DateTimeOffset.UtcNow;
+        var rows = await db.Reservations
             .AsNoTracking()
             .Where(reservation => reservation.UserId == userId)
             .OrderBy(reservation => reservation.Session.StartsAtUtc)
             .ThenBy(reservation => reservation.Id)
-            .Select(reservation => new MyReservationResponse(
+            .Select(reservation => new
+            {
                 reservation.Id,
                 reservation.SessionId,
-                reservation.Session.Activity.Name,
+                ActivityName = reservation.Session.Activity.Name,
                 reservation.Session.StartsAtUtc,
                 reservation.Session.DurationMinutes,
                 reservation.PartySize,
+                UsesSubscription = reservation.ClientSubscriptionId != null,
                 reservation.Status,
                 reservation.CancelledAtUtc,
-                reservation.AttendanceStatus))
+                reservation.AttendanceStatus,
+                SessionStatus = reservation.Session.Status,
+                reservation.Session.CancellationReason
+            })
             .ToListAsync(ct);
+
+        return rows.Select(reservation =>
+        {
+            var deadline = CancellationPolicy.DeadlineFor(reservation.StartsAtUtc);
+            var sessionCancelled = reservation.CancellationReason is not null
+                || reservation.SessionStatus.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+                || reservation.SessionStatus.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
+            var reservationCancelled = reservation.CancelledAtUtc is not null
+                || reservation.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+                || reservation.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
+
+            return new MyReservationResponse(
+                reservation.Id,
+                reservation.SessionId,
+                reservation.ActivityName,
+                reservation.StartsAtUtc,
+                reservation.DurationMinutes,
+                reservation.PartySize,
+                reservation.UsesSubscription,
+                reservation.Status,
+                reservation.CancelledAtUtc,
+                reservation.AttendanceStatus,
+                deadline,
+                !sessionCancelled
+                    && !reservationCancelled
+                    && reservation.StartsAtUtc > now
+                    && now <= deadline);
+        }).ToList();
+    }
+
+    public async Task<CancelMineResult> CancelMine(
+        int reservationId, string userId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, ct);
+
+        var reservation = await db.Reservations
+            .Include(candidate => candidate.Session)
+            .Include(candidate => candidate.ClientSubscription)
+                .ThenInclude(subscription => subscription!.SubscriptionPlan)
+            .Include(candidate => candidate.Payments)
+            .SingleOrDefaultAsync(candidate =>
+                candidate.Id == reservationId && candidate.UserId == userId, ct);
+        if (reservation is null) return new(CancelMineError.NotFound);
+        if (reservation.CancelledAtUtc is not null)
+            return new(CancelMineError.AlreadyCancelled);
+
+        var session = reservation.Session;
+        if (session.CancellationReason is not null
+            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            return new(CancelMineError.SessionCancelled);
+
+        var now = DateTimeOffset.UtcNow;
+        if (session.StartsAtUtc <= now)
+            return new(CancelMineError.SessionAlreadyStarted);
+
+        var deadline = CancellationPolicy.DeadlineFor(session.StartsAtUtc);
+        if (now > deadline)
+            return new(CancelMineError.DeadlinePassed, deadline);
+
+        reservation.CancelledAtUtc = now;
+        reservation.CancelledByUserId = userId;
+        reservation.Status = "Cancelled";
+
+        var subscription = reservation.ClientSubscription;
+        if (subscription is not null)
+        {
+            var totalCredits = subscription.SubscriptionPlan.CreditsGranted
+                + await db.SubscriptionAdjustments
+                    .Where(adjustment => adjustment.ClientSubscriptionId == subscription.Id
+                        && adjustment.Kind == AdjustmentKinds.Credits
+                        && adjustment.Reason != AdjustmentReasons.ReservationCancelled)
+                    .SumAsync(adjustment => adjustment.CreditsDelta, ct);
+            var creditsBefore = subscription.CreditsRemaining;
+            subscription.CreditsRemaining = Math.Min(
+                creditsBefore + reservation.PartySize, totalCredits);
+
+            if (subscription.CreditsRemaining != creditsBefore)
+            {
+                SubscriptionJournal.Record(
+                    db,
+                    subscription,
+                    AdjustmentKinds.Credits,
+                    creditsBefore,
+                    subscription.ExpiresAtUtc,
+                    AdjustmentReasons.ReservationCancelled,
+                    $"Annulation par le client de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
+                    userId);
+            }
+        }
+
+        foreach (var payment in reservation.Payments.Where(
+            payment => payment.Status == PaymentStatuses.Pending))
+        {
+            payment.Status = PaymentStatuses.Cancelled;
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new(CancelMineError.Cancelled);
     }
 
     public async Task<ReservationOptionsResponse?> GetOptions(

@@ -45,6 +45,9 @@ public sealed record MyReservationResponse(
     DateTimeOffset StartsAtUtc,
     int DurationMinutes,
     int PartySize,
+    bool UsesSubscription,
     string Status,
     DateTimeOffset? CancelledAtUtc,
-    string? AttendanceStatus);
+    string? AttendanceStatus,
+    DateTimeOffset CancellationDeadlineUtc,
+    bool CanCancel);

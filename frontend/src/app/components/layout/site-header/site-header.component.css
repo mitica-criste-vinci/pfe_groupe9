@@ -27,6 +27,9 @@ mat-toolbar {
 
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .account-nav { justify-content: flex-end; }
+.account-nav a[mat-button] {
+  --mat-button-text-label-text-color: #effbfc;
+}
 .account-button, .register-button {
   --mat-button-filled-container-color: var(--accent);
   --mat-button-filled-label-text-color: #fff;
@@ -48,6 +51,10 @@ nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   border-radius: 12px;
   font-weight: 700;
 }
-.logout-button { --mdc-outlined-button-label-text-color: #effbfc; --mdc-outlined-button-outline-color: rgb(255 255 255 / 65%); }
+.logout-button {
+  --mat-button-outlined-label-text-color: #effbfc;
+  --mdc-outlined-button-label-text-color: #effbfc;
+  --mdc-outlined-button-outline-color: rgb(255 255 255 / 65%);
+}
 
 @media (max-width: 720px) { mat-toolbar { gap: 8px; padding-inline: 16px; } .brand { margin-right: auto; } }

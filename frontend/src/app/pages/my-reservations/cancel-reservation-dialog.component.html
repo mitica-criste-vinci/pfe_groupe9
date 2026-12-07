@@ -1,0 +1,14 @@
+<h2 mat-dialog-title>Annuler cette réservation ?</h2>
+<mat-dialog-content>
+  <p>{{ data.activityName }} · {{ data.sessionLabel }}</p>
+  @if (data.usesSubscription) {
+    <p>
+      Les crédits correspondant aux {{ data.partySize }} place(s) seront rendus dans la limite de votre total autorisé.
+    </p>
+  }
+  <p>Cette action est définitive.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Garder ma réservation</button>
+  <button mat-flat-button type="button" [mat-dialog-close]="true">Annuler la réservation</button>
+</mat-dialog-actions>

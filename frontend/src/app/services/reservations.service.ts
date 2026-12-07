@@ -51,9 +51,12 @@ export interface MyReservation {
   startsAtUtc: string;
   durationMinutes: number;
   partySize: number;
+  usesSubscription: boolean;
   status: string;
   cancelledAtUtc: string | null;
   attendanceStatus: string | null;
+  cancellationDeadlineUtc: string;
+  canCancel: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -67,6 +70,10 @@ export class ReservationsService {
 
   getMine() {
     return this.http.get<MyReservation[]>(`${this.url}/mine`);
+  }
+
+  cancel(reservationId: number) {
+    return this.http.delete<void>(`${this.url}/${reservationId}`);
   }
 
   create(request: CreateReservationRequest) {
