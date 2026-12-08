@@ -11,10 +11,10 @@
         <a mat-button routerLink="/admin" routerLinkActive="current">Administration</a>
       }
       <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
-      <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
+      <button mat-flat-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
     } @else if (auth.accessToken) {
       <a mat-flat-button class="account-button" routerLink="/compte">Mon compte</a>
-      <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
+      <button mat-flat-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
     } @else {
       <a mat-flat-button class="login-button" routerLink="/connexion">Se connecter</a>
       <a mat-flat-button class="register-button" routerLink="/inscription">Créer un compte</a>
