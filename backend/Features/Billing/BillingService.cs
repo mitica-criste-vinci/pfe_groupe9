@@ -59,7 +59,24 @@ public sealed class BillingService(
             db.Payments.Where(payment => payment.UserId == userId && payment.Status != PaymentStatuses.Cancelled),
             take: 50, ct);
 
-        return new ClientBillingOverview(client, subscriptions, payments);
+        var activities = await db.Activities
+            .Where(activity => activity.IsActive)
+            .OrderBy(activity => activity.Id)
+            .Select(activity => new { activity.Id, activity.Name })
+            .ToListAsync(ct);
+        var purchase = new List<PurchaseAvailabilityDto>();
+        foreach (var activity in activities)
+        {
+            var decision = await SubscriptionChain.CheckPurchase(db, userId, activity.Id, activity.Name, ct);
+            purchase.Add(new PurchaseAvailabilityDto(
+                activity.Id,
+                decision.Allowed,
+                decision.PreviousSubscriptionId is not null,
+                decision.AvailableFromUtc,
+                decision.Message));
+        }
+
+        return new ClientBillingOverview(client, subscriptions, payments, purchase);
     }
 
     public async Task<IReadOnlyList<DeskClientDto>> SearchClients(string search, CancellationToken ct)
@@ -112,9 +129,9 @@ public sealed class BillingService(
         if (!await db.Users.AnyAsync(user => user.Id == userId && user.IsActive, ct))
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.NotFound, "Client introuvable.");
 
-        var blocking = await FindBlockingSubscription(userId, plan.ActivityId, ct);
-        if (blocking is not null)
-            return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.Conflict, BlockingMessage(blocking, plan.Activity.Name));
+        var decision = await SubscriptionChain.CheckPurchase(db, userId, plan.ActivityId, plan.Activity.Name, ct);
+        if (!decision.Allowed)
+            return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.Conflict, decision.Message!);
 
         var now = DateTimeOffset.UtcNow;
 
@@ -260,15 +277,15 @@ public sealed class BillingService(
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await LockClient(request.UserId, ct);
 
-        var blocking = await FindBlockingSubscription(request.UserId, plan.ActivityId, ct);
-        if (blocking is not null)
-            return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.Conflict, BlockingMessage(blocking, plan.Activity.Name));
+        var decision = await SubscriptionChain.CheckPurchase(db, request.UserId, plan.ActivityId, plan.Activity.Name, ct);
+        if (!decision.Allowed)
+            return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.Conflict, decision.Message!);
 
         // Si le client avait commencé à payer en ligne (ou par QR) pour cette activité, on clôture cette tentative.
         await CancelPendingForActivity(request.UserId, plan.ActivityId, "Réglé à l’accueil.", ct);
 
         var now = DateTimeOffset.UtcNow;
-        var subscription = NewSubscription(request.UserId, plan, now);
+        var subscription = NewSubscription(request.UserId, plan, now, decision.PreviousSubscriptionId);
         var payment = new Payment
         {
             UserId = request.UserId,
@@ -283,6 +300,8 @@ public sealed class BillingService(
         };
         db.ClientSubscriptions.Add(subscription);
         db.Payments.Add(payment);
+        await db.SaveChangesAsync(ct);
+        await SubscriptionChain.Recalculate(db, request.UserId, plan.ActivityId, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
@@ -325,31 +344,11 @@ public sealed class BillingService(
     // ───────────────────────────── Règles internes ─────────────────────────────
 
     /// <summary>
-    /// Règle « pas d’achat anticipé » : tant qu’un abonnement de la même activité est valide
-    /// (date non dépassée et crédits restants), on ne peut pas en acheter un autre.
+    /// Nouvel abonnement. S’il est acheté par anticipation (<paramref name="previousSubscriptionId"/>),
+    /// ses dates provisoires sont aussitôt recalculées par <see cref="SubscriptionChain"/>.
     /// </summary>
-    private Task<ClientSubscription?> FindBlockingSubscription(string userId, int activityId, CancellationToken ct)
-    {
-        var now = DateTimeOffset.UtcNow;
-        return db.ClientSubscriptions
-            .Where(cs => cs.UserId == userId
-                && cs.SubscriptionPlan.ActivityId == activityId
-                && cs.Status == SubscriptionStatuses.Active
-                && cs.ExpiresAtUtc > now
-                && cs.CreditsRemaining > 0)
-            .OrderBy(cs => cs.ExpiresAtUtc)
-            .FirstOrDefaultAsync(ct);
-    }
-
-    private static string BlockingMessage(ClientSubscription subscription, string activityName)
-    {
-        var expires = TimeZoneInfo.ConvertTime(subscription.ExpiresAtUtc, Brussels);
-        var credits = subscription.CreditsRemaining == 1 ? "1 séance" : $"{subscription.CreditsRemaining} séances";
-        return $"Un abonnement {activityName} est encore valide ({credits} jusqu’au {expires:dd'/'MM'/'yyyy}). " +
-               "Un nouvel abonnement pourra être acheté quand il sera épuisé ou expiré.";
-    }
-
-    private static ClientSubscription NewSubscription(string userId, SubscriptionPlan plan, DateTimeOffset now) => new()
+    private static ClientSubscription NewSubscription(
+        string userId, SubscriptionPlan plan, DateTimeOffset now, int? previousSubscriptionId) => new()
     {
         UserId = userId,
         SubscriptionPlanId = plan.Id,
@@ -357,7 +356,8 @@ public sealed class BillingService(
         StartsAtUtc = now,
         ExpiresAtUtc = now.AddDays(plan.ValidityDays),
         CreditsRemaining = plan.CreditsGranted,
-        Status = SubscriptionStatuses.Active
+        Status = SubscriptionStatuses.Active,
+        PreviousSubscriptionId = previousSubscriptionId
     };
 
     /// <summary>
@@ -370,15 +370,16 @@ public sealed class BillingService(
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var payment = await db.Payments.AsNoTracking()
-            .Include(p => p.SubscriptionPlan)
+            .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan.Activity)
             .SingleAsync(p => p.Id == paymentId, ct);
         if (payment.SubscriptionPlan is null || payment.UserId is null) return;
 
         await LockClient(payment.UserId, ct);
 
         var now = DateTimeOffset.UtcNow;
-        var blocking = await FindBlockingSubscription(payment.UserId, payment.SubscriptionPlan.ActivityId, ct);
-        if (blocking is not null)
+        var plan = payment.SubscriptionPlan;
+        var decision = await SubscriptionChain.CheckPurchase(db, payment.UserId, plan.ActivityId, plan.Activity.Name, ct);
+        if (!decision.Allowed)
         {
             // Le client a été servi entre-temps (par ex. à l’accueil). Avec un vrai prestataire,
             // on annulerait ici l’autorisation de paiement ; en démonstration, aucun argent n’a bougé.
@@ -386,13 +387,15 @@ public sealed class BillingService(
                 .Where(p => p.Id == paymentId && p.Status == PaymentStatuses.Pending)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(p => p.Status, PaymentStatuses.Failed)
-                    .SetProperty(p => p.FailureReason, "Un abonnement valide existe déjà pour cette activité."), ct);
+                    .SetProperty(p => p.FailureReason, decision.Message), ct);
             await transaction.CommitAsync(ct);
             return;
         }
 
-        var subscription = NewSubscription(payment.UserId, payment.SubscriptionPlan, now);
+        var subscription = NewSubscription(payment.UserId, plan, now, decision.PreviousSubscriptionId);
         db.ClientSubscriptions.Add(subscription);
+        await db.SaveChangesAsync(ct);
+        await SubscriptionChain.Recalculate(db, payment.UserId, plan.ActivityId, ct);
         await db.SaveChangesAsync(ct);
 
         var updated = await db.Payments
@@ -472,6 +475,7 @@ public sealed class BillingService(
     private static async Task<List<(string UserId, SubscriptionDto Subscription)>> LoadSubscriptionsWithOwner(
         IQueryable<ClientSubscription> query, CancellationToken ct)
     {
+        var now = DateTimeOffset.UtcNow;
         var rows = await query
             .OrderByDescending(cs => cs.PurchasedAtUtc)
             .Select(cs => new
@@ -488,6 +492,14 @@ public sealed class BillingService(
                 cs.CreditsRemaining,
                 cs.StartsAtUtc,
                 cs.ExpiresAtUtc,
+                cs.PreviousSubscriptionId,
+                CreditsUsed = cs.Reservations
+                    .Where(r => (r.CancelledAtUtc == null && r.Session.StartsAtUtc <= now)
+                        || r.Status == ReservationStatuses.LateCancelled)
+                    .Sum(r => (int?)r.PartySize) ?? 0,
+                CreditsReserved = cs.Reservations
+                    .Where(r => r.CancelledAtUtc == null && r.Session.StartsAtUtc > now)
+                    .Sum(r => (int?)r.PartySize) ?? 0,
                 Payment = cs.Payments
                     .Where(p => p.Status == PaymentStatuses.Paid)
                     .Select(p => new { p.AmountCents, p.PaidAtUtc, p.Method })
@@ -495,7 +507,6 @@ public sealed class BillingService(
             })
             .ToListAsync(ct);
 
-        var now = DateTimeOffset.UtcNow;
         return rows.Select(row => (row.UserId, new SubscriptionDto(
             row.Id,
             row.SubscriptionPlanId,
@@ -506,13 +517,25 @@ public sealed class BillingService(
             row.CreditsRemaining,
             row.StartsAtUtc,
             row.ExpiresAtUtc,
-            row.ExpiresAtUtc <= now ? SubscriptionStates.Expired
-                : row.CreditsRemaining <= 0 ? SubscriptionStates.Exhausted
-                : SubscriptionStates.Active,
+            SubscriptionStateOf(row.StartsAtUtc, row.ExpiresAtUtc, row.CreditsRemaining, row.CreditsReserved, now),
             row.Payment?.AmountCents,
             row.Payment?.PaidAtUtc,
-            row.Payment?.Method))).ToList();
+            row.Payment?.Method,
+            row.CreditsUsed,
+            row.CreditsReserved,
+            row.PreviousSubscriptionId is not null))).ToList();
     }
+
+    /// <summary>
+    /// État affiché. Un abonnement dont tous les crédits sont pris mais qui a encore des séances
+    /// réservées à venir reste « Actif » : il ne prend fin qu’à sa dernière séance.
+    /// </summary>
+    private static string SubscriptionStateOf(
+        DateTimeOffset startsAt, DateTimeOffset expiresAt, int creditsRemaining, int creditsReserved, DateTimeOffset now) =>
+        expiresAt <= now ? SubscriptionStates.Expired
+        : startsAt > now ? SubscriptionStates.Upcoming
+        : creditsRemaining <= 0 && creditsReserved <= 0 ? SubscriptionStates.Exhausted
+        : SubscriptionStates.Active;
 
     private static async Task<List<PaymentDto>> LoadPayments(IQueryable<Payment> query, int take, CancellationToken ct)
     {

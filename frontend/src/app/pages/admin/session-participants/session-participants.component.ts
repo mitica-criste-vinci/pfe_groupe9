@@ -24,6 +24,10 @@ import {
   CancelClientReservationDialogComponent,
   CancelClientReservationDialogData
 } from '../cancel-client-reservation-dialog/cancel-client-reservation-dialog.component';
+import {
+  CancelSessionDialogComponent,
+  CancelSessionDialogData
+} from '../cancel-session-dialog/cancel-session-dialog.component';
 
 @Component({
   selector: 'app-session-participants',
@@ -115,6 +119,44 @@ export class SessionParticipantsComponent {
             alreadyRemoved ? 'Ce participant a déjà été retiré.' : 'Impossible de retirer ce participant.',
             'OK', { duration: 6000 });
           if (alreadyRemoved) this.refresh.update(value => value + 1);
+        }
+      });
+    });
+  }
+
+  isCancelled(session: SessionParticipants): boolean {
+    return ['cancelled', 'canceled'].includes(session.status.toLowerCase());
+  }
+
+  cancelSession(session: SessionParticipants): void {
+    const dialogRef = this.dialog.open<CancelSessionDialogComponent, CancelSessionDialogData, string>(
+      CancelSessionDialogComponent,
+      {
+        width: '520px',
+        data: {
+          activityName: session.activityName,
+          sessionLabel: this.date(session.startsAtUtc),
+          participantCount: session.participants.length
+        }
+      });
+
+    dialogRef.afterClosed().subscribe(reason => {
+      if (!reason) return;
+      this.busy.set(true);
+      this.adminService.cancelSession(session.sessionId, reason).subscribe({
+        next: result => {
+          this.busy.set(false);
+          this.snackBar.open(
+            `Séance annulée. ${result.affectedReservations} réservation(s) annulée(s), clients prévenus.`,
+            'OK', { duration: 6000 });
+          this.refresh.update(value => value + 1);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.busy.set(false);
+          const message = (error.error as { message?: string } | null)?.message
+            ?? 'Impossible d’annuler cette séance.';
+          this.snackBar.open(message, 'OK', { duration: 6000 });
+          if (error.status === 409) this.refresh.update(value => value + 1);
         }
       });
     });

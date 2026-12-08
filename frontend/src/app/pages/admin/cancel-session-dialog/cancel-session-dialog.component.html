@@ -1,0 +1,20 @@
+<h2 mat-dialog-title>Annuler cette séance ?</h2>
+<mat-dialog-content class="cancel-session-dialog">
+  <p>{{ data.activityName }} · {{ data.sessionLabel }}</p>
+  @if (data.participantCount > 0) {
+    <p>
+      {{ data.participantCount }} inscrit(s) seront prévenus. Chaque client avec abonnement récupère sa séance
+      et son abonnement est <strong>prolongé d’une semaine</strong>.
+    </p>
+  } @else {
+    <p>Aucun inscrit pour le moment.</p>
+  }
+  <label for="cancel-session-reason">Motif (obligatoire, visible par les clients)</label>
+  <textarea id="cancel-session-reason" rows="3" maxlength="300" placeholder="Ex. : coach absent"
+            [value]="reason()" (input)="onReason($event)"></textarea>
+  <p class="warning">Cette action est définitive.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Retour</button>
+  <button mat-flat-button type="button" [disabled]="!reason().trim()" (click)="confirm()">Annuler la séance</button>
+</mat-dialog-actions>

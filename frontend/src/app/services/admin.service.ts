@@ -30,6 +30,12 @@ export class AdminService {
     return this.http.post<void>(`${this.url}/reservations/${reservationId}/cancel`, {});
   }
 
+  /** Annulation par Kinéline : crédits rendus et abonnements prolongés d’une semaine. */
+  cancelSession(sessionId: number, reason: string) {
+    return this.http.post<{ affectedReservations: number }>(
+      `${this.url}/sessions/${sessionId}/cancel`, { reason });
+  }
+
   searchClients(search: string, sessionId: number) {
     const params = new HttpParams().set('search', search).set('sessionId', sessionId);
     return this.http.get<ClientSearchResult[]>(`${this.url}/clients`, { params });

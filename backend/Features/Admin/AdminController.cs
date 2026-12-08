@@ -72,6 +72,24 @@ public class AdminController(IAdminService adminService) : ControllerBase
         };
     }
 
+    [HttpPost("sessions/{sessionId:int}/cancel")]
+    public async Task<IActionResult> CancelSession(
+        int sessionId, CancelSessionRequest request, CancellationToken ct)
+    {
+        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (managerId is null) return Unauthorized();
+
+        var outcome = await adminService.CancelSession(sessionId, request.Reason ?? "", managerId, ct);
+        return outcome.Result switch
+        {
+            CancelSessionResult.NotFound => NotFound(new { message = "Séance introuvable." }),
+            CancelSessionResult.AlreadyCancelled => Conflict(new { message = "Cette séance est déjà annulée." }),
+            CancelSessionResult.AlreadyStarted => Conflict(new { message = "Cette séance a déjà commencé." }),
+            CancelSessionResult.ReasonRequired => BadRequest(new { message = "Indiquez le motif de l'annulation." }),
+            _ => Ok(new CancelSessionResponse(outcome.AffectedReservations))
+        };
+    }
+
     [HttpGet("clients")]
     public async Task<IActionResult> SearchClients(
         [FromQuery] string? search, [FromQuery] int sessionId, CancellationToken ct)

@@ -25,28 +25,45 @@
                 <h2>{{ sub.activityName }}</h2>
                 <p class="plan">{{ sub.planName }}</p>
               </div>
-              <span class="badge">Actif</span>
+              <span class="badge" [class.upcoming]="sub.state === 'Upcoming'">{{ sub.state === 'Upcoming' ? 'Anticipé' : 'Actif' }}</span>
             </header>
+
+            @if (sub.state === 'Upcoming') {
+              <p class="upcoming-note">
+                Commence le <strong>{{ formatDate(sub.startsAtUtc) }}</strong> (prévu) : juste après la dernière séance de votre abonnement en cours.
+                Vous pouvez déjà réserver vos séances après cette date.
+              </p>
+            }
 
             <div class="credits">
               <strong>{{ sub.creditsRemaining }}</strong>
-              <span>séance{{ sub.creditsRemaining > 1 ? 's' : '' }} restante{{ sub.creditsRemaining > 1 ? 's' : '' }}<br>sur {{ sub.creditsGranted }}</span>
+              <span>séance{{ sub.creditsRemaining > 1 ? 's' : '' }} libre{{ sub.creditsRemaining > 1 ? 's' : '' }}<br>sur {{ sub.creditsGranted }}</span>
             </div>
 
-            @if (dots(sub.creditsGranted, sub.creditsRemaining).length) {
-              <div class="dots" [attr.aria-label]="sub.creditsRemaining + ' séances restantes sur ' + sub.creditsGranted">
-                @for (filled of dots(sub.creditsGranted, sub.creditsRemaining); track $index) {
-                  <span [class.filled]="filled"></span>
+            @if (dots(sub).length) {
+              <div class="dots" [attr.aria-label]="dotsLabel(sub)">
+                @for (dot of dots(sub); track $index) {
+                  <span [class]="dot"></span>
                 }
               </div>
+              <ul class="dots-legend">
+                <li><span class="used"></span>Faite ({{ sub.creditsUsed }})</li>
+                <li><span class="reserved"></span>Réservée ({{ sub.creditsReserved }})</li>
+                <li><span class="free"></span>Libre ({{ sub.creditsRemaining }})</li>
+              </ul>
             } @else {
               <div class="bar" role="progressbar" [attr.aria-valuenow]="percent(sub.creditsGranted, sub.creditsRemaining)" aria-valuemin="0" aria-valuemax="100">
                 <span [style.width.%]="percent(sub.creditsGranted, sub.creditsRemaining)"></span>
               </div>
+              <p class="dots-summary">{{ sub.creditsUsed }} faites · {{ sub.creditsReserved }} réservées · {{ sub.creditsRemaining }} libres</p>
             }
 
             <dl>
-              <div><dt>Valable jusqu’au</dt><dd>{{ formatDate(sub.expiresAtUtc) }} <small>encore {{ daysLeft(sub.expiresAtUtc) }} jours</small></dd></div>
+              @if (sub.state === 'Upcoming') {
+                <div><dt>Valable jusqu’au</dt><dd>{{ formatDate(sub.expiresAtUtc) }} <small>date prévue</small></dd></div>
+              } @else {
+                <div><dt>Valable jusqu’au</dt><dd>{{ formatDate(sub.expiresAtUtc) }} <small>encore {{ daysLeft(sub.expiresAtUtc) }} jours</small></dd></div>
+              }
               <div><dt>Payé</dt><dd>{{ money(sub.paidAmountCents) }} le {{ formatDate(sub.paidAtUtc) }}
                 @if (sub.paymentMethod) { <small>{{ methodLabels[sub.paymentMethod] }}</small> }</dd></div>
             </dl>
@@ -80,15 +97,19 @@
       <h2>Acheter une formule</h2>
       <div class="buy-grid">
         @for (activity of activityPages; track activity.id) {
-          @if (activeIds().has(activity.id)) {
-            <div class="buy-tile disabled">
+          @let availability = purchaseFor(activity.id);
+          @if (availability && !availability.canBuy) {
+            <div class="buy-tile disabled" [attr.title]="availability.message">
               <strong>{{ activity.name }}</strong>
-              <span>Abonnement en cours</span>
+              <span>
+                @if (availability.availableFromUtc) { Renouvelable dès le {{ formatDate(availability.availableFromUtc) }} }
+                @else { Prochain abonnement déjà acheté }
+              </span>
             </div>
           } @else {
             <a class="buy-tile" [routerLink]="['/activites', activity.slug, 'abonnement']">
               <strong>{{ activity.name }}</strong>
-              <span>Voir les formules →</span>
+              <span>{{ availability?.anticipated ? 'Renouveler à l’avance →' : 'Voir les formules →' }}</span>
             </a>
           }
         }

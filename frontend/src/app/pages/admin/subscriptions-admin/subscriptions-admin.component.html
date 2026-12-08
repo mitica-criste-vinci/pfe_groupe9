@@ -62,7 +62,7 @@
                       @if (row.state !== 'Expired') { <small [class.soon]="daysLeft(row.expiresAtUtc) <= 14">dans {{ daysLeft(row.expiresAtUtc) }} j</small> }
                     </td>
                     <td>
-                      <span class="state" [attr.data-state]="row.state">{{ row.state === 'Active' ? 'Actif' : row.state === 'Exhausted' ? 'Épuisé' : 'Expiré' }}</span>
+                      <span class="state" [attr.data-state]="row.state">{{ row.state === 'Active' ? 'Actif' : row.state === 'Upcoming' ? 'Anticipé' : row.state === 'Exhausted' ? 'Épuisé' : 'Expiré' }}</span>
                       @if (row.renewed) { <span class="state renewed">Renouvelé</span> }
                       @if (row.adjustmentCount) { <small>{{ row.adjustmentCount }} modif.</small> }
                     </td>

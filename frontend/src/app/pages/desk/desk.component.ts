@@ -91,7 +91,13 @@ export class DeskComponent {
     for (const sub of this.client()?.subscriptions ?? []) if (sub.state === 'Active') map.set(sub.activityId, sub);
     return map;
   });
-  readonly blockingSubscription = computed(() => this.activeByActivity().get(this.activityId()) ?? null);
+  /** Règle d’achat calculée par le serveur pour l’activité choisie (achat normal, anticipé ou bloqué). */
+  readonly purchase = computed(() =>
+    this.client()?.purchase.find(item => item.activityId === this.activityId()) ?? null);
+  readonly blockingSubscription = computed(() => {
+    const purchase = this.purchase();
+    return purchase && !purchase.canBuy ? purchase : null;
+  });
   readonly activityPlans = computed(() => this.plans().filter(plan => plan.activityId === this.activityId()));
   readonly plan = computed(() => this.plans().find(plan => plan.id === this.planId()) ?? null);
   readonly changeDue = computed(() => {
@@ -143,7 +149,7 @@ export class DeskComponent {
         this.client.set(overview);
         // On propose d’emblée la première activité pour laquelle le client peut acheter.
         const list = this.activities();
-        const free = list.find(a => !this.activeByActivity().has(a.id));
+        const free = list.find(a => overview.purchase.find(p => p.activityId === a.id)?.canBuy !== false);
         const first = free ?? list[0];
         if (first) this.activityId.set(first.id);
       },

@@ -34,11 +34,11 @@ public sealed class ReservationsController(IReservationsService reservationsServ
             CancelMineError.AlreadyCancelled => Conflict(new { message = "Cette réservation est déjà annulée." }),
             CancelMineError.SessionCancelled => Conflict(new { message = "Cette séance a déjà été annulée." }),
             CancelMineError.SessionAlreadyStarted => Conflict(new { message = "Cette séance a déjà commencé." }),
-            CancelMineError.DeadlinePassed => Conflict(new
-            {
-                message = $"L'annulation n'est plus possible : la date limite était le {CancellationPolicy.FormatLocal(result.DeadlineUtc!.Value)}."
-            }),
-            _ => NoContent()
+            _ => Ok(new CancelMineResponse(
+                result.CreditLost,
+                result.CreditLost
+                    ? $"Réservation annulée hors délai (limite : {CancellationPolicy.FormatLocal(result.DeadlineUtc!.Value)}) : la séance reste décomptée de votre abonnement."
+                    : "Réservation annulée."))
         };
     }
 

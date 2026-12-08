@@ -20,5 +20,11 @@ public sealed class ClientSubscriptionConfiguration : IEntityTypeConfiguration<C
             .WithMany(plan => plan.ClientSubscriptions)
             .HasForeignKey(subscription => subscription.SubscriptionPlanId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(subscription => subscription.PreviousSubscription)
+            .WithMany()
+            .HasForeignKey(subscription => subscription.PreviousSubscriptionId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // Un abonnement ne peut être prolongé par anticipation qu’une seule fois.
+        builder.HasIndex(subscription => subscription.PreviousSubscriptionId).IsUnique();
     }
 }

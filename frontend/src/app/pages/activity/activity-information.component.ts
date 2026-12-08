@@ -84,6 +84,7 @@ export class ActivityInformationComponent implements OnInit {
   }
 
   reservationStatus(item: MyReservation): string {
+    if (item.status === 'LateCancelled') return 'Annulée hors délai · séance décomptée';
     if (item.cancelledAtUtc || item.status.toLowerCase() === 'cancelled') return 'Annulée';
     if (item.attendanceStatus) return item.attendanceStatus === 'Present' ? 'Présent' : 'Absence enregistrée';
     return `Confirmée · ${item.partySize} ${item.partySize === 1 ? 'personne' : 'personnes'}`;
@@ -94,10 +95,12 @@ export class ActivityInformationComponent implements OnInit {
   }
 
   cancellationAvailability(item: MyReservation): string {
+    if (item.canCancel && item.cancellationIsLate)
+      return item.usesSubscription
+        ? "Délai d'annulation dépassé : en annulant, la séance reste décomptée."
+        : "Délai d'annulation dépassé.";
     if (item.canCancel)
-      return `Annulation possible jusqu'au ${this.cancellationDeadline(item.cancellationDeadlineUtc)}`;
-    if (Date.now() > new Date(item.cancellationDeadlineUtc).getTime())
-      return "Le délai d'annulation est dépassé.";
+      return `Annulation gratuite jusqu'au ${this.cancellationDeadline(item.cancellationDeadlineUtc)}`;
     return "L'annulation n'est pas disponible pour cette séance.";
   }
 
@@ -111,7 +114,9 @@ export class ActivityInformationComponent implements OnInit {
         activityName: item.activityName,
         sessionLabel: `${this.dayDate(item.startsAtUtc)} · ${this.timeRange(item.startsAtUtc, item.durationMinutes)}`,
         usesSubscription: item.usesSubscription,
-        partySize: item.partySize
+        partySize: item.partySize,
+        late: item.cancellationIsLate,
+        deadlineLabel: this.cancellationDeadline(item.cancellationDeadlineUtc)
       }
     });
 
@@ -120,9 +125,10 @@ export class ActivityInformationComponent implements OnInit {
 
       this.cancellingReservationId.set(item.reservationId);
       this.reservationsService.cancel(item.reservationId).subscribe({
-        next: () => {
+        next: (response) => {
           this.cancellingReservationId.set(null);
-          this.snackBar.open('Réservation annulée.', 'OK', { duration: 5000 });
+          this.snackBar.open(response?.message ?? 'Réservation annulée.', 'OK',
+            { duration: response?.creditLost ? 9000 : 5000 });
           this.loadReservations();
         },
         error: (error: HttpErrorResponse) => {

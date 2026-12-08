@@ -34,8 +34,21 @@ public static class SubscriptionStatuses
 public static class SubscriptionStates
 {
     public const string Active = "Active";
+    /// <summary>Acheté par anticipation, pas encore commencé.</summary>
+    public const string Upcoming = "Upcoming";
     public const string Exhausted = "Exhausted";
     public const string Expired = "Expired";
+}
+
+public static class ReservationStatuses
+{
+    public const string Confirmed = "Confirmed";
+    public const string Cancelled = "Cancelled";
+    /// <summary>
+    /// Annulée par le client après la date limite : la place est libérée mais la séance
+    /// reste décomptée de l’abonnement.
+    /// </summary>
+    public const string LateCancelled = "LateCancelled";
 }
 
 public static class BillingRoles

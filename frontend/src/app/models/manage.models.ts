@@ -38,7 +38,7 @@ export interface SubscriptionRow {
   creditsTotal: number;
   startsAtUtc: string;
   expiresAtUtc: string;
-  state: 'Active' | 'Exhausted' | 'Expired';
+  state: 'Active' | 'Upcoming' | 'Exhausted' | 'Expired';
   renewed: boolean;
   paidAmountCents: number | null;
   paymentMethod: string | null;

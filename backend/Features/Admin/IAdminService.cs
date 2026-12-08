@@ -35,6 +35,17 @@ public enum AddParticipantResult
 
 public sealed record AddParticipantOutcome(AddParticipantResult Result, int? ReservationId = null);
 
+public enum CancelSessionResult
+{
+    Cancelled,
+    NotFound,
+    AlreadyCancelled,
+    AlreadyStarted,
+    ReasonRequired
+}
+
+public sealed record CancelSessionOutcome(CancelSessionResult Result, int AffectedReservations = 0);
+
 public interface IAdminService
 {
     Task<SessionParticipantsResponse?> GetSessionParticipants(int sessionId, CancellationToken ct);
@@ -47,6 +58,9 @@ public interface IAdminService
 
     Task<IReadOnlyList<ClientSearchResponse>?> SearchClients(
         string search, int sessionId, CancellationToken ct);
+
+    Task<CancelSessionOutcome> CancelSession(
+        int sessionId, string reason, string managerId, CancellationToken ct);
 
     Task<AddParticipantOutcome> AddParticipant(
         int sessionId, AddParticipantRequest request, string managerId, CancellationToken ct);
