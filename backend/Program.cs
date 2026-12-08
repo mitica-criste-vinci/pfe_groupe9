@@ -15,6 +15,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 DotEnvConfiguration.Load();
+// « dotnet run -- --seed-demo » : remplit la base avec le scénario de démo puis s’arrête.
+var seedDemo = args.Contains("--seed-demo");
+args = args.Where(argument => argument != "--seed-demo").ToArray();
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -95,6 +98,11 @@ app.UseAuthorization();
 
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
 await CatalogSeeder.EnsureCatalogAsync(app.Services);
+if (seedDemo)
+{
+    await DemoSeeder.RunAsync(app.Services);
+    return;
+}
 
 app.MapControllers();
 app.Run();
