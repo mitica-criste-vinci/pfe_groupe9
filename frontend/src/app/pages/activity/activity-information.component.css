@@ -12,6 +12,15 @@
 .account-prompt h2 { margin: 0 0 10px; font-size: 1.45rem; }
 .account-prompt p { margin: 0 auto; max-width: 58ch; color: #536f78; line-height: 1.6; }
 .prompt-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.reservation-filters { display: flex; flex-wrap: wrap; column-gap: 64px; row-gap: 18px; align-items: flex-start; margin: 20px 0 32px; }
+.activity-filter { margin: 0; }
+.activity-filter h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.period-filter { margin: 0; }
+.period-filter h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.activity-filter-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.activity-filter-button { min-height: 42px; padding: 8px 16px; border: 1px solid #c8dfe3; border-radius: 999px; background: #fff; color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.activity-filter-button.selected { border-color: var(--accent); background: #dff2f3; color: var(--accent); }
+.activity-filter-button:hover { border-color: var(--accent); }
 .loading-message, .error-message, .empty-state { padding: 20px; border-radius: 12px; background: #fff; color: #536f78; }
 .error-message { color: #8d352b; background: #fff0ed; }
 .reservation-section { margin: 20px 0; padding: 24px; border: 1px solid var(--panel-border); border-radius: 16px; background: #fff; }
@@ -33,6 +42,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #f3a83b; outline-offs
   .page { padding: 28px 16px 40px; }
   .reservations-heading { align-items: stretch; flex-direction: column; }
   .reservations-heading .primary-action { align-self: flex-start; }
+  .reservation-filters { flex-direction: column; gap: 18px; }
   .reservation-section { padding: 16px; }
   .reservation-row { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
   .past-row { align-items: flex-start; flex-direction: column; gap: 6px; }
