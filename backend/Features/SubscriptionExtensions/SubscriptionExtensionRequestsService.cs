@@ -194,6 +194,8 @@ public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db
             managerId);
 
         await db.SaveChangesAsync(ct);
+        await SubscriptionChain.Recalculate(db, request.ClientSubscriptionId, ct);
+        await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return ReviewExtensionRequestResult.Reviewed;
     }

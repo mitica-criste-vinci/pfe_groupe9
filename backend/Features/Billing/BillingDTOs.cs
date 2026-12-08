@@ -25,7 +25,22 @@ public sealed record SubscriptionDto(
     string State,
     int? PaidAmountCents,
     DateTimeOffset? PaidAtUtc,
-    string? PaymentMethod);
+    string? PaymentMethod,
+    // Séances passées (ou annulées hors délai) : crédits consommés.
+    int CreditsUsed,
+    // Séances réservées à venir.
+    int CreditsReserved,
+    // Acheté par anticipation : son début dépend des réservations du précédent.
+    bool IsAnticipated);
+
+/// <summary>Peut-on acheter une formule de cette activité maintenant ?</summary>
+public sealed record PurchaseAvailabilityDto(
+    int ActivityId,
+    bool CanBuy,
+    // L’achat prolongera l’abonnement en cours (abonnement anticipé).
+    bool Anticipated,
+    DateTimeOffset? AvailableFromUtc,
+    string? Message);
 
 public sealed record PaymentDto(
     int Id,
@@ -45,7 +60,8 @@ public sealed record ClientSummaryDto(string Id, string FirstName, string LastNa
 public sealed record ClientBillingOverview(
     ClientSummaryDto Client,
     IReadOnlyList<SubscriptionDto> Subscriptions,
-    IReadOnlyList<PaymentDto> Payments);
+    IReadOnlyList<PaymentDto> Payments,
+    IReadOnlyList<PurchaseAvailabilityDto> Purchase);
 
 public sealed record DeskClientDto(
     string Id,

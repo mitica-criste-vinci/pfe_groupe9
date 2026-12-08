@@ -57,6 +57,13 @@ export interface MyReservation {
   attendanceStatus: string | null;
   cancellationDeadlineUtc: string;
   canCancel: boolean;
+  /** Date limite dépassée : annuler libère la place mais la séance reste décomptée. */
+  cancellationIsLate: boolean;
+}
+
+export interface CancelReservationResponse {
+  creditLost: boolean;
+  message: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -73,7 +80,7 @@ export class ReservationsService {
   }
 
   cancel(reservationId: number) {
-    return this.http.delete<void>(`${this.url}/${reservationId}`);
+    return this.http.delete<CancelReservationResponse>(`${this.url}/${reservationId}`);
   }
 
   create(request: CreateReservationRequest) {

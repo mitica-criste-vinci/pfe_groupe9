@@ -87,6 +87,7 @@ public class AdminController(IAdminService adminService) : ControllerBase
         {
             CancelSessionResult.NotFound => NotFound(new { message = "Séance introuvable." }),
             CancelSessionResult.AlreadyCancelled => Conflict(new { message = "Cette séance est déjà annulée." }),
+            CancelSessionResult.AlreadyStarted => Conflict(new { message = "Cette séance a déjà commencé." }),
             _ => NoContent()
         };
     }

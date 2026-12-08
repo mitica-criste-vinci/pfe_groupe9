@@ -1,6 +1,6 @@
 export type PaymentMethod = 'Online' | 'QrCode' | 'Cash' | 'Card';
 export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Expired';
-export type SubscriptionState = 'Active' | 'Exhausted' | 'Expired';
+export type SubscriptionState = 'Active' | 'Upcoming' | 'Exhausted' | 'Expired';
 
 export interface Plan {
   id: number;
@@ -27,6 +27,22 @@ export interface Subscription {
   paidAmountCents: number | null;
   paidAtUtc: string | null;
   paymentMethod: PaymentMethod | null;
+  /** Séances passées (ou annulées hors délai). */
+  creditsUsed: number;
+  /** Séances réservées à venir. */
+  creditsReserved: number;
+  /** Acheté par anticipation : sa date de début dépend des réservations du précédent. */
+  isAnticipated: boolean;
+}
+
+/** Peut-on acheter une formule de cette activité maintenant ? */
+export interface PurchaseAvailability {
+  activityId: number;
+  canBuy: boolean;
+  /** L’achat prolongera l’abonnement en cours. */
+  anticipated: boolean;
+  availableFromUtc: string | null;
+  message: string | null;
 }
 
 export interface Payment {
@@ -49,6 +65,7 @@ export interface ClientBillingOverview {
   client: ClientSummary;
   subscriptions: Subscription[];
   payments: Payment[];
+  purchase: PurchaseAvailability[];
 }
 
 export interface ClientExtensionRequest {

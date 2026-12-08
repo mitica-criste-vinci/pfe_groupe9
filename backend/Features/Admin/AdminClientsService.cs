@@ -83,6 +83,8 @@ public class AdminClientsService(ApplicationDbContext db) : IAdminClientsService
         SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Extension, subscription.CreditsRemaining, expiresBefore,
             AdjustmentReasons.IsManual(request.Reason) ? request.Reason! : AdjustmentReasons.Correction, request.Comment, managerId);
         await db.SaveChangesAsync(ct);
+        await SubscriptionChain.Recalculate(db, subscription.Id, ct);
+        await db.SaveChangesAsync(ct);
         return new ExtendSubscriptionResponse(subscription.Id, subscription.ExpiresAtUtc);
     }
 }

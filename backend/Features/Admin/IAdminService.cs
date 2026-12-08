@@ -24,7 +24,8 @@ public enum CancelSessionResult
 {
     Cancelled,
     NotFound,
-    AlreadyCancelled
+    AlreadyCancelled,
+    AlreadyStarted
 }
 
 public enum AddParticipantResult

@@ -189,6 +189,9 @@ namespace Kineline.Api.Migrations
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("PreviousSubscriptionId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("PurchasedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -207,6 +210,9 @@ namespace Kineline.Api.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PreviousSubscriptionId")
+                        .IsUnique();
 
                     b.HasIndex("SubscriptionPlanId");
 
@@ -807,6 +813,11 @@ namespace Kineline.Api.Migrations
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.ClientSubscription", b =>
                 {
+                    b.HasOne("Kineline.Api.Data.Entities.ClientSubscription", "PreviousSubscription")
+                        .WithMany()
+                        .HasForeignKey("PreviousSubscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Kineline.Api.Data.Entities.SubscriptionPlan", "SubscriptionPlan")
                         .WithMany("ClientSubscriptions")
                         .HasForeignKey("SubscriptionPlanId")
@@ -818,6 +829,8 @@ namespace Kineline.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("PreviousSubscription");
 
                     b.Navigation("SubscriptionPlan");
 

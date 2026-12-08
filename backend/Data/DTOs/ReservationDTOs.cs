@@ -50,4 +50,8 @@ public sealed record MyReservationResponse(
     DateTimeOffset? CancelledAtUtc,
     string? AttendanceStatus,
     DateTimeOffset CancellationDeadlineUtc,
-    bool CanCancel);
+    bool CanCancel,
+    // Date limite dépassée : annuler libère la place mais la séance reste décomptée.
+    bool CancellationIsLate);
+
+public sealed record CancelMineResponse(bool CreditLost, string Message);

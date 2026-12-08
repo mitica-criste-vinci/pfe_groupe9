@@ -20,11 +20,11 @@ public enum CancelMineError
     NotFound,
     AlreadyCancelled,
     SessionCancelled,
-    SessionAlreadyStarted,
-    DeadlinePassed
+    SessionAlreadyStarted
 }
 
-public sealed record CancelMineResult(CancelMineError Error, DateTimeOffset? DeadlineUtc = null);
+public sealed record CancelMineResult(
+    CancelMineError Error, DateTimeOffset? DeadlineUtc = null, bool CreditLost = false);
 
 public enum CreateReservationError
 {

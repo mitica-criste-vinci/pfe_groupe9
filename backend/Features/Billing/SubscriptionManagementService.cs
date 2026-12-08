@@ -199,6 +199,7 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
                 x.Subscription.StartsAtUtc,
                 x.Subscription.ExpiresAtUtc,
                 x.Subscription.ExpiresAtUtc <= now ? SubscriptionStates.Expired
+                    : x.Subscription.StartsAtUtc > now ? SubscriptionStates.Upcoming
                     : x.Subscription.CreditsRemaining <= 0 ? SubscriptionStates.Exhausted
                     : SubscriptionStates.Active,
                 // « Renouvelé » : le client a déjà racheté une formule de cette activité, inutile de le relancer.
@@ -235,6 +236,9 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
         subscription.CreditsRemaining = before + request.Delta;
         SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Credits, before, subscription.ExpiresAtUtc,
             request.Reason, request.Comment, staffUserId);
+        await db.SaveChangesAsync(ct);
+        // Un crédit ajouté ou retiré peut avancer ou reculer le début de l’abonnement suivant.
+        await SubscriptionChain.Recalculate(db, subscriptionId, ct);
         await db.SaveChangesAsync(ct);
 
         var row = await ProjectRows(db.ClientSubscriptions.Where(cs => cs.Id == subscriptionId), DateTimeOffset.UtcNow).SingleAsync(ct);

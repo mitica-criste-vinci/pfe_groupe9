@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActivityPage } from '../../../config/activities';
-import { Plan, Subscription } from '../../../models/billing.models';
+import { Plan, PurchaseAvailability, Subscription } from '../../../models/billing.models';
 import { AuthService } from '../../../services/auth.service';
 import { BillingService } from '../../../services/billing.service';
 import { apiError, daysLeft, formatDate, money, validityLabel } from '../../../utils/billing-format';
@@ -30,6 +30,9 @@ export class PlansComponent {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly activeSubscription = signal<Subscription | null>(null);
+  readonly purchase = signal<PurchaseAvailability | null>(null);
+  /** Achat bloqué : abonnement en cours hors de la fenêtre d’achat anticipé, ou suivant déjà acheté. */
+  readonly purchaseBlocked = computed(() => this.purchase()?.canBuy === false);
   readonly payingPlanId = signal<number | null>(null);
 
   readonly money = money;
@@ -60,8 +63,11 @@ export class PlansComponent {
 
     if (this.auth.accessToken) {
       this.billing.getMine().subscribe({
-        next: overview => this.activeSubscription.set(
-          overview.subscriptions.find(s => s.activityId === this.activity.id && s.state === 'Active') ?? null),
+        next: overview => {
+          this.activeSubscription.set(
+            overview.subscriptions.find(s => s.activityId === this.activity.id && s.state === 'Active') ?? null);
+          this.purchase.set(overview.purchase.find(p => p.activityId === this.activity.id) ?? null);
+        },
         error: () => undefined
       });
     }

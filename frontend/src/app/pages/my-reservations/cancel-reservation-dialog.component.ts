@@ -7,6 +7,9 @@ export interface CancelReservationDialogData {
   sessionLabel: string;
   usesSubscription: boolean;
   partySize: number;
+  /** Date limite dépassée : la séance sera décomptée de l’abonnement. */
+  late: boolean;
+  deadlineLabel: string;
 }
 
 @Component({

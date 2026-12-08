@@ -151,9 +151,11 @@
           </div>
 
           @if (blockingSubscription(); as b) {
+            <p class="blocked">{{ b.message }}</p>
+          } @else if (purchase()?.anticipated) {
             <p class="blocked">
-              Abonnement {{ b.activityName }} encore valide : <strong>{{ b.creditsRemaining }} séance{{ b.creditsRemaining > 1 ? 's' : '' }}</strong>
-              jusqu’au {{ formatDate(b.expiresAtUtc) }}. Un nouvel achat sera possible quand il sera épuisé ou expiré.
+              <strong>Achat anticipé</strong> : le nouvel abonnement commencera après la dernière séance de l’abonnement en cours.
+              Le client peut réserver ses séances dès maintenant ; les séances non utilisées de l’abonnement en cours seront perdues.
             </p>
           }
 

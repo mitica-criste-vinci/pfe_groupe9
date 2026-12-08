@@ -12,6 +12,12 @@ public sealed class ClientSubscription
     public DateTimeOffset ExpiresAtUtc { get; set; }
     public int CreditsRemaining { get; set; }
     public required string Status { get; set; }
+    /// <summary>
+    /// Abonnement acheté par anticipation : celui qu’il prolonge. Ses dates sont alors calculées
+    /// à partir des réservations du précédent (voir SubscriptionChain).
+    /// </summary>
+    public int? PreviousSubscriptionId { get; set; }
+    public ClientSubscription? PreviousSubscription { get; set; }
     public ApplicationUser User { get; set; } = null!;
     public SubscriptionPlan SubscriptionPlan { get; set; } = null!;
     public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();

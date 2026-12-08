@@ -66,10 +66,11 @@ public sealed class ReservationsService(
                 reservation.CancelledAtUtc,
                 reservation.AttendanceStatus,
                 deadline,
+                // Après la date limite, l'annulation reste possible mais la séance est décomptée.
                 !sessionCancelled
                     && !reservationCancelled
-                    && reservation.StartsAtUtc > now
-                    && now <= deadline);
+                    && reservation.StartsAtUtc > now,
+                now > deadline);
         }).ToList();
     }
 
@@ -102,39 +103,13 @@ public sealed class ReservationsService(
             return new(CancelMineError.SessionAlreadyStarted);
 
         var deadline = CancellationPolicy.DeadlineFor(session.StartsAtUtc);
-        if (now > deadline)
-            return new(CancelMineError.DeadlinePassed, deadline);
+        var subscription = reservation.ClientSubscription;
+        // Hors délai, la place est libérée pour les autres mais la séance reste décomptée.
+        var creditLost = now > deadline && subscription is not null;
 
         reservation.CancelledAtUtc = now;
         reservation.CancelledByUserId = userId;
-        reservation.Status = "Cancelled";
-
-        var subscription = reservation.ClientSubscription;
-        if (subscription is not null)
-        {
-            var totalCredits = subscription.SubscriptionPlan.CreditsGranted
-                + await db.SubscriptionAdjustments
-                    .Where(adjustment => adjustment.ClientSubscriptionId == subscription.Id
-                        && adjustment.Kind == AdjustmentKinds.Credits
-                        && adjustment.Reason != AdjustmentReasons.ReservationCancelled)
-                    .SumAsync(adjustment => adjustment.CreditsDelta, ct);
-            var creditsBefore = subscription.CreditsRemaining;
-            subscription.CreditsRemaining = Math.Min(
-                creditsBefore + reservation.PartySize, totalCredits);
-
-            if (subscription.CreditsRemaining != creditsBefore)
-            {
-                SubscriptionJournal.Record(
-                    db,
-                    subscription,
-                    AdjustmentKinds.Credits,
-                    creditsBefore,
-                    subscription.ExpiresAtUtc,
-                    AdjustmentReasons.ReservationCancelled,
-                    $"Annulation par le client de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
-                    userId);
-            }
-        }
+        reservation.Status = creditLost ? ReservationStatuses.LateCancelled : ReservationStatuses.Cancelled;
 
         foreach (var payment in reservation.Payments.Where(
             payment => payment.Status == PaymentStatuses.Pending))
@@ -143,6 +118,27 @@ public sealed class ReservationsService(
         }
 
         await db.SaveChangesAsync(ct);
+
+        if (subscription is not null && !creditLost)
+        {
+            var creditsBefore = subscription.CreditsRemaining;
+            var expiresBefore = subscription.ExpiresAtUtc;
+            await SubscriptionChain.Recalculate(db, userId, session.ActivityId, ct);
+            if (subscription.CreditsRemaining != creditsBefore)
+            {
+                SubscriptionJournal.Record(
+                    db,
+                    subscription,
+                    AdjustmentKinds.Credits,
+                    creditsBefore,
+                    expiresBefore,
+                    AdjustmentReasons.ReservationCancelled,
+                    $"Annulation par le client de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
+                    userId);
+            }
+            await db.SaveChangesAsync(ct);
+        }
+
         await transaction.CommitAsync(ct);
 
         try
@@ -159,7 +155,7 @@ public sealed class ReservationsService(
                 reservation.Id);
         }
 
-        return new(CancelMineError.Cancelled);
+        return new(CancelMineError.Cancelled, deadline, creditLost);
     }
 
     public async Task<ReservationOptionsResponse?> GetOptions(
@@ -183,24 +179,19 @@ public sealed class ReservationsService(
 
         if (session is null) return null;
 
+        // Un seul abonnement possible : celui que la chaîne attribuerait (toujours le plus ancien).
         List<ReservationSubscriptionOption> subscriptions = [];
         if (userId is not null)
         {
-            subscriptions = await db.ClientSubscriptions
-                .Where(subscription => subscription.UserId == userId
-                    && subscription.SubscriptionPlan.ActivityId == session.ActivityId
-                    && subscription.Status.ToLower() == "active"
-                    && subscription.CreditsRemaining > 0
-                    && subscription.StartsAtUtc <= session.StartsAtUtc
-                    && subscription.ExpiresAtUtc >= session.StartsAtUtc)
-                .OrderBy(subscription => subscription.ExpiresAtUtc)
-                .ThenBy(subscription => subscription.Id)
-                .Select(subscription => new ReservationSubscriptionOption(
-                    subscription.Id,
-                    subscription.SubscriptionPlan.Name,
-                    subscription.CreditsRemaining,
-                    subscription.ExpiresAtUtc))
-                .ToListAsync(ct);
+            var existingId = await db.Reservations
+                .Where(r => r.SessionId == session.Id && r.UserId == userId)
+                .Select(r => (int?)r.Id)
+                .FirstOrDefaultAsync(ct);
+            var probe = await SubscriptionChain.Probe(
+                db, userId, session.ActivityId, session.StartsAtUtc, 1, existingId, ct);
+            if (probe is not null)
+                subscriptions.Add(new ReservationSubscriptionOption(
+                    probe.SubscriptionId, probe.PlanName, probe.CreditsRemaining, probe.ExpiresAtUtc));
         }
 
         return new ReservationOptionsResponse(
@@ -283,29 +274,16 @@ public sealed class ReservationsService(
         if (reservedCount + request.PartySize > session.Capacity)
             return new(CreateReservationError.SessionFull);
 
-        ClientSubscription? subscription = null;
+        // L'abonnement est choisi par la chaîne (toujours le plus ancien qui a encore un crédit),
+        // pas par le client : request.ClientSubscriptionId est ignoré.
+        int? subscriptionId = null;
         if (useSubscription)
         {
-            var subscriptions = db.ClientSubscriptions
-                .Where(candidate => candidate.UserId == userId
-                    && candidate.SubscriptionPlan.ActivityId == session.ActivityId
-                    && candidate.Status.ToLower() == "active"
-                    && candidate.CreditsRemaining >= request.PartySize
-                    && candidate.StartsAtUtc <= session.StartsAtUtc
-                    && candidate.ExpiresAtUtc >= session.StartsAtUtc);
-
-            if (request.ClientSubscriptionId is int selectedId)
-                subscriptions = subscriptions.Where(candidate => candidate.Id == selectedId);
-
-            subscription = await subscriptions
-                .OrderBy(candidate => candidate.ExpiresAtUtc)
-                .ThenBy(candidate => candidate.Id)
-                .FirstOrDefaultAsync(ct);
-
-            if (subscription is null)
+            var probe = await SubscriptionChain.Probe(
+                db, userId!, session.ActivityId, session.StartsAtUtc, request.PartySize, existing?.Id, ct);
+            if (probe is null)
                 return new(CreateReservationError.NoValidSubscription);
-
-            subscription.CreditsRemaining -= request.PartySize;
+            subscriptionId = probe.SubscriptionId;
         }
 
         var now = DateTimeOffset.UtcNow;
@@ -324,7 +302,7 @@ public sealed class ReservationsService(
         reservation.AttendanceStatus = null;
         reservation.AttendanceMarkedByUserId = null;
         reservation.AttendanceMarkedAtUtc = null;
-        reservation.ClientSubscriptionId = subscription?.Id;
+        reservation.ClientSubscriptionId = subscriptionId;
         reservation.PartySize = request.PartySize;
         reservation.GuestFirstName = isGuest ? guestFirstName : null;
         reservation.GuestLastName = isGuest ? guestLastName : null;
@@ -345,6 +323,15 @@ public sealed class ReservationsService(
         }
 
         await db.SaveChangesAsync(ct);
+
+        int? creditsRemaining = null;
+        if (useSubscription)
+        {
+            await SubscriptionChain.Recalculate(db, userId!, session.ActivityId, ct);
+            await db.SaveChangesAsync(ct);
+            creditsRemaining = db.ClientSubscriptions.Local
+                .FirstOrDefault(candidate => candidate.Id == reservation.ClientSubscriptionId)?.CreditsRemaining;
+        }
 
         var activityName = session.Activity.Name;
         if (!string.IsNullOrWhiteSpace(userId))
@@ -386,7 +373,7 @@ public sealed class ReservationsService(
             useSubscription ? "Subscription" : "Cash",
             useSubscription ? "Paid" : "Pending",
             useSubscription ? 0 : OneShotPriceCents * request.PartySize,
-            subscription?.CreditsRemaining,
+            creditsRemaining,
             request.PartySize));
     }
 }

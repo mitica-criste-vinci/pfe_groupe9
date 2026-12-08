@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { activityPages } from '../../../config/activities';
-import { ClientBillingOverview, ClientExtensionRequest, Subscription } from '../../../models/billing.models';
+import {
+  ClientBillingOverview, ClientExtensionRequest, PurchaseAvailability, Subscription
+} from '../../../models/billing.models';
 import { BillingService } from '../../../services/billing.service';
 import {
   activitySlug, apiError, daysLeft, formatDate, formatDateTime, methodLabels, money, statusLabels
@@ -40,10 +42,16 @@ export class MySubscriptionsComponent {
   readonly statusLabels = statusLabels;
   readonly activitySlug = activitySlug;
 
-  readonly active = computed(() => this.overview()?.subscriptions.filter(s => s.state === 'Active') ?? []);
-  readonly past = computed(() => this.overview()?.subscriptions.filter(s => s.state !== 'Active') ?? []);
+  // Abonnement en cours d’abord, puis l’abonnement anticipé qui le suivra.
+  readonly active = computed(() => (this.overview()?.subscriptions ?? [])
+    .filter(s => s.state === 'Active' || s.state === 'Upcoming')
+    .sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc)));
+  readonly past = computed(() => this.overview()?.subscriptions.filter(s => s.state === 'Exhausted' || s.state === 'Expired') ?? []);
   readonly payments = computed(() => this.overview()?.payments.filter(p => p.status !== 'Pending') ?? []);
-  readonly activeIds = computed(() => new Set(this.active().map(s => s.activityId)));
+
+  purchaseFor(activityId: number): PurchaseAvailability | undefined {
+    return this.overview()?.purchase.find(item => item.activityId === activityId);
+  }
 
   constructor() {
     this.loadOverview();
@@ -120,9 +128,23 @@ export class MySubscriptionsComponent {
     });
   }
 
-  dots(total: number, remaining: number): boolean[] {
+  /** Une pastille par séance : faite (vide), réservée, puis libre. */
+  dots(sub: Subscription): Array<'used' | 'reserved' | 'free'> {
+    const total = sub.creditsGranted;
     // Au-delà de 20 séances, une barre est plus lisible que des pastilles.
-    return total <= 20 ? Array.from({ length: total }, (_, i) => i < remaining) : [];
+    if (total > 20) return [];
+    const free = Math.min(sub.creditsRemaining, total);
+    const reserved = Math.min(sub.creditsReserved, total - free);
+    const used = total - free - reserved;
+    return [
+      ...Array<'used'>(used).fill('used'),
+      ...Array<'reserved'>(reserved).fill('reserved'),
+      ...Array<'free'>(free).fill('free')
+    ];
+  }
+
+  dotsLabel(sub: Subscription): string {
+    return `${sub.creditsUsed} séances faites, ${sub.creditsReserved} réservées, ${sub.creditsRemaining} libres sur ${sub.creditsGranted}`;
   }
 
   percent(total: number, remaining: number): number {

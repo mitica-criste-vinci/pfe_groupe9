@@ -19,10 +19,18 @@
       <div>
         <h2>Vous avez déjà un abonnement {{ current.activityName }} actif</h2>
         <p>
-          Il vous reste <strong>{{ current.creditsRemaining }} séance{{ current.creditsRemaining > 1 ? 's' : '' }}</strong>,
+          Il vous reste <strong>{{ current.creditsRemaining }} séance{{ current.creditsRemaining > 1 ? 's' : '' }} libre{{ current.creditsRemaining > 1 ? 's' : '' }}</strong>,
           valable{{ current.creditsRemaining > 1 ? 's' : '' }} jusqu’au <strong>{{ formatDate(current.expiresAtUtc) }}</strong>.
-          Vous pourrez acheter une nouvelle formule quand celle-ci sera épuisée ou expirée.
         </p>
+        @if (purchase()?.canBuy && purchase()?.anticipated) {
+          <p>
+            <strong>Vous pouvez déjà acheter votre prochain abonnement.</strong>
+            Il commencera juste après votre dernière séance de l’abonnement en cours, et vous pourrez réserver vos séances dès maintenant.
+            Attention : les séances de l’abonnement en cours non utilisées avant sa fin sont perdues.
+          </p>
+        } @else if (purchase()?.message; as message) {
+          <p>{{ message }}</p>
+        }
       </div>
       <div class="current-actions">
         <a class="btn btn-primary" routerLink="../calendrier">Réserver une séance</a>
@@ -50,7 +58,7 @@
             <p class="savings">Vous économisez {{ money(plan.savingsCents) }}</p>
           }
           <button class="btn btn-primary btn-block" type="button"
-                  [disabled]="!!activeSubscription() || payingPlanId() !== null"
+                  [disabled]="purchaseBlocked() || payingPlanId() !== null"
                   (click)="pay(plan)">
             @if (payingPlanId() === plan.id) { <span class="spinner" aria-hidden="true"></span> Ouverture… } @else { Payer en ligne }
           </button>
@@ -66,7 +74,7 @@
         </div>
         <p class="single-price">{{ money(single.priceCents) }}</p>
         <button class="btn btn-outline" type="button"
-                [disabled]="!!activeSubscription() || payingPlanId() !== null"
+                [disabled]="purchaseBlocked() || payingPlanId() !== null"
                 (click)="pay(single)">
           @if (payingPlanId() === single.id) { Ouverture… } @else { Acheter 1 séance }
         </button>
