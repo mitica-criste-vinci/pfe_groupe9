@@ -2,11 +2,17 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Notifications;
+using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public sealed class ReservationsService(ApplicationDbContext db) : IReservationsService
+public sealed class ReservationsService(
+    ApplicationDbContext db,
+    INotificationService notifications,
+    IEmailService emailService,
+    ILogger<ReservationsService> logger) : IReservationsService
 {
     // The prototype uses the one-shot price shown in the project mock-up: 17 €.
     private const int OneShotPriceCents = 1700;
@@ -75,6 +81,7 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
 
         var reservation = await db.Reservations
             .Include(candidate => candidate.Session)
+                .ThenInclude(session => session.Activity)
             .Include(candidate => candidate.ClientSubscription)
                 .ThenInclude(subscription => subscription!.SubscriptionPlan)
             .Include(candidate => candidate.Payments)
@@ -137,6 +144,21 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+
+        try
+        {
+            await notifications.CreateForManagersAsync(
+                "Réservation annulée",
+                $"Le client a annulé sa réservation n° {reservation.Id} pour {session.Activity.Name}.",
+                ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception,
+                "Unable to create manager notifications for cancelled reservation {ReservationId}.",
+                reservation.Id);
+        }
+
         return new(CancelMineError.Cancelled);
     }
 
@@ -200,6 +222,8 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
         var guestFirstName = request.GuestFirstName?.Trim();
         var guestLastName = request.GuestLastName?.Trim();
         var guestEmail = request.GuestEmail?.Trim();
+        var recipientEmail = guestEmail;
+        var recipientFirstName = guestFirstName;
         if (request.PartySize is < 1 or > 16)
             return new(CreateReservationError.InvalidPartySize);
         var isGuest = userId is null;
@@ -221,6 +245,7 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
             IsolationLevel.Serializable, ct);
 
         var session = await db.Sessions
+            .Include(item => item.Activity)
             .SingleOrDefaultAsync(s => s.Id == request.SessionId, ct);
         if (session is null) return new(CreateReservationError.SessionNotFound);
 
@@ -237,6 +262,14 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
             var accountIsActive = await db.Users.AnyAsync(
                 user => user.Id == userId && user.IsActive, ct);
             if (!accountIsActive) return new(CreateReservationError.AccountInactive);
+
+            var user = await db.Users
+                .AsNoTracking()
+                .Where(candidate => candidate.Id == userId)
+                .Select(candidate => new { candidate.Email, candidate.FirstName })
+                .SingleOrDefaultAsync(ct);
+            recipientEmail = user?.Email;
+            recipientFirstName = user?.FirstName;
         }
 
         var existing = userId is null ? null : await db.Reservations
@@ -312,7 +345,45 @@ public sealed class ReservationsService(ApplicationDbContext db) : IReservations
         }
 
         await db.SaveChangesAsync(ct);
+
+        var activityName = session.Activity.Name;
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            await notifications.CreateAsync(
+                userId,
+                "Réservation enregistrée",
+                $"Votre réservation pour {activityName} a bien été enregistrée.",
+                ct);
+        }
+
+        await notifications.CreateForManagersAsync(
+            "Nouvelle réservation",
+            $"Une réservation pour {activityName} vient d’être enregistrée.",
+            ct);
+
         await transaction.CommitAsync(ct);
+
+        if (!string.IsNullOrWhiteSpace(recipientEmail) && !string.IsNullOrWhiteSpace(recipientFirstName))
+        {
+            try
+            {
+                await emailService.SendReservationConfirmationAsync(new ReservationEmailDetails(
+                    recipientEmail,
+                    recipientFirstName,
+                    activityName,
+                    session.StartsAtUtc,
+                    session.DurationMinutes,
+                    request.PartySize,
+                    useSubscription ? "Abonnement" : "Espèces",
+                    useSubscription ? "Payé" : "En attente"),
+                    ct);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception,
+                    "Unable to send confirmation email for reservation {ReservationId}.", reservation.Id);
+            }
+        }
 
         return new(CreateReservationError.None, new CreateReservationResponse(
             reservation.Id,
