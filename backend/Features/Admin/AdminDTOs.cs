@@ -49,3 +49,10 @@ public sealed class AddParticipantRequest
 }
 
 public sealed record AddParticipantResponse(int ReservationId);
+
+public sealed class CancelSessionRequest
+{
+    [Required]
+    [StringLength(500, MinimumLength = 3)]
+    public string Reason { get; init; } = "";
+}

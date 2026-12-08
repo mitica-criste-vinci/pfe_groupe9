@@ -37,6 +37,27 @@ public sealed class EmailService(IOptions<EmailOptions> options) : IEmailService
         return SendAsync(details.RecipientEmail, subject, text, html, ct);
     }
 
+    public Task SendSessionCancellationAsync(SessionCancellationEmailDetails details, CancellationToken ct)
+    {
+        var date = FormatDate(details.StartsAtUtc);
+        var safeName = HtmlEncoder.Default.Encode(details.FirstName);
+        var safeActivity = HtmlEncoder.Default.Encode(details.ActivityName);
+        var safeReason = HtmlEncoder.Default.Encode(details.Reason);
+        var subject = "Votre séance Kineline a été annulée";
+        var text = $"Bonjour {details.FirstName},\n\n" +
+                   $"La séance de {details.ActivityName} prévue le {date} a été annulée par Kineline.\n" +
+                   $"Motif : {details.Reason}\n" +
+                   $"Votre réservation concernait {details.PartySize} place(s).\n\n" +
+                   "Nous sommes désolés pour ce changement. À bientôt chez Kineline !";
+        var html = $"<p>Bonjour {safeName},</p>" +
+                   $"<p>La séance de <strong>{safeActivity}</strong> prévue le {HtmlEncoder.Default.Encode(date)} a été annulée par Kineline.</p>" +
+                   $"<p>Motif : {safeReason}</p>" +
+                   $"<p>Votre réservation concernait {details.PartySize} place(s).</p>" +
+                   "<p>Nous sommes désolés pour ce changement. À bientôt chez Kineline !</p>";
+
+        return SendAsync(details.RecipientEmail, subject, text, html, ct);
+    }
+
     public Task SendInactivityReminderAsync(
         string recipientEmail,
         string firstName,

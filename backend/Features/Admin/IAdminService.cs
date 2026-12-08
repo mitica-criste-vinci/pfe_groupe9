@@ -20,6 +20,13 @@ public enum CancelClientReservationResult
     SessionAlreadyStarted
 }
 
+public enum CancelSessionResult
+{
+    Cancelled,
+    NotFound,
+    AlreadyCancelled
+}
+
 public enum AddParticipantResult
 {
     Added,
@@ -44,6 +51,9 @@ public interface IAdminService
 
     Task<CancelClientReservationResult> CancelClientReservation(
         int reservationId, string managerId, CancellationToken ct);
+
+    Task<CancelSessionResult> CancelSession(
+        int sessionId, CancelSessionRequest request, string managerId, CancellationToken ct);
 
     Task<IReadOnlyList<ClientSearchResponse>?> SearchClients(
         string search, int sessionId, CancellationToken ct);

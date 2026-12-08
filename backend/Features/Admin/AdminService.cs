@@ -65,6 +65,8 @@ public class AdminService(
         int reservationId, bool restoreCredit, string managerId, CancellationToken ct)
     {
         var reservation = await db.Reservations
+            .Include(r => r.Session)
+                .ThenInclude(session => session.Activity)
             .Include(r => r.ClientSubscription)
                 .ThenInclude(s => s!.SubscriptionPlan)
             .Include(r => r.Payments)
@@ -79,6 +81,10 @@ public class AdminService(
             managerId,
             $"Désinscription de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
             ct);
+        await NotifyManagersSafelyAsync(
+            "Réservation annulée",
+            $"La réservation d’un invité pour {reservation.Session.Activity.Name} a été annulée par le gestionnaire.",
+            ct);
         return RemoveParticipantResult.Removed;
     }
 
@@ -90,6 +96,7 @@ public class AdminService(
 
         var reservation = await db.Reservations
             .Include(candidate => candidate.Session)
+                .ThenInclude(session => session.Activity)
             .Include(candidate => candidate.ClientSubscription)
                 .ThenInclude(subscription => subscription!.SubscriptionPlan)
             .Include(candidate => candidate.Payments)
@@ -114,8 +121,108 @@ public class AdminService(
             $"Annulation par le gestionnaire de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
             ct);
         await transaction.CommitAsync(ct);
+
+        var activityName = session.Activity.Name;
+        var message = $"Votre réservation pour {activityName} a été annulée par le gestionnaire.";
+        await NotifyUserSafelyAsync(reservation.UserId, "Réservation annulée", message, ct);
+        await NotifyManagersSafelyAsync(
+            "Réservation annulée",
+            $"La réservation n° {reservation.Id} pour {activityName} a été annulée par le gestionnaire.",
+            ct);
         return CancelClientReservationResult.Cancelled;
     }
+
+    public async Task<CancelSessionResult> CancelSession(
+        int sessionId, CancelSessionRequest request, string managerId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, ct);
+
+        var session = await db.Sessions
+            .Include(item => item.Activity)
+            .SingleOrDefaultAsync(item => item.Id == sessionId, ct);
+        if (session is null) return CancelSessionResult.NotFound;
+        if (session.CancellationReason is not null
+            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            return CancelSessionResult.AlreadyCancelled;
+
+        var recipients = await db.Reservations
+            .Where(reservation => reservation.SessionId == sessionId
+                && reservation.CancelledAtUtc == null)
+            .Select(reservation => new SessionCancellationRecipient(
+                reservation.UserId,
+                reservation.User != null ? reservation.User.Email : reservation.GuestEmail,
+                reservation.User != null ? reservation.User.FirstName : reservation.GuestFirstName ?? "",
+                reservation.PartySize))
+            .ToListAsync(ct);
+
+        var reason = request.Reason.Trim();
+        session.Status = "Cancelled";
+        session.CancellationReason = reason;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        var date = CancellationPolicy.FormatLocal(session.StartsAtUtc);
+        var notificationMessage = $"La séance de {session.Activity.Name} du {date} est annulée. Motif : {reason}";
+        foreach (var userId in recipients
+            .Where(recipient => !string.IsNullOrWhiteSpace(recipient.UserId))
+            .Select(recipient => recipient.UserId!)
+            .Distinct())
+        {
+            await NotifyUserSafelyAsync(userId, "Séance annulée", notificationMessage, ct);
+        }
+
+        foreach (var recipient in recipients.Where(item => !string.IsNullOrWhiteSpace(item.Email)))
+        {
+            try
+            {
+                await emailService.SendSessionCancellationAsync(new SessionCancellationEmailDetails(
+                    recipient.Email!,
+                    recipient.FirstName,
+                    session.Activity.Name,
+                    session.StartsAtUtc,
+                    recipient.PartySize,
+                    reason), ct);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception,
+                    "Unable to send session cancellation email for session {SessionId}.", sessionId);
+            }
+        }
+
+        logger.LogInformation("Session {SessionId} was cancelled by manager {ManagerId}.", sessionId, managerId);
+        return CancelSessionResult.Cancelled;
+    }
+
+    private async Task NotifyUserSafelyAsync(
+        string userId, string title, string message, CancellationToken ct)
+    {
+        try
+        {
+            await notifications.CreateAsync(userId, title, message, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unable to create notification for user {UserId}.", userId);
+        }
+    }
+
+    private async Task NotifyManagersSafelyAsync(string title, string message, CancellationToken ct)
+    {
+        try
+        {
+            await notifications.CreateForManagersAsync(title, message, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unable to create manager notifications for a cancellation.");
+        }
+    }
+
+    private sealed record SessionCancellationRecipient(
+        string? UserId, string? Email, string FirstName, int PartySize);
 
     private async Task CancelReservation(
         Reservation reservation,

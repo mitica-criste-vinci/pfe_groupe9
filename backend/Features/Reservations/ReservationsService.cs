@@ -81,6 +81,7 @@ public sealed class ReservationsService(
 
         var reservation = await db.Reservations
             .Include(candidate => candidate.Session)
+                .ThenInclude(session => session.Activity)
             .Include(candidate => candidate.ClientSubscription)
                 .ThenInclude(subscription => subscription!.SubscriptionPlan)
             .Include(candidate => candidate.Payments)
@@ -143,6 +144,21 @@ public sealed class ReservationsService(
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+
+        try
+        {
+            await notifications.CreateForManagersAsync(
+                "Réservation annulée",
+                $"Le client a annulé sa réservation n° {reservation.Id} pour {session.Activity.Name}.",
+                ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception,
+                "Unable to create manager notifications for cancelled reservation {ReservationId}.",
+                reservation.Id);
+        }
+
         return new(CancelMineError.Cancelled);
     }
 
