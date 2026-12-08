@@ -6,7 +6,18 @@ public enum RemoveParticipantResult
 {
     Removed,
     NotFound,
-    AlreadyCancelled
+    AlreadyCancelled,
+    NotGuestReservation
+}
+
+public enum CancelClientReservationResult
+{
+    Cancelled,
+    NotFound,
+    NotClientReservation,
+    AlreadyCancelled,
+    SessionCancelled,
+    SessionAlreadyStarted
 }
 
 public enum AddParticipantResult
@@ -30,6 +41,9 @@ public interface IAdminService
 
     Task<RemoveParticipantResult> RemoveParticipant(
         int reservationId, bool restoreCredit, string managerId, CancellationToken ct);
+
+    Task<CancelClientReservationResult> CancelClientReservation(
+        int reservationId, string managerId, CancellationToken ct);
 
     Task<IReadOnlyList<ClientSearchResponse>?> SearchClients(
         string search, int sessionId, CancellationToken ct);

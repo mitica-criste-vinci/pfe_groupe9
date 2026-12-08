@@ -1,0 +1,44 @@
+<h2 mat-dialog-title>Demander une prolongation</h2>
+<mat-dialog-content class="request-dialog">
+  <p>{{ data.activityName }} · {{ data.planName }}</p>
+  <p>Échéance actuelle : <strong>{{ currentExpiry }}</strong></p>
+
+  <label for="extension-category">Motif de la demande</label>
+  <select id="extension-category" [value]="category()" (change)="onCategory($event)">
+    <option value="MedicalCertificate">Certificat médical</option>
+    <option value="Other">Autre motif</option>
+  </select>
+
+  <div class="date-fields">
+    <label>
+      Date de début
+      <input type="date" [value]="startsOn()" (input)="setDate('startsOn', $event)">
+    </label>
+    <label>
+      Date de fin
+      <input type="date" [value]="endsOn()" (input)="setDate('endsOn', $event)">
+    </label>
+  </div>
+  @if (dayCount() > 0) {
+    <p class="hint">{{ dayCount() }} jour{{ dayCount() > 1 ? 's' : '' }} seront ajoutés à l’échéance si la demande est acceptée.</p>
+  }
+  @if (dayCount() > 365) {
+    <p class="error" role="alert">La période ne peut pas dépasser 365 jours.</p>
+  }
+
+  @if (category() === 'MedicalCertificate') {
+    <label for="certificate">Certificat médical (PDF, 5 Mo maximum)</label>
+    <input id="certificate" type="file" accept="application/pdf,.pdf" (change)="selectCertificate($event)">
+    @if (certificate(); as file) { <p class="hint">{{ file.name }}</p> }
+    @if (fileError()) { <p class="error" role="alert">{{ fileError() }}</p> }
+  } @else {
+    <label for="extension-comment">Expliquez votre motif <span>(facultatif)</span></label>
+    <textarea id="extension-comment" rows="3" maxlength="500" [value]="comment()" (input)="setComment($event)"></textarea>
+  }
+
+  <p class="notice">Votre demande restera en attente jusqu’à la décision du gestionnaire. Les dates choisies correspondent à la période à ajouter, inclusivement.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Fermer</button>
+  <button mat-flat-button type="button" [disabled]="!valid()" (click)="submit()">Envoyer la demande</button>
+</mat-dialog-actions>

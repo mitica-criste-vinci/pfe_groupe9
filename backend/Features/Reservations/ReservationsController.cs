@@ -20,6 +20,28 @@ public sealed class ReservationsController(IReservationsService reservationsServ
         return Ok(await reservationsService.GetMine(userId, ct));
     }
 
+    [Authorize]
+    [HttpDelete("{reservationId:int}")]
+    public async Task<IActionResult> CancelMine(int reservationId, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+
+        var result = await reservationsService.CancelMine(reservationId, userId, ct);
+        return result.Error switch
+        {
+            CancelMineError.NotFound => NotFound(new { message = "Réservation introuvable." }),
+            CancelMineError.AlreadyCancelled => Conflict(new { message = "Cette réservation est déjà annulée." }),
+            CancelMineError.SessionCancelled => Conflict(new { message = "Cette séance a déjà été annulée." }),
+            CancelMineError.SessionAlreadyStarted => Conflict(new { message = "Cette séance a déjà commencé." }),
+            CancelMineError.DeadlinePassed => Conflict(new
+            {
+                message = $"L'annulation n'est plus possible : la date limite était le {CancellationPolicy.FormatLocal(result.DeadlineUtc!.Value)}."
+            }),
+            _ => NoContent()
+        };
+    }
+
     [AllowAnonymous]
     [HttpGet("sessions/{sessionId:int}/options")]
     public async Task<IActionResult> GetOptions(int sessionId, CancellationToken ct)

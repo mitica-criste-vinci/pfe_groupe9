@@ -6,6 +6,7 @@ using Kineline.Api.Data;
 using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Attendance;
 using Kineline.Api.Features.Email;
+using Kineline.Api.Features.SubscriptionExtensions;
 using Kineline.Api.Filters;
 using Kineline.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -83,6 +84,7 @@ builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
 builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
+builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionExtensionRequestsService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
 builder.Services.AddHostedService<InactiveClientEmailWorker>();
 

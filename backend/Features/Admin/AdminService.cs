@@ -1,3 +1,4 @@
+using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
@@ -66,10 +67,63 @@ public class AdminService(
         var reservation = await db.Reservations
             .Include(r => r.ClientSubscription)
                 .ThenInclude(s => s!.SubscriptionPlan)
+            .Include(r => r.Payments)
             .SingleOrDefaultAsync(r => r.Id == reservationId, ct);
         if (reservation is null) return RemoveParticipantResult.NotFound;
         if (reservation.CancelledAtUtc is not null) return RemoveParticipantResult.AlreadyCancelled;
+        if (reservation.UserId is not null) return RemoveParticipantResult.NotGuestReservation;
 
+        await CancelReservation(
+            reservation,
+            restoreCredit,
+            managerId,
+            $"Désinscription de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
+            ct);
+        return RemoveParticipantResult.Removed;
+    }
+
+    public async Task<CancelClientReservationResult> CancelClientReservation(
+        int reservationId, string managerId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, ct);
+
+        var reservation = await db.Reservations
+            .Include(candidate => candidate.Session)
+            .Include(candidate => candidate.ClientSubscription)
+                .ThenInclude(subscription => subscription!.SubscriptionPlan)
+            .Include(candidate => candidate.Payments)
+            .SingleOrDefaultAsync(candidate => candidate.Id == reservationId, ct);
+        if (reservation is null) return CancelClientReservationResult.NotFound;
+        if (reservation.UserId is null) return CancelClientReservationResult.NotClientReservation;
+        if (reservation.CancelledAtUtc is not null) return CancelClientReservationResult.AlreadyCancelled;
+
+        var session = reservation.Session;
+        if (session.CancellationReason is not null
+            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            return CancelClientReservationResult.SessionCancelled;
+
+        if (session.StartsAtUtc <= DateTimeOffset.UtcNow)
+            return CancelClientReservationResult.SessionAlreadyStarted;
+
+        await CancelReservation(
+            reservation,
+            restoreCredit: true,
+            managerId,
+            $"Annulation par le gestionnaire de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
+            ct);
+        await transaction.CommitAsync(ct);
+        return CancelClientReservationResult.Cancelled;
+    }
+
+    private async Task CancelReservation(
+        Reservation reservation,
+        bool restoreCredit,
+        string managerId,
+        string journalComment,
+        CancellationToken ct)
+    {
         reservation.CancelledAtUtc = DateTimeOffset.UtcNow;
         reservation.CancelledByUserId = managerId;
         reservation.Status = "Cancelled";
@@ -78,19 +132,33 @@ public class AdminService(
         if (restoreCredit && subscription is not null)
         {
             var total = subscription.SubscriptionPlan.CreditsGranted + await db.SubscriptionAdjustments
-                .Where(a => a.ClientSubscriptionId == subscription.Id
-                    && a.Kind == AdjustmentKinds.Credits
-                    && a.Reason != AdjustmentReasons.ReservationCancelled)
-                .SumAsync(a => a.CreditsDelta, ct);
+                .Where(adjustment => adjustment.ClientSubscriptionId == subscription.Id
+                    && adjustment.Kind == AdjustmentKinds.Credits
+                    && adjustment.Reason != AdjustmentReasons.ReservationCancelled)
+                .SumAsync(adjustment => adjustment.CreditsDelta, ct);
             var before = subscription.CreditsRemaining;
-            subscription.CreditsRemaining = Math.Min(before + 1, total);
+            subscription.CreditsRemaining = Math.Min(before + reservation.PartySize, total);
             if (subscription.CreditsRemaining != before)
-                SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Credits, before, subscription.ExpiresAtUtc,
-                    AdjustmentReasons.ReservationCancelled, $"Désinscription de la réservation n° {reservation.Id}.", managerId);
+            {
+                SubscriptionJournal.Record(
+                    db,
+                    subscription,
+                    AdjustmentKinds.Credits,
+                    before,
+                    subscription.ExpiresAtUtc,
+                    AdjustmentReasons.ReservationCancelled,
+                    journalComment,
+                    managerId);
+            }
+        }
+
+        foreach (var payment in reservation.Payments.Where(
+            payment => payment.Status == PaymentStatuses.Pending))
+        {
+            payment.Status = PaymentStatuses.Cancelled;
         }
 
         await db.SaveChangesAsync(ct);
-        return RemoveParticipantResult.Removed;
     }
 
     public async Task<IReadOnlyList<ClientSearchResponse>?> SearchClients(

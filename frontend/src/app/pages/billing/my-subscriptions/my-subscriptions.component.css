@@ -34,6 +34,12 @@ dd small { color: #d6eef1; font-weight: 500; }
 .card-cta { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; padding: 12px 18px; border-radius: 12px; background: #fff; color: var(--accent-ink); font-weight: 800; text-decoration: none; }
 .card-cta:hover { background: #e9f7f8; }
 .card-cta:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.extension-cta { position: relative; z-index: 1; align-self: flex-start; padding: 10px 16px; border: 1px solid #ffffffb3; border-radius: 12px; background: #ffffff1a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.extension-cta:hover:not(:disabled) { background: #ffffff2b; }
+.extension-cta:disabled { cursor: not-allowed; opacity: .7; }
+.extension-request { position: relative; z-index: 1; display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: #ffffff20; font-size: 14px; }
+.extension-request[data-status="Rejected"] { background: #7a1f2c55; }
+.extension-request[data-status="Approved"] { background: #126a4d66; }
 .skeleton { background: linear-gradient(90deg, #dfeced 25%, #eef6f6 50%, #dfeced 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; box-shadow: none; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
@@ -53,7 +59,12 @@ a.buy-tile:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
 
 .past { margin-top: 44px; }
 .past ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.past li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 18px; border-radius: 12px; background: #fff; color: #4d6d72; }
+.past li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 12px; background: #fff; color: #4d6d72; }
+.past-info { display: grid; gap: 5px; }
+.request-status { font-size: 14px; }
+.request-status[data-status="Pending"] { color: #956500; }
+.request-status[data-status="Approved"] { color: #1b7a52; }
+.request-status[data-status="Rejected"] { color: #a52e2e; }
 
 .history { margin-top: 44px; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--panel-border); border-radius: 16px; background: #fff; }
