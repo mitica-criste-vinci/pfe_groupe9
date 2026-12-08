@@ -1,0 +1,11 @@
+<header class="activity-header">
+  <a routerLink="/">Toutes les activités</a>
+  <p>{{ activity.name }}</p>
+  <nav [attr.aria-label]="'Rubriques ' + activity.name">
+    @for (link of links; track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
+         ariaCurrentWhenActive="page">{{ link.label }}</a>
+    }
+  </nav>
+</header>
+<router-outlet />

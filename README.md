@@ -19,6 +19,8 @@ Depuis la racine du dépôt :
 docker compose up -d
 ```
 
+Cette commande démarre aussi Mailpit pour les courriels de test. Consulte-les sur `http://localhost:8025`. L'API envoie les messages à `localhost:1025`; Mailpit les conserve localement et ne les transmet pas aux vraies adresses e-mail.
+
 ### API
 
 Dans un terminal :
@@ -46,8 +48,27 @@ Ouvrir `http://localhost:4200`. Pour arrêter l’API et le frontend, faire `Ctr
 
 Le schéma métier est géré par les migrations EF Core dans `backend/Migrations`. Pour appliquer les migrations existantes à la base de données, lance `dotnet ef database update` depuis le dossier `backend`. La commande `dotnet build` compile le projet, mais ne modifie pas la base de données.
 
+La migration du système de courriels ajoute un marqueur nullable au compte pour éviter de répéter un rappel d'inactivité avant qu'une nouvelle présence soit enregistrée. Applique-la avec la même commande `dotnet ef database update`.
+
 ## Rôles d’authentification
 
 Au démarrage, l’API initialise les rôles `Client`, `Etudiant` et `Gestionnaire` sans recréer ceux qui existent déjà. Une inscription publique attribue uniquement `Client`. Les réponses d’authentification et `GET /api/auth/me` renvoient les rôles du compte dans `user.roles`.
 
 Le rôle `Etudiant` est préparé dans l’authentification. L’attribution de ce rôle par un gestionnaire et les fonctions de création de profils clients, d’aide aux inscriptions et paiements sur place et de prise des présences restent à développer.
+
+## Paiements (démonstration)
+
+Le prestataire de paiement est simulé (`Payments__Provider=Fake`) : la page `/paiement/{session}` imite une page de paiement en ligne et aucun argent n’est débité. Brancher Stripe revient à ajouter une implémentation de `IPaymentProvider` et un webhook qui appelle `CompleteCheckout`.
+
+Au premier démarrage, l’API insère les activités, les horaires et la grille tarifaire 2027 si ces tables sont vides.
+
+- Client : **Activités → Abonnement** pour acheter une formule, puis **Mes abonnements**.
+- Étudiant / gestionnaire : **Caisse** (`/caisse`) pour encaisser en espèces, par carte ou par QR code. Le gestionnaire voit aussi la **caisse du jour**.
+
+Donner un rôle à un compte existant (depuis la racine du dépôt) :
+
+```bash
+docker exec kineline-postgres psql -U kineline -d kineline -c "insert into \"AspNetUserRoles\" select u.\"Id\", r.\"Id\" from \"AspNetUsers\" u, \"AspNetRoles\" r where u.\"Email\" = 'prenom.nom@exemple.be' and r.\"Name\" = 'Etudiant' on conflict do nothing"
+```
+
+Pour scanner le QR code avec un vrai téléphone, le téléphone doit pouvoir joindre le PC : définir `Payments__PublicAppUrl=http://<ip-du-pc>:4200` dans `.env`, lancer `npm start -- --host 0.0.0.0` et adapter `frontend/src/app/config/api-url.ts`. Sinon, le bouton **Simuler le téléphone** ouvre la page de paiement sur le PC.

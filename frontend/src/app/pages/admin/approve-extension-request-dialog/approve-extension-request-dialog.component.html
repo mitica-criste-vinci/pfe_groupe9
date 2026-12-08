@@ -1,0 +1,14 @@
+<h2 mat-dialog-title>Confirmer la prolongation</h2>
+<mat-dialog-content class="approve-dialog">
+  <p>Accepter la demande de <strong>{{ data.clientName }}</strong> pour l’abonnement {{ data.activityName }} ?</p>
+  <dl>
+    <div><dt>Période demandée</dt><dd>{{ data.startsOn }} – {{ data.endsOn }}</dd></div>
+    <div><dt>Prolongation ajoutée</dt><dd>{{ data.daysRequested }} jour(s)</dd></div>
+    <div><dt>Échéance actuelle</dt><dd>{{ data.currentExpiresAt }}</dd></div>
+  </dl>
+  <p class="notice">L’abonnement sera prolongé à partir de son échéance actuelle.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Retour</button>
+  <button mat-flat-button type="button" (click)="confirm()">Accepter et prolonger</button>
+</mat-dialog-actions>

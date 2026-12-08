@@ -3,6 +3,10 @@ using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
+using Kineline.Api.Features.Notifications;
+using Kineline.Api.Features.Attendance;
+using Kineline.Api.Features.Email;
+using Kineline.Api.Features.SubscriptionExtensions;
 using Kineline.Api.Filters;
 using Kineline.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -47,6 +51,10 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IGoogleAuthService, GoogleAuthService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IInactiveClientReminderService, InactiveClientReminderService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
     options.TokenValidationParameters = new TokenValidationParameters
@@ -66,9 +74,20 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<RequireActivityFilter>();
 
-builder.Services.AddScoped<IActivityScheduleService, ActivityScheduleService>();
+builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ISessionsService, SessionsService>();
+builder.Services.AddScoped<IReservationsService, ReservationsService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<IAdminClientsService, AdminClientsService>();
+builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(PaymentOptions.SectionName));
+builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
+builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
+builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
+builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionExtensionRequestsService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
+builder.Services.AddHostedService<InactiveClientEmailWorker>();
 
 var app = builder.Build();
 app.UseCors(angularDev);
@@ -76,6 +95,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
+await CatalogSeeder.EnsureCatalogAsync(app.Services);
 
 app.MapControllers();
 app.Run();

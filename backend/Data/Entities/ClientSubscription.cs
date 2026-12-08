@@ -16,4 +16,5 @@ public sealed class ClientSubscription
     public SubscriptionPlan SubscriptionPlan { get; set; } = null!;
     public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+    public ICollection<SubscriptionAdjustment> Adjustments { get; set; } = new List<SubscriptionAdjustment>();
 }

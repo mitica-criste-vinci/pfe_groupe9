@@ -1,0 +1,55 @@
+<h2 class="dialog-title" mat-dialog-title>Prolonger l'abonnement</h2>
+<mat-dialog-content class="dialog-content">
+  <p class="dialog-intro">Ajoutez des jours à la période de validité de cet abonnement.</p>
+  <div class="expiry-summary">
+    <span>Formule</span>
+    <strong>{{ data.planName }}</strong>
+    <span>Expiration actuelle</span>
+    <strong>{{ currentDate }}</strong>
+  </div>
+
+  <div class="presets" role="group" aria-label="Durées rapides">
+    @for (preset of presets; track preset) {
+      <button type="button" class="preset" [class.on]="days() === preset" (click)="daysInput.set('' + preset)">
+        +{{ preset }} jours
+      </button>
+    }
+  </div>
+
+  <mat-form-field appearance="outline" class="days-field">
+    <mat-label>Nombre de jours à ajouter</mat-label>
+    <input matInput type="number" min="1" max="365" step="1" [value]="daysInput()" (input)="onDays($event)">
+    <mat-hint>Entre 1 et 365 jours</mat-hint>
+  </mat-form-field>
+
+  <fieldset class="reasons">
+    <legend>Motif (enregistré dans le journal)</legend>
+    @for (r of reasons; track r) {
+      <button type="button" class="reason" [class.on]="reason() === r" [attr.aria-pressed]="reason() === r" (click)="reason.set(r)">
+        {{ reasonLabels[r] }}
+      </button>
+    }
+  </fieldset>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Commentaire {{ reason() === 'Other' ? '(obligatoire)' : '(facultatif)' }}</mat-label>
+    <textarea matInput rows="2" maxlength="500" [value]="comment()" (input)="onComment($event)"
+              placeholder="Ex. certificat du 03/12, coach absent le 12/12…"></textarea>
+  </mat-form-field>
+
+  @if (newDateLabel(); as label) {
+    <div class="new-expiry">
+      <span>Nouvelle date de fin</span>
+      <strong>{{ label }}</strong>
+    </div>
+    @if (stillExpired()) {
+      <p class="expiry-warning" role="alert">Attention : l'abonnement restera expiré après cette prolongation.</p>
+    }
+  } @else {
+    <p class="expiry-warning" role="alert">Saisissez un nombre entier de jours entre 1 et 365.</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Fermer</button>
+  <button mat-flat-button type="button" [disabled]="days() === 0 || commentMissing()" (click)="confirm()">Prolonger</button>
+</mat-dialog-actions>

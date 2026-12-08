@@ -1,10 +1,12 @@
 <main class="auth-page">
-  <mat-card class="auth-card register-card">
+  <mat-card class="auth-card register-card profile-card" [class.profile-card-accent]="!editingProfile()">
     <mat-card-header>
       <mat-card-title>
-        <button mat-icon-button type="button" aria-label="Retour au menu principal" (click)="goBack()">
-          <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>
-        </button>
+        @if (!editingProfile()) {
+          <button mat-icon-button type="button" aria-label="Retour au menu principal" (click)="goBack()">
+            <mat-icon fontSet="material-symbols-outlined">arrow_back</mat-icon>
+          </button>
+        }
         Mon profil
         @if (profile() && !editingProfile()) {
           <button mat-icon-button type="button" aria-label="Modifier mes informations" (click)="startEditingProfile()">
@@ -122,9 +124,10 @@
           </form>
         }
 
-        <mat-divider class="security-divider" />
-        <mat-accordion>
-          <mat-expansion-panel class="security-panel" [expanded]="editingPassword()" (opened)="startEditingPassword()" (closed)="cancelPasswordEdit()">
+        @if (!editingProfile()) {
+          <mat-divider class="security-divider" />
+          <mat-accordion>
+            <mat-expansion-panel class="security-panel" [expanded]="editingPassword()" (opened)="startEditingPassword()" (closed)="cancelPasswordEdit()">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <mat-icon class="security-icon" fontSet="material-symbols-outlined">lock</mat-icon>
@@ -159,8 +162,9 @@
                 @if (changingPassword()) { Modification… } @else { Confirmer le changement }
               </button>
             </form>
-          </mat-expansion-panel>
-        </mat-accordion>
+            </mat-expansion-panel>
+          </mat-accordion>
+        }
       } @else {
         <p class="form-error" role="alert">{{ profileError() }}</p>
       }

@@ -10,4 +10,5 @@ public sealed class ApplicationUser : IdentityUser
     public required string Address { get; set; }
     public bool IsActive { get; set; } = true;
     public bool SmsContactConsent { get; set; }
+    public DateTimeOffset? LastInactivityReminderForSessionStartUtc { get; set; }
 }

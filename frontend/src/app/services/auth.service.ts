@@ -24,11 +24,13 @@ export class AuthService {
     if (!token) return;
 
     this.tokenState.set(token);
-    this.getProfile().subscribe({
+    // Différé : l’intercepteur HTTP injecte AuthService, qui n’existe pas encore pendant ce constructeur
+    // (dépendance circulaire qui faisait échouer silencieusement le chargement du profil après un rafraîchissement).
+    queueMicrotask(() => this.getProfile().subscribe({
       error: (error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 401) this.logout();
       }
-    });
+    }));
   }
 
   get accessToken(): string | null {

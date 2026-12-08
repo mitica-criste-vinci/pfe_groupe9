@@ -1,0 +1,25 @@
+<h2 mat-dialog-title>Annuler cette séance ?</h2>
+<mat-dialog-content>
+  <p>La séance « {{ data.activityName }} » du {{ data.sessionLabel }} sera annulée.</p>
+  <p>Les clients inscrits recevront une notification et un e-mail. Cette action est réservée aux gestionnaires.</p>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Motif de l’annulation</mat-label>
+    <textarea matInput [formControl]="reason" rows="3" maxlength="500"></textarea>
+    @if (reason.hasError('required') && reason.touched) {
+      <mat-error>Indique le motif de l’annulation.</mat-error>
+    } @else if (reason.hasError('minlength') && reason.touched) {
+      <mat-error>Le motif doit contenir au moins 3 caractères.</mat-error>
+    } @else if (reason.hasError('maxlength')) {
+      <mat-error>Le motif ne peut pas dépasser 500 caractères.</mat-error>
+    } @else if (reason.hasError('pattern') && reason.touched) {
+      <mat-error>Le motif doit contenir au moins un caractère.</mat-error>
+    }
+  </mat-form-field>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Retour</button>
+  <button mat-flat-button type="button" (click)="confirm()" [disabled]="reason.invalid">
+    Annuler la séance
+  </button>
+</mat-dialog-actions>

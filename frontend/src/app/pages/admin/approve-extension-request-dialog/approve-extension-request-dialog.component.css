@@ -1,0 +1,45 @@
+.approve-dialog {
+  display: grid;
+  gap: 16px;
+  min-width: min(420px, 80vw);
+}
+
+.approve-dialog p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.approve-dialog dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.approve-dialog dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.approve-dialog dt {
+  color: #52666a;
+}
+
+.approve-dialog dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.approve-dialog .notice {
+  padding: 12px;
+  border-radius: 8px;
+  background: #eef7f5;
+  color: #23464e;
+}
+
+@media (max-width: 520px) {
+  .approve-dialog {
+    min-width: 0;
+  }
+}

@@ -10,7 +10,7 @@ import { SessionsService } from '../../services/sessions.service';
   imports: [RouterLink],
   template: `
     <main class="page">
-      <a routerLink="/">← Retour au planning</a>
+      <a routerLink="..">← Retour au planning</a>
       @let result = state();
       @if (result.kind === 'ready') {
         @let session = result.session;
@@ -23,6 +23,11 @@ import { SessionsService } from '../../services/sessions.service';
             <dt>Statut</dt><dd>Annulée @if (session.cancellationReason) { · {{ session.cancellationReason }} }</dd>
           } @else {
             <dt>Places restantes</dt><dd>{{ remainingPlaces(session) }} sur {{ session.capacity }}</dd>
+            @if (remainingPlaces(session) > 0) {
+              <a class="reserve-button" [routerLink]="['reserver']">Réserver cette séance</a>
+            } @else {
+              <p class="full-message" role="status">Cette séance est complète.</p>
+            }
           }
         </dl>
       } @else if (result.kind === 'error') {
@@ -34,11 +39,16 @@ import { SessionsService } from '../../services/sessions.service';
   `,
   styles: `
     h1 { margin-top: 24px; }
-    a { color: #085c60; }
+    a { color: var(--accent); }
     dl { display: grid; grid-template-columns: auto 1fr; gap: 12px 20px; padding: 20px;
-      background: white; border-radius: 14px; }
+      background: white; border-radius: var(--corner-panel); }
     dt { font-weight: 700; }
     dd { margin: 0; }
+    .reserve-button { grid-column: 1 / -1; display: inline-flex; justify-content: center; align-items: center;
+      min-height: 48px; margin-top: 8px; padding: 0 20px; border-radius: 8px; background: var(--accent);
+      color: white; font-weight: 700; text-decoration: none; }
+    .reserve-button:hover { background: #075f75; }
+    .full-message { grid-column: 1 / -1; margin: 8px 0 0; color: #854326; }
   `
 })
 export class SessionComponent {

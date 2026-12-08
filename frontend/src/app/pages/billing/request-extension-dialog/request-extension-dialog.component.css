@@ -1,0 +1,75 @@
+.request-dialog {
+  display: grid;
+  gap: 12px;
+  min-width: min(440px, 80vw);
+}
+
+.request-dialog > p {
+  margin: 0;
+}
+
+.request-dialog label {
+  display: grid;
+  gap: 6px;
+  color: #23464e;
+  font-weight: 600;
+}
+
+.request-dialog label span,
+.hint {
+  color: #60787d;
+  font-size: .9rem;
+  font-weight: 400;
+}
+
+.request-dialog select,
+.request-dialog input:not([type="file"]),
+.request-dialog input[type="file"],
+.request-dialog textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #cfe4e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #103943;
+  font: inherit;
+}
+
+.request-dialog textarea {
+  resize: vertical;
+}
+
+.date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hint,
+.notice,
+.error {
+  margin: 0;
+}
+
+.notice {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eff8f8;
+  color: #315960;
+  font-size: .9rem;
+}
+
+.error {
+  color: #a52e2e;
+}
+
+@media (max-width: 520px) {
+  .request-dialog {
+    min-width: 0;
+  }
+
+  .date-fields {
+    grid-template-columns: 1fr;
+  }
+}

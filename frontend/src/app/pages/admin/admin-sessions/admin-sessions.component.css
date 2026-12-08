@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.admin-sessions-page {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 56px;
+}
+
+.back-link {
+  margin-bottom: 16px;
+}
+
+.page-heading {
+  margin-bottom: 24px;
+}
+
+.page-heading p {
+  margin: 12px 0 0;
+}
+
+.activity-filter {
+  width: min(100%, 360px);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.sessions-table {
+  width: 100%;
+  min-width: 680px;
+}
+
+.sessions-table .mat-mdc-row {
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .admin-sessions-page {
+    width: calc(100% - 32px);
+    padding: 24px 0 40px;
+  }
+}

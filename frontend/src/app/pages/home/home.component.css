@@ -1,82 +1,16 @@
-.calendar-page { max-width: 1260px; padding: 38px 28px 64px; }
-.calendar-header h1 { max-width: none; }
-.calendar-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 22px 0 16px;
-}
-.calendar-toolbar h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.65rem); text-transform: capitalize; }
-.calendar-controls { display: flex; gap: 6px; }
-button {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid #9bb9b4;
-  border-radius: 8px;
-  background: white;
-  color: #085c60;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-button:hover { background: #e4f2ee; }
-button.arrow { min-width: 44px; font-size: 1.5rem; }
-.feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
-.feedback p { margin: 0; }
-.scroll-hint { display: none; }
-.calendar-scroll {
-  overflow-x: auto;
-  border: 1px solid #cbded9;
-  border-radius: 14px;
-  background: white;
-}
-.calendar { width: 100%; min-width: 710px; table-layout: fixed; border-spacing: 0; }
-.calendar th {
-  padding: 12px 8px;
-  background: #085c60;
-  color: white;
-  text-align: left;
-  font-size: .86rem;
-}
-.calendar td {
-  height: 108px;
-  padding: 7px;
-  border-block-start: 1px solid #dce8e4;
-  vertical-align: top;
-}
-.calendar td + td { border-inline-start: 1px solid #dce8e4; }
-.calendar td.outside-month { background: #f0f5f3; color: #627976; }
-.calendar td.today { background: #f0faf6; }
-.day-number {
-  display: inline-grid;
-  place-items: center;
-  min-width: 27px;
-  height: 27px;
-  font-size: .88rem;
-  font-weight: 700;
-}
-.today .day-number { border-radius: 50%; background: #085c60; color: white; }
-.day-sessions { display: grid; gap: 5px; list-style: none; margin: 3px 0 0; padding: 0; }
-.calendar-session {
-  display: grid;
-  gap: 2px;
-  padding: 6px 8px;
-  min-height: 44px;
-  border-inline-start: 3px solid #188074;
-  border-radius: 5px;
-  background: #e6f4f0;
-  color: #18433e;
-  text-decoration: none;
-  font-size: .83rem;
-  overflow-wrap: anywhere;
-}
-.calendar-session:hover { background: #ccece3; text-decoration: underline; }
-.calendar-session time, .activity-name { font-weight: 700; }
-.calendar-session .availability { font-size: .75rem; }
-.calendar-session.unavailable { background: #faece7; border-color: #a65138; color: #723b2a; }
-@media (max-width: 770px) {
-  .calendar-page { padding: 24px 16px 40px; }
-  .scroll-hint { display: block; margin: 0 0 8px; color: #496368; font-size: .85rem; }
-}
+.discovery { position: relative; isolation: isolate; max-width: 76rem; padding: clamp(2rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem); }
+.discovery::before { position: absolute; z-index: -1; inset-block: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: url('/assets/water-bubbles.svg') center top / 100% auto no-repeat; content: ''; pointer-events: none; }
+.welcome h1 { max-width: none; font-size: clamp(2rem, 4vw, 2.6rem); }
+.kineline-wordmark { display: inline-block; width: auto; height: 1em; margin-left: .14em; vertical-align: -.13em; }
+.discovery p { color: #44626f; line-height: 1.55; font-size: 1.05rem; }
+.welcome p { max-width: 64ch; margin: .8rem 0 0; }
+section { margin-top: 2.5rem; }
+section h2 { font-size: 1.4rem; margin: 0 0 1rem; }
+.activity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+article { display: flex; flex-direction: column; padding: 1.4rem; border: 1px solid var(--panel-border); border-radius: var(--corner-panel); background: white; }
+article h3 { margin: 0; font-size: clamp(1.45rem, 2vw, 1.7rem); color: var(--accent-ink); }
+article p { margin: .65rem 0 1rem; }
+article a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 700; text-underline-offset: .2em; }
+article > a { align-self: start; margin-top: auto; }
+article .primary { align-self: stretch; justify-content: center; background: var(--accent); color: white; border-radius: var(--corner-control); text-decoration: none; }
+.shortcuts { display: flex; gap: .3rem .8rem; flex-wrap: wrap; margin-top: auto; }

@@ -9,12 +9,17 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
 {
     public void Configure(EntityTypeBuilder<Reservation> builder)
     {
-        builder.ToTable("Reservation");
+        builder.ToTable("Reservation", table => table.HasCheckConstraint(
+            "CK_Reservation_PartySize_Positive", "\"PartySize\" > 0"));
         builder.HasKey(reservation => reservation.Id);
-        builder.Property(reservation => reservation.UserId).IsRequired();
+        builder.Property(reservation => reservation.PartySize).HasDefaultValue(1);
+        builder.Property(reservation => reservation.GuestFirstName).HasMaxLength(100);
+        builder.Property(reservation => reservation.GuestLastName).HasMaxLength(100);
+        builder.Property(reservation => reservation.GuestEmail).HasMaxLength(254);
         builder.Property(reservation => reservation.Status).IsRequired();
         builder.HasIndex(reservation => new { reservation.SessionId, reservation.UserId })
             .IsUnique()
+            .HasFilter("\"UserId\" IS NOT NULL")
             .HasDatabaseName("UX_Reservation_SessionId_UserId");
         builder.HasOne(reservation => reservation.Session)
             .WithMany(session => session.Reservations)
