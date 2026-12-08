@@ -8,12 +8,12 @@ public static class CancellationPolicy
 
     // Séance du matin (avant 13h) : annulation au plus tard la veille à 18h.
     // Séance de l'après-midi (13h–18h, normalement inexistante) : au plus tard 4 heures avant.
-    // Séance du soir (à partir de 18h) : au plus tard le jour même à 13h.
+    // Séance du soir (à partir de 18h) : au plus tard le jour même à 12h.
     // Après la date limite, le client peut encore libérer sa place mais la séance reste décomptée.
     private static readonly TimeOnly AfternoonStartsAt = new(13, 0);
     private static readonly TimeOnly EveningStartsAt = new(18, 0);
     private static readonly TimeOnly MorningSessionDeadline = new(18, 0);
-    private static readonly TimeOnly EveningSessionDeadline = new(13, 0);
+    private static readonly TimeOnly EveningSessionDeadline = new(12, 0);
     private static readonly TimeSpan AfternoonNotice = TimeSpan.FromHours(4);
 
     public static DateTimeOffset DeadlineFor(DateTimeOffset sessionStartsAtUtc)

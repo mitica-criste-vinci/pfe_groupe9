@@ -91,6 +91,7 @@ builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagemen
 builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionExtensionRequestsService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
 builder.Services.AddHostedService<InactiveClientEmailWorker>();
+builder.Services.AddHostedService<LowAttendanceCancellationWorker>();
 
 var app = builder.Build();
 app.UseCors(angularDev);

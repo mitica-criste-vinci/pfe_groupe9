@@ -133,7 +133,7 @@ public class AdminService(
     }
 
     public async Task<CancelSessionResult> CancelSession(
-        int sessionId, CancelSessionRequest request, string managerId, CancellationToken ct)
+        int sessionId, CancelSessionRequest request, string? managerId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(
             IsolationLevel.Serializable, ct);
@@ -241,7 +241,7 @@ public class AdminService(
             }
         }
 
-        logger.LogInformation("Session {SessionId} was cancelled by manager {ManagerId}.", sessionId, managerId);
+        logger.LogInformation("Session {SessionId} was cancelled by {ManagerId}.", sessionId, managerId ?? "the system");
         return CancelSessionResult.Cancelled;
     }
 
