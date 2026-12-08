@@ -3,7 +3,9 @@ using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Configuration;
 using Kineline.Api.Data;
+using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Attendance;
+using Kineline.Api.Features.Email;
 using Kineline.Api.Features.SubscriptionExtensions;
 using Kineline.Api.Filters;
 using Kineline.Api.Services;
@@ -48,6 +50,10 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddSignInManager();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.SectionName));
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IInactiveClientReminderService, InactiveClientReminderService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
     options.TokenValidationParameters = new TokenValidationParameters
@@ -80,6 +86,7 @@ builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
 builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
 builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionExtensionRequestsService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
+builder.Services.AddHostedService<InactiveClientEmailWorker>();
 
 var app = builder.Build();
 app.UseCors(angularDev);

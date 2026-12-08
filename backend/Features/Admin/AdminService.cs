@@ -2,11 +2,17 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Notifications;
+using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public class AdminService(ApplicationDbContext db) : IAdminService
+public class AdminService(
+    ApplicationDbContext db,
+    INotificationService notifications,
+    IEmailService emailService,
+    ILogger<AdminService> logger) : IAdminService
 {
     public async Task<SessionParticipantsResponse?> GetSessionParticipants(int sessionId, CancellationToken ct)
     {
@@ -59,6 +65,8 @@ public class AdminService(ApplicationDbContext db) : IAdminService
         int reservationId, bool restoreCredit, string managerId, CancellationToken ct)
     {
         var reservation = await db.Reservations
+            .Include(r => r.Session)
+                .ThenInclude(session => session.Activity)
             .Include(r => r.ClientSubscription)
                 .ThenInclude(s => s!.SubscriptionPlan)
             .Include(r => r.Payments)
@@ -73,6 +81,10 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             managerId,
             $"Désinscription de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
             ct);
+        await NotifyManagersSafelyAsync(
+            "Réservation annulée",
+            $"La réservation d’un invité pour {reservation.Session.Activity.Name} a été annulée par le gestionnaire.",
+            ct);
         return RemoveParticipantResult.Removed;
     }
 
@@ -84,6 +96,7 @@ public class AdminService(ApplicationDbContext db) : IAdminService
 
         var reservation = await db.Reservations
             .Include(candidate => candidate.Session)
+                .ThenInclude(session => session.Activity)
             .Include(candidate => candidate.ClientSubscription)
                 .ThenInclude(subscription => subscription!.SubscriptionPlan)
             .Include(candidate => candidate.Payments)
@@ -108,8 +121,157 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             $"Annulation par le gestionnaire de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
             ct);
         await transaction.CommitAsync(ct);
+
+        var activityName = session.Activity.Name;
+        var message = $"Votre réservation pour {activityName} a été annulée par le gestionnaire.";
+        await NotifyUserSafelyAsync(reservation.UserId, "Réservation annulée", message, ct);
+        await NotifyManagersSafelyAsync(
+            "Réservation annulée",
+            $"La réservation n° {reservation.Id} pour {activityName} a été annulée par le gestionnaire.",
+            ct);
         return CancelClientReservationResult.Cancelled;
     }
+
+    public async Task<CancelSessionResult> CancelSession(
+        int sessionId, CancelSessionRequest request, string managerId, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, ct);
+
+        var session = await db.Sessions
+            .Include(item => item.Activity)
+            .SingleOrDefaultAsync(item => item.Id == sessionId, ct);
+        if (session is null) return CancelSessionResult.NotFound;
+        if (session.CancellationReason is not null
+            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
+            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            return CancelSessionResult.AlreadyCancelled;
+        if (session.StartsAtUtc <= DateTimeOffset.UtcNow) return CancelSessionResult.AlreadyStarted;
+
+        var recipients = await db.Reservations
+            .Where(reservation => reservation.SessionId == sessionId
+                && reservation.CancelledAtUtc == null)
+            .Select(reservation => new SessionCancellationRecipient(
+                reservation.UserId,
+                reservation.User != null ? reservation.User.Email : reservation.GuestEmail,
+                reservation.User != null ? reservation.User.FirstName : reservation.GuestFirstName ?? "",
+                reservation.PartySize))
+            .ToListAsync(ct);
+
+        var reason = request.Reason.Trim();
+        session.Status = "Cancelled";
+        session.CancellationReason = reason;
+
+        // Annulation par Kinéline : chaque réservation est annulée et le crédit rendu ;
+        // l’abonnement utilisé est prolongé d’une semaine à partir de sa fin actuelle.
+        // Le recalcul de la chaîne réaffecte ensuite les séances déjà prises sur l’abonnement suivant.
+        var reservations = await db.Reservations
+            .Include(reservation => reservation.ClientSubscription)
+            .Include(reservation => reservation.Payments)
+            .Where(reservation => reservation.SessionId == sessionId && reservation.CancelledAtUtc == null)
+            .ToListAsync(ct);
+
+        var now = DateTimeOffset.UtcNow;
+        var date = CancellationPolicy.FormatLocal(session.StartsAtUtc);
+        var extended = new List<ClientSubscription>();
+        foreach (var reservation in reservations)
+        {
+            reservation.CancelledAtUtc = now;
+            reservation.CancelledByUserId = managerId;
+            reservation.Status = ReservationStatuses.Cancelled;
+            foreach (var payment in reservation.Payments.Where(payment => payment.Status == PaymentStatuses.Pending))
+                payment.Status = PaymentStatuses.Cancelled;
+
+            if (reservation.ClientSubscription is { } subscription && !extended.Contains(subscription))
+            {
+                var expiresBefore = subscription.ExpiresAtUtc;
+                subscription.ExpiresAtUtc = expiresBefore.AddDays(KinelineCancellationExtensionDays);
+                SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Extension, subscription.CreditsRemaining,
+                    expiresBefore, AdjustmentReasons.KinelineCancellation,
+                    $"Séance du {date} annulée par Kinéline : {reason}",
+                    managerId);
+                extended.Add(subscription);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+
+        foreach (var userId in reservations
+            .Where(reservation => reservation.ClientSubscription is not null && reservation.UserId is not null)
+            .Select(reservation => reservation.UserId!)
+            .Distinct())
+        {
+            await SubscriptionChain.Recalculate(db, userId, session.ActivityId, ct);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        var notificationMessage = $"La séance de {session.Activity.Name} du {date} est annulée. Motif : {reason}";
+        foreach (var userId in recipients
+            .Where(recipient => !string.IsNullOrWhiteSpace(recipient.UserId))
+            .Select(recipient => recipient.UserId!)
+            .Distinct())
+        {
+            var message = notificationMessage;
+            var subscription = reservations
+                .FirstOrDefault(reservation => reservation.UserId == userId)?.ClientSubscription;
+            if (subscription is not null)
+                message += $" La séance vous est rendue et votre abonnement est prolongé d’une semaine " +
+                           $"(jusqu’au {CancellationPolicy.FormatLocal(subscription.ExpiresAtUtc)}).";
+            await NotifyUserSafelyAsync(userId, "Séance annulée", message, ct);
+        }
+
+        foreach (var recipient in recipients.Where(item => !string.IsNullOrWhiteSpace(item.Email)))
+        {
+            try
+            {
+                await emailService.SendSessionCancellationAsync(new SessionCancellationEmailDetails(
+                    recipient.Email!,
+                    recipient.FirstName,
+                    session.Activity.Name,
+                    session.StartsAtUtc,
+                    recipient.PartySize,
+                    reason), ct);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception,
+                    "Unable to send session cancellation email for session {SessionId}.", sessionId);
+            }
+        }
+
+        logger.LogInformation("Session {SessionId} was cancelled by manager {ManagerId}.", sessionId, managerId);
+        return CancelSessionResult.Cancelled;
+    }
+
+    private async Task NotifyUserSafelyAsync(
+        string userId, string title, string message, CancellationToken ct)
+    {
+        try
+        {
+            await notifications.CreateAsync(userId, title, message, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unable to create notification for user {UserId}.", userId);
+        }
+    }
+
+    private async Task NotifyManagersSafelyAsync(string title, string message, CancellationToken ct)
+    {
+        try
+        {
+            await notifications.CreateForManagersAsync(title, message, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unable to create manager notifications for a cancellation.");
+        }
+    }
+
+    private sealed record SessionCancellationRecipient(
+        string? UserId, string? Email, string FirstName, int PartySize);
 
     private async Task CancelReservation(
         Reservation reservation,
@@ -153,88 +315,6 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             }
             await db.SaveChangesAsync(ct);
         }
-    }
-
-    /// <summary>
-    /// Kinéline annule une séance (coach absent, fermeture…). Pour chaque inscrit :
-    /// réservation annulée, crédit rendu, abonnement prolongé d’une semaine à partir de sa fin
-    /// actuelle, notification. La chaîne est ensuite recalculée : une séance déjà réservée sur
-    /// l’abonnement suivant revient sur celui-ci, et le suivant commence plus tard.
-    /// </summary>
-    public async Task<CancelSessionOutcome> CancelSession(
-        int sessionId, string reason, string managerId, CancellationToken ct)
-    {
-        reason = reason.Trim();
-        if (reason.Length == 0) return new(CancelSessionResult.ReasonRequired);
-
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-
-        var session = await db.Sessions
-            .Include(s => s.Activity)
-            .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
-        if (session is null) return new(CancelSessionResult.NotFound);
-        if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
-            return new(CancelSessionResult.AlreadyCancelled);
-        if (session.StartsAtUtc <= DateTimeOffset.UtcNow) return new(CancelSessionResult.AlreadyStarted);
-
-        session.Status = "Cancelled";
-        session.CancellationReason = reason;
-
-        var reservations = await db.Reservations
-            .Include(r => r.ClientSubscription)
-            .Include(r => r.Payments)
-            .Where(r => r.SessionId == sessionId && r.CancelledAtUtc == null)
-            .ToListAsync(ct);
-
-        var now = DateTimeOffset.UtcNow;
-        var extended = new List<ClientSubscription>();
-        foreach (var reservation in reservations)
-        {
-            reservation.CancelledAtUtc = now;
-            reservation.CancelledByUserId = managerId;
-            reservation.Status = ReservationStatuses.Cancelled;
-            foreach (var payment in reservation.Payments.Where(p => p.Status == PaymentStatuses.Pending))
-                payment.Status = PaymentStatuses.Cancelled;
-
-            if (reservation.ClientSubscription is { } subscription && !extended.Contains(subscription))
-            {
-                var expiresBefore = subscription.ExpiresAtUtc;
-                subscription.ExpiresAtUtc = expiresBefore.AddDays(KinelineCancellationExtensionDays);
-                SubscriptionJournal.Record(db, subscription, AdjustmentKinds.Extension, subscription.CreditsRemaining,
-                    expiresBefore, AdjustmentReasons.KinelineCancellation,
-                    $"Séance du {CancellationPolicy.FormatLocal(session.StartsAtUtc)} annulée par Kinéline : {reason}",
-                    managerId);
-                extended.Add(subscription);
-            }
-        }
-
-        await db.SaveChangesAsync(ct);
-
-        foreach (var userId in reservations.Where(r => r.ClientSubscription is not null).Select(r => r.UserId!).Distinct())
-            await SubscriptionChain.Recalculate(db, userId, session.ActivityId, ct);
-
-        foreach (var reservation in reservations.Where(r => r.UserId is not null))
-        {
-            var message = $"Votre séance {session.Activity.Name} du {CancellationPolicy.FormatLocal(session.StartsAtUtc)} " +
-                          $"est annulée par Kinéline ({reason}).";
-            if (reservation.ClientSubscription is { } subscription)
-                message += $" La séance vous est rendue et votre abonnement est prolongé d’une semaine " +
-                           $"(jusqu’au {CancellationPolicy.FormatLocal(subscription.ExpiresAtUtc)}). " +
-                           "Vous pouvez réserver une autre séance.";
-            db.Notifications.Add(new Notification
-            {
-                UserId = reservation.UserId!,
-                Title = "Séance annulée",
-                Message = message,
-                CreatedAtUtc = now
-            });
-        }
-
-        await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return new(CancelSessionResult.Cancelled, reservations.Count);
     }
 
     private const int KinelineCancellationExtensionDays = 7;
@@ -290,15 +370,20 @@ public class AdminService(ApplicationDbContext db) : IAdminService
         if (!useSubscription && !useCash) return new(AddParticipantResult.InvalidPaymentMethod);
         if (useCash && request.AmountCents is not > 0) return new(AddParticipantResult.InvalidAmount);
 
-        var session = await db.Sessions.SingleOrDefaultAsync(s => s.Id == sessionId, ct);
+        var session = await db.Sessions
+            .Include(item => item.Activity)
+            .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
         if (session is null) return new(AddParticipantResult.SessionNotFound);
         if (session.CancellationReason is not null
             || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
             || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
             return new(AddParticipantResult.SessionCancelled);
 
-        var clientExists = await db.Users.AnyAsync(u => u.Id == request.UserId && u.IsActive, ct);
-        if (!clientExists) return new(AddParticipantResult.ClientNotFound);
+        var client = await db.Users
+            .Where(user => user.Id == request.UserId && user.IsActive)
+            .Select(user => new { user.FirstName, user.Email })
+            .SingleOrDefaultAsync(ct);
+        if (client is null) return new(AddParticipantResult.ClientNotFound);
 
         var existing = await db.Reservations
             .SingleOrDefaultAsync(r => r.SessionId == sessionId && r.UserId == request.UserId, ct);
@@ -366,6 +451,40 @@ public class AdminService(ApplicationDbContext db) : IAdminService
             await SubscriptionChain.Recalculate(db, request.UserId, session.ActivityId, ct);
             await db.SaveChangesAsync(ct);
         }
+
+        await notifications.CreateAsync(
+            request.UserId,
+            "Inscription ajoutée",
+            $"L’équipe Kineline vous a inscrit à {session.Activity.Name}.",
+            ct);
+        await notifications.CreateForManagersAsync(
+            "Réservation modifiée",
+            $"Une inscription à {session.Activity.Name} a été ajoutée par l’équipe.",
+            ct);
+
+        if (!string.IsNullOrWhiteSpace(client.Email))
+        {
+            try
+            {
+                await emailService.SendReservationConfirmationAsync(new ReservationEmailDetails(
+                    client.Email,
+                    client.FirstName,
+                    session.Activity.Name,
+                    session.StartsAtUtc,
+                    session.DurationMinutes,
+                    1,
+                    useSubscription ? "Abonnement" : "Espèces",
+                    "Payé"),
+                    ct);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception,
+                    "Unable to send confirmation email for manager-created reservation {ReservationId}.",
+                    reservation.Id);
+            }
+        }
+
         return new(AddParticipantResult.Added, reservation.Id);
     }
 }

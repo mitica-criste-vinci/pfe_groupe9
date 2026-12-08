@@ -21,12 +21,7 @@
             <p><strong>Places prises</strong><br>{{ session.participantCount }} / {{ session.capacity }}</p>
           </mat-card-content>
           <mat-card-actions align="end">
-            @if (isCancelled(session)) {
-              <p class="session-cancelled"><strong>Séance annulée</strong></p>
-            } @else {
-              <button mat-button type="button" [disabled]="busy()" (click)="cancelSession(session)">Annuler la séance</button>
-              <button mat-flat-button type="button" (click)="add(session)">Ajouter un participant</button>
-            }
+            <button mat-flat-button type="button" (click)="add(session)">Ajouter un participant</button>
           </mat-card-actions>
         </div>
       </div>

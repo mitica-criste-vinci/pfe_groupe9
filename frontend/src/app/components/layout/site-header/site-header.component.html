@@ -1,4 +1,4 @@
-<mat-toolbar>
+﻿<mat-toolbar>
   <a class="brand" routerLink="/" aria-label="Kineline, accueil">
     <span class="brand-mark" aria-hidden="true">
       <img src="/assets/aqualine-k-mark.png" alt="" width="44" height="49">
@@ -6,7 +6,7 @@
     <strong>Aqualine</strong>
   </a>
   <nav class="account-nav" aria-label="Navigation du compte">
-    @if (auth.user(); as user) {
+    @if (auth.user()) {
       @if (isStaff()) {
         <a mat-button routerLink="/caisse" routerLinkActive="current">Caisse</a>
       }
@@ -14,6 +14,39 @@
         <a mat-button routerLink="/admin" routerLinkActive="current">Administration</a>
       }
       <a mat-button routerLink="/compte/abonnements" routerLinkActive="current">Mes abonnements</a>
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Notifications"
+        [matMenuTriggerFor]="notificationsMenu"
+        [matBadge]="notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount()"
+        [matBadgeHidden]="notifications.unreadCount() === 0"
+        matBadgeColor="warn">
+        <mat-icon fontSet="material-symbols-outlined">notifications</mat-icon>
+      </button>
+      <mat-menu #notificationsMenu="matMenu">
+        @if (notifications.unavailable()) {
+          <button mat-menu-item disabled>Notifications indisponibles</button>
+        } @else if (notifications.notifications().length === 0) {
+          <button mat-menu-item disabled>Aucune notification récente</button>
+        } @else {
+          @for (notification of notifications.notifications(); track notification.id) {
+            <button mat-menu-item type="button" (click)="notifications.markAsRead(notification)">
+              <mat-icon
+                fontSet="material-symbols-outlined"
+                [color]="notification.readAtUtc === null ? 'warn' : undefined"
+                aria-hidden="true">
+                {{ notification.readAtUtc === null ? 'notifications_active' : 'notifications_none' }}
+              </mat-icon>
+              <span>
+                <strong>{{ notification.title }}</strong><br>
+                {{ notification.message }}<br>
+                <small>{{ notification.createdAtUtc | date:'dd/MM/yyyy HH:mm' }}</small>
+              </span>
+            </button>
+          }
+        }
+      </mat-menu>
       <a mat-flat-button class="account-button" routerLink="/compte" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }">Mon compte</a>
       <button mat-stroked-button class="logout-button" type="button" (click)="logout()">Se déconnecter</button>
     } @else if (auth.accessToken) {

@@ -52,8 +52,7 @@ public sealed record AddParticipantResponse(int ReservationId);
 
 public sealed class CancelSessionRequest
 {
-    [Required, MaxLength(300)]
-    public string? Reason { get; init; }
+    [Required]
+    [StringLength(500, MinimumLength = 3)]
+    public string Reason { get; init; } = "";
 }
-
-public sealed record CancelSessionResponse(int AffectedReservations);
