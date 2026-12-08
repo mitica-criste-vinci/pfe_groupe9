@@ -274,16 +274,27 @@ public static class SubscriptionChain
         const int probeKey = -1;
         var withProbe = Compute(loaded.Chain, items.Append(new ChainItem(probeKey, sessionStart, partySize, null)));
         if (withProbe.Allocation[probeKey] is not int subscriptionId) return null;
-        if (withProbe.UnallocatedCount - 1 > baseline.UnallocatedCount) return null;
+        // Refusé si la nouvelle réservation laisse sans crédit une réservation déjà faite.
+        if (withProbe.UnallocatedCount > baseline.UnallocatedCount) return null;
+
+        // Séances encore disponibles pour cette réservation : celles de l’abonnement choisi et des
+        // abonnements anticipés qui le suivent. Une séance réservée plus tôt que les autres prend
+        // le crédit de l’ancien abonnement, et une réservation plus tardive passe sur le suivant :
+        // l’ancien peut donc afficher 0 alors que la réservation est possible.
+        var remaining = 0;
+        for (int? currentId = subscriptionId; currentId is int id;
+             currentId = loaded.Chain.FirstOrDefault(candidate => candidate.PreviousId == id)?.Id)
+        {
+            var link = loaded.Chain.Single(candidate => candidate.Id == id);
+            remaining += Math.Max(0, link.TotalCredits - baseline.Periods[id].Used);
+        }
 
         var subscription = loaded.Subscriptions.Single(candidate => candidate.Id == subscriptionId);
-        var link = loaded.Chain.Single(candidate => candidate.Id == subscriptionId);
-        var period = baseline.Periods[subscriptionId];
         return new ProbeResult(
             subscriptionId,
             subscription.SubscriptionPlan.Name,
-            Math.Max(0, link.TotalCredits - period.Used),
-            period.Expires);
+            remaining,
+            baseline.Periods[subscriptionId].Expires);
     }
 
     // ───────────────────────────── Achat ─────────────────────────────
