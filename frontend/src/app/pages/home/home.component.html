@@ -23,17 +23,20 @@
         <p>Consultez les horaires et les places disponibles pour chaque séance.</p>
         <a class="primary" routerLink="/calendrier">Voir le planning</a>
       </article>
-      @for (shortcut of shortcuts; track shortcut.path) {
-        <article>
-          <h3>{{ shortcut.title }}</h3>
-          <p>Choisissez votre activité.</p>
-          <div class="shortcuts">
-            @for (activity of activities; track activity.slug) {
-              <a [routerLink]="['/activites', activity.slug, shortcut.path]">{{ activity.name }}</a>
-            }
-          </div>
-        </article>
-      }
+      <article>
+        <h3>Mes réservations</h3>
+        <p>Retrouvez vos prochaines séances et votre historique.</p>
+        <a class="primary" routerLink="/activites/aquabike/reservation">Voir mes réservations</a>
+      </article>
+      <article>
+        <h3>Mon abonnement</h3>
+        <p>Choisissez votre activité.</p>
+        <div class="shortcuts">
+          @for (activity of activities; track activity.slug) {
+            <a [routerLink]="['/activites', activity.slug, 'abonnement']">{{ activity.name }}</a>
+          }
+        </div>
+      </article>
     </div>
   </section>
 </main>

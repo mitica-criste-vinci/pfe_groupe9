@@ -1,8 +1,11 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ActivityPage } from '../../config/activities';
+import { ActivityPage, activityPages } from '../../config/activities';
 import { AuthService } from '../../services/auth.service';
 import { MyReservation, ReservationsService } from '../../services/reservations.service';
+
+type ReservationPeriod = 'all' | 'upcoming' | 'past';
 
 @Component({
   imports: [RouterLink],
@@ -18,14 +21,30 @@ export class ActivityInformationComponent implements OnInit {
   readonly section = this.route.snapshot.routeConfig?.path;
 
   readonly reservations = signal<MyReservation[]>([]);
+  readonly activityFilters = activityPages;
+  readonly reservationPeriods = [
+    { value: 'upcoming', label: 'À venir' },
+    { value: 'past', label: 'Passées' },
+    { value: 'all', label: 'Toutes' }
+  ] as const;
+  readonly selectedActivitySlugs = signal<string[]>(activityPages.map(activity => activity.slug));
+  readonly selectedPeriod = signal<ReservationPeriod>('upcoming');
   readonly loadingReservations = signal(false);
   readonly reservationsError = signal('');
-  readonly upcomingReservations = computed(() => this.reservations().filter(item =>
+  readonly filteredReservations = computed(() => {
+    const selectedNames = this.activityFilters
+      .filter(activity => this.selectedActivitySlugs().includes(activity.slug))
+      .map(activity => this.normalizeActivityName(activity.name));
+    return this.reservations().filter(item => selectedNames.includes(this.normalizeActivityName(item.activityName)));
+  });
+  readonly upcomingReservations = computed(() => this.filteredReservations().filter(item =>
     new Date(item.startsAtUtc).getTime() >= Date.now() && !item.cancelledAtUtc
   ));
-  readonly pastReservations = computed(() => this.reservations().filter(item =>
+  readonly pastReservations = computed(() => this.filteredReservations().filter(item =>
     new Date(item.startsAtUtc).getTime() < Date.now() || !!item.cancelledAtUtc
   ));
+  readonly showUpcomingReservations = computed(() => this.selectedPeriod() !== 'past');
+  readonly showPastReservations = computed(() => this.selectedPeriod() !== 'upcoming');
 
   ngOnInit(): void {
     if (this.section === 'reservation' && this.auth.accessToken) this.loadReservations();
@@ -39,11 +58,29 @@ export class ActivityInformationComponent implements OnInit {
         this.reservations.set(items);
         this.loadingReservations.set(false);
       },
-      error: () => {
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.auth.logout();
+          return;
+        }
         this.reservationsError.set('Impossible de charger vos réservations. Réessayez.');
         this.loadingReservations.set(false);
       }
     });
+  }
+
+  toggleActivityFilter(slug: string): void {
+    this.selectedActivitySlugs.update(selected => selected.includes(slug)
+      ? selected.filter(activitySlug => activitySlug !== slug)
+      : [...selected, slug]);
+  }
+
+  isActivitySelected(slug: string): boolean {
+    return this.selectedActivitySlugs().includes(slug);
+  }
+
+  selectPeriod(period: ReservationPeriod): void {
+    this.selectedPeriod.set(period);
   }
 
   dayDate(value: string): string {
@@ -62,5 +99,9 @@ export class ActivityInformationComponent implements OnInit {
     if (item.cancelledAtUtc || item.status.toLowerCase() === 'cancelled') return 'Annulée';
     if (item.attendanceStatus) return item.attendanceStatus === 'Present' ? 'Présent' : 'Absence enregistrée';
     return `Confirmée · ${item.partySize} ${item.partySize === 1 ? 'personne' : 'personnes'}`;
+  }
+
+  private normalizeActivityName(value: string): string {
+    return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr-BE').replace(/[^a-z0-9]/g, '');
   }
 }

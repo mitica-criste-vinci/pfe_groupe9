@@ -37,7 +37,7 @@ export class LoginComponent {
       next: () => {
         const redirectTo = this.route.snapshot.queryParamMap.get('redirectTo');
         const safeRedirect = redirectTo?.startsWith('/') && !redirectTo.startsWith('//') &&
-          !['/connexion', '/inscription'].includes(redirectTo) ? redirectTo : '/compte';
+          !['/connexion', '/inscription'].includes(redirectTo) ? redirectTo : '/';
         void this.router.navigateByUrl(safeRedirect);
       },
       error: (error: unknown) => {
