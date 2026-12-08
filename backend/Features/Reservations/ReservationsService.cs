@@ -343,11 +343,6 @@ public sealed class ReservationsService(
                 ct);
         }
 
-        await notifications.CreateForManagersAsync(
-            "Nouvelle réservation",
-            $"Une réservation pour {activityName} vient d’être enregistrée.",
-            ct);
-
         await transaction.CommitAsync(ct);
 
         if (!string.IsNullOrWhiteSpace(recipientEmail) && !string.IsNullOrWhiteSpace(recipientFirstName))
