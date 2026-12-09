@@ -4,6 +4,7 @@ using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
 using Kineline.Api.Features.ClosurePeriods;
 using Kineline.Api.Features.Waitlists;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
@@ -40,6 +41,23 @@ public static class WaitlistDemoSeeder
             users[name] = login.Value?.User.Id ?? throw new InvalidOperationException($"Connexion refusée pour {email}.");
         }
 
+        var managerEmail = "gestion@waitlist.example.test";
+        var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        var manager = await userManager.FindByEmailAsync(managerEmail);
+        const string managerId = "waitlist-demo-manager";
+        if (manager is null)
+        {
+            manager = new ApplicationUser { Id = managerId, Email = managerEmail, UserName = managerEmail,
+                FirstName = "Camille", LastName = "Démo", BirthDate = new DateOnly(1990, 1, 1),
+                Address = "Adresse de démonstration", EmailConfirmed = true };
+            EnsureSuccess(await userManager.CreateAsync(manager, DemoSeeder.Password));
+        }
+        if (manager.Id != managerId)
+            throw new InvalidOperationException($"L’adresse de démonstration {managerEmail} est déjà utilisée.");
+        var role = nameof(AppRole.Gestionnaire);
+        if (!await userManager.IsInRoleAsync(manager, role))
+            EnsureSuccess(await userManager.AddToRoleAsync(manager, role));
+
         // Services commit their own transactions. Keep the session marked as preparing
         // until all steps finish so a later run can resume an interrupted setup.
         await db.Database.OpenConnectionAsync(ct);
@@ -58,6 +76,7 @@ public static class WaitlistDemoSeeder
             }
             Console.WriteLine($"Aquabike · {TimeZoneInfo.ConvertTime(session.StartsAtUtc, Brussels):dd/MM/yyyy HH:mm} · /activites/aquabike/calendrier/{session.Id}/reserver");
             Console.WriteLine($"Mot de passe commun : {DemoSeeder.Password}");
+            Console.WriteLine($"Gestionnaire : {managerEmail}");
             foreach (var name in users.Keys) Console.WriteLine(name.ToLowerInvariant() + "@waitlist.example.test");
         }
         finally
@@ -65,6 +84,12 @@ public static class WaitlistDemoSeeder
             await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock(17007, 287)", CancellationToken.None);
             await db.Database.CloseConnectionAsync();
         }
+    }
+
+    private static void EnsureSuccess(IdentityResult result)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join(", ", result.Errors.Select(error => error.Description)));
     }
 
     private static async Task<Session> CreateSession(ApplicationDbContext db, CancellationToken ct)

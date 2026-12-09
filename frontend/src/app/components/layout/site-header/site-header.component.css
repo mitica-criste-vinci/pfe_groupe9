@@ -32,8 +32,33 @@ nav .current, .primary-nav button[aria-expanded="true"], a[mat-menu-item].curren
   font-weight: 700;
 }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* Ordinateur : le panneau n'existe pas, les deux navigations restent dans la barre. */
+.menu-panel { display: contents; }
+.mobile-bar, .activity-link { display: none; }
+
+/* Téléphone : logo, cloche et bouton menu sur une ligne ; tout le reste s'ouvre en dessous. */
 @media (max-width: 760px) {
-  mat-toolbar { gap: .4rem 1rem; }
-  .primary-nav { order: 1; width: 100%; padding-top: .35rem; border-top: 1px solid var(--panel-border); }
-  .account-nav { max-width: 100%; }
+  mat-toolbar { position: relative; flex-wrap: nowrap; min-height: 64px; padding-block: .5rem; }
+  .mobile-bar { display: flex; align-items: center; gap: .25rem; margin-inline-start: auto; }
+  .menu-panel {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    flex-direction: column;
+    gap: .75rem;
+    padding: .75rem 1rem 1rem;
+    border-bottom: 1px solid var(--panel-border);
+    background: white;
+    box-shadow: 0 12px 20px rgb(18 56 73 / 12%);
+  }
+  .menu-panel.open { display: flex; }
+  .primary-nav, .account-nav { flex-direction: column; align-items: stretch; gap: .25rem; margin: 0; }
+  .account-nav { padding-top: .75rem; border-top: 1px solid var(--panel-border); }
+  .activities-trigger, .notifications-button { display: none; }
+  .activity-link { display: inline-flex; }
+  .menu-panel a, .menu-panel button { justify-content: flex-start; width: 100%; }
+  .account-nav :is(.account-button, .login-button, .register-button, .logout-button) { justify-content: center; margin-top: .25rem; }
 }

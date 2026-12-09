@@ -27,3 +27,17 @@ time { color: #163f4a; font-size: 1.45rem; font-weight: 500; line-height: 1.25; 
 .dense time { font-size: 1.3rem; }
 .no-slot { color: #6c8b92; font-size: 1.3rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.day-label { display: none; }
+
+/* Mobile : une ligne par jour de cours plutôt qu'un tableau à faire défiler. */
+@media (max-width: 640px) {
+  table, tbody, tr, td { display: block; min-width: 0; }
+  thead { display: none; }
+  td { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: .75rem; height: auto; padding: .75rem 1rem; text-align: left; }
+  td + td { border-left: 0; border-top: 1px solid var(--panel-border); }
+  td.empty { display: none; }
+  .day-label { display: block; color: var(--accent-ink); }
+  ul, .dense ul { display: flex; flex-wrap: wrap; gap: .5rem; }
+  li, .dense li { min-width: 4.75rem; padding: .4rem .6rem; text-align: center; }
+  time, .dense time { font-size: 1rem; }
+}

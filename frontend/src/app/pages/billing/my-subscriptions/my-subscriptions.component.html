@@ -75,6 +75,7 @@
               <p class="dots-summary">{{ sub.creditsUsed }} faites · {{ sub.creditsReserved }} réservées · {{ sub.creditsRemaining }} libres</p>
             }
 
+            <div class="details" [class.open]="detailsOpen(sub.id)" [id]="'details-' + sub.id">
             <dl>
               @if (sub.state === 'Upcoming') {
                 <div><dt>Valable jusqu’au</dt><dd>{{ formatDate(sub.expiresAtUtc) }} <small>date prévue</small></dd></div>
@@ -84,6 +85,7 @@
               <div><dt>Payé</dt><dd>{{ money(sub.paidAmountCents) }} le {{ formatDate(sub.paidAtUtc) }}
                 @if (sub.paymentMethod) { <small>{{ methodLabels[sub.paymentMethod] }}</small> }</dd></div>
             </dl>
+            </div>
 
             @for (activityId of activityIdsOf(sub); track activityId) {
               @if (activitySlug(activityId); as slug) {
@@ -92,6 +94,11 @@
                 </a>
               }
             }
+            <button class="details-toggle" type="button" [attr.aria-expanded]="detailsOpen(sub.id)"
+                    [attr.aria-controls]="'details-' + sub.id + ' extension-' + sub.id" (click)="toggleDetails(sub.id)">
+              {{ detailsOpen(sub.id) ? 'Masquer les détails' : 'Détails et prolongation' }}
+            </button>
+            <div class="details" [class.open]="detailsOpen(sub.id)" [id]="'extension-' + sub.id">
             @if (extensionRequestFor(sub.id); as request) {
               <div class="extension-request" [attr.data-status]="request.status">
                 <strong>{{ extensionStatusLabel(request.status) }}</strong>
@@ -104,6 +111,7 @@
                     (click)="requestExtension(sub)">
               @if (requestingSubscriptionId() === sub.id) { Envoi… } @else { Demander une prolongation }
             </button>
+            </div>
           </article>
         }
       </section>

@@ -14,3 +14,35 @@ article a { display: inline-flex; align-items: center; min-height: 44px; color: 
 article > a { align-self: start; margin-top: auto; }
 article .primary { align-self: stretch; justify-content: center; background: var(--accent); color: white; border-radius: var(--corner-control); text-decoration: none; }
 .shortcuts { display: flex; gap: .3rem .8rem; flex-wrap: wrap; margin-top: auto; }
+
+/* Client connecté : « Mon espace » passe avant les activités. */
+.space-first { display: flex; flex-direction: column; }
+.space-first .welcome { order: -2; }
+.space-first .space { order: -1; }
+article h3 .material-symbols-outlined { display: none; }
+
+/* Téléphone : tout tient en un écran ou presque. */
+@media (max-width: 640px) {
+  .discovery { padding-block: 1.25rem 2rem; }
+  .welcome h1 { font-size: 1.7rem; }
+  .welcome p { margin-top: .4rem; font-size: .95rem; }
+  .long-intro { display: none; }
+  section { margin-top: 1.5rem; }
+  section h2 { margin-bottom: .6rem; font-size: 1.15rem; }
+  .activity-grid { gap: .5rem; }
+
+  /* Activités : une ligne compacte chacune. */
+  .activities article { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1rem .75rem; padding: .7rem .9rem; }
+  .activities article h3 { font-size: 1.1rem; }
+  .activities article p { grid-column: 1; margin: 0; font-size: .88rem; line-height: 1.35; }
+  .activities article > a { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; font-size: .9rem; }
+
+  /* Mon espace : raccourcis en ligne, avec une icône. */
+  .space article { position: relative; flex-direction: row; align-items: center; padding: .25rem .9rem; }
+  .space article h3 { display: flex; align-items: center; gap: .6rem; font-size: 1.05rem; }
+  .space article h3 .material-symbols-outlined { display: inline-grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 22px; }
+  .space article p { display: none; }
+  .space article .primary { position: absolute; inset: 0; min-height: 0; background: transparent; color: transparent; font-size: 0; }
+  .space article::after { margin-inline-start: auto; color: var(--accent); font-size: 1.3rem; content: '›'; }
+  .space article { min-height: 56px; }
+}

@@ -11,6 +11,7 @@
       <tr>
         @for (day of days(); track day.name) {
           <td [class.empty]="!day.slots.length" [class.dense]="day.slots.length > 3">
+            <strong class="day-label">{{ day.name }}</strong>
             @if (day.slots.length) {
               <ul>
                 @for (slot of day.slots; track slot.id) {
