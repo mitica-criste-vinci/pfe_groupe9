@@ -1,3 +1,4 @@
+import type { Presentation } from '../config/activities';
 export type AdjustmentReason = 'KinelineCancellation' | 'MedicalCertificate' | 'Goodwill' | 'Correction' | 'Other';
 export type BoardFilter = 'active' | 'expiring' | 'lastCredit' | 'exhausted' | 'expired' | 'all';
 
@@ -28,6 +29,8 @@ export interface ActivityAdmin {
   schedules: ScheduleAdmin[];
   /** Lancement (AAAA-MM-JJ) : avant cette date, l'activité est annoncée et en prévente. */
   startsOn?: string | null;
+  /** Page de présentation composée par le gestionnaire ; null : page par défaut. */
+  presentation?: Presentation | null;
 }
 
 /** Créneau hebdomadaire : dayOfWeek suit JavaScript/.NET (0 = dimanche, 1 = lundi…). */

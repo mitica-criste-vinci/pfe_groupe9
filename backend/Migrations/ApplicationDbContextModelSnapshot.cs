@@ -138,6 +138,9 @@ namespace Kineline.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PresentationJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(80)

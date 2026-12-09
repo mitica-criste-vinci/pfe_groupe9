@@ -7,7 +7,8 @@ public sealed record ActivityDto(
     string Summary,
     string Description,
     bool IsActive,
-    DateOnly? StartsOn = null
+    DateOnly? StartsOn = null,
+    PresentationDto? Presentation = null
 );
 
 public sealed record ActivityScheduleDto(
@@ -28,5 +29,6 @@ public sealed record ActivityFullDto(
     string Description,
     bool IsActive,
     ICollection<ActivityScheduleDto> Schedules,
-    DateOnly? StartsOn = null
+    DateOnly? StartsOn = null,
+    PresentationDto? Presentation = null
 );

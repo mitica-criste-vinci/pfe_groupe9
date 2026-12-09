@@ -10,6 +10,10 @@ import {
   ScheduleRequest, SubscriptionBoard, SubscriptionRow, weekDays
 } from '../../../models/manage.models';
 import { ActivitiesService } from '../../../services/activities.service';
+import { presentationOf } from '../../../config/activities';
+import {
+  PresentationDialogComponent, PresentationDialogData, PresentationDialogResult
+} from '../presentation-dialog/presentation-dialog.component';
 import { AdminService } from '../../../services/admin.service';
 import { ManageService } from '../../../services/manage.service';
 import {
@@ -228,6 +232,32 @@ export class SubscriptionsAdminComponent {
           error: error => this.fail(error)
         });
       });
+  }
+
+  /** Éditeur de la page de présentation : part de la page actuelle (personnalisée ou par défaut). */
+  openPresentation(activity: ActivityAdmin): void {
+    this.dialog.open<PresentationDialogComponent, PresentationDialogData, PresentationDialogResult>(PresentationDialogComponent, {
+      width: '1100px', maxWidth: '96vw',
+      data: {
+        activityName: activity.name,
+        slug: activity.slug,
+        presentation: activity.presentation ?? presentationOf(activity),
+        custom: !!activity.presentation
+      }
+    }).afterClosed().subscribe(result => {
+      if (!result) return;
+      const call = result.action === 'save'
+        ? this.manage.updatePresentation(activity.id, result.presentation)
+        : this.manage.resetPresentation(activity.id);
+      call.subscribe({
+        next: () => {
+          this.catalogChanged();
+          this.snack.open(result.action === 'save' ? 'Page de présentation enregistrée.' : 'Page par défaut rétablie.', 'Voir', { duration: 6000 })
+            .onAction().subscribe(() => window.open(`/activites/${activity.slug}`, '_blank'));
+        },
+        error: error => this.fail(error)
+      });
+    });
   }
 
   dayLabel(day: number): string { return weekDays.find(item => item.value === day)?.label ?? ''; }

@@ -13,7 +13,8 @@ public sealed record ActivityAdminDto(
     int Id, string Name, bool IsActive, IReadOnlyList<PlanAdminDto> Plans,
     string Slug = "", string Summary = "", string Description = "",
     IReadOnlyList<ScheduleAdminDto>? Schedules = null,
-    DateOnly? StartsOn = null);
+    DateOnly? StartsOn = null,
+    PresentationDto? Presentation = null);
 
 /// <summary>Créneau hebdomadaire : les séances sont générées chaque semaine à partir de lui.</summary>
 public sealed record ScheduleAdminDto(

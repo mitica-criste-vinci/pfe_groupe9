@@ -17,7 +17,7 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
     {
         var now = DateTimeOffset.UtcNow;
         var activities = await db.Activities.OrderBy(a => a.Id)
-            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description, a.StartsOn }).ToListAsync(ct);
+            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description, a.StartsOn, a.PresentationJson }).ToListAsync(ct);
         var slots = await schedules.GetSchedules(null, ct);
         var plans = await db.SubscriptionPlans
             .OrderBy(p => p.CreditsGranted).ThenBy(p => p.ValidityDays).ThenBy(p => p.Id)
@@ -31,7 +31,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
 
         return activities
             .Select(a => new ActivityAdminDto(a.Id, a.Name, a.IsActive, plans.Where(p => p.ActivityId == a.Id).ToList(),
-                a.Slug, a.Summary, a.Description, slots.Where(s => s.ActivityId == a.Id).ToList(), a.StartsOn))
+                a.Slug, a.Summary, a.Description, slots.Where(s => s.ActivityId == a.Id).ToList(), a.StartsOn,
+                ActivityPresentation.Parse(a.PresentationJson)))
             .ToList();
     }
 
@@ -147,6 +148,19 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
             subscription.ExpiresAtUtc = start + length;
         }
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Page de présentation composée par le gestionnaire ; null la remet par défaut.</summary>
+    public async Task<BillingResult<ActivityAdminDto>> UpdatePresentation(int id, PresentationDto? presentation, CancellationToken ct)
+    {
+        var activity = await db.Activities.SingleOrDefaultAsync(a => a.Id == id, ct);
+        if (activity is null) return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.NotFound, "Activité introuvable.");
+        if (presentation is not null && ActivityPresentation.Validate(presentation) is { } error)
+            return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Invalid, error);
+
+        activity.PresentationJson = presentation is null ? null : ActivityPresentation.Serialize(presentation);
+        await db.SaveChangesAsync(ct);
+        return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
     }
 
     /// <summary>Une formule en vente qui donne accès à l’activité (seule ou en combiné).</summary>

@@ -22,6 +22,16 @@ public sealed class ManageController(ISubscriptionManagementService manage, Sche
     public async Task<IActionResult> UpdateActivity(int id, ActivityRequest request, CancellationToken ct) =>
         this.ToActionResult(await manage.UpdateActivity(id, request, ct));
 
+    /// <summary>Page de présentation composée par le gestionnaire.</summary>
+    [HttpPut("activities/{id:int}/presentation")]
+    public async Task<IActionResult> UpdatePresentation(int id, PresentationDto presentation, CancellationToken ct) =>
+        this.ToActionResult(await manage.UpdatePresentation(id, presentation, ct));
+
+    /// <summary>Revenir à la page par défaut.</summary>
+    [HttpDelete("activities/{id:int}/presentation")]
+    public async Task<IActionResult> ResetPresentation(int id, CancellationToken ct) =>
+        this.ToActionResult(await manage.UpdatePresentation(id, null, ct));
+
     // Horaires hebdomadaires : les séances futures suivent automatiquement ces créneaux.
     [HttpGet("schedules")]
     public async Task<IActionResult> GetSchedules([FromQuery] int? activityId, CancellationToken ct) =>

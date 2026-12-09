@@ -15,6 +15,7 @@ public sealed class ActivityConfiguration : IEntityTypeConfiguration<Activity>
         builder.Property(activity => activity.Summary).IsRequired().HasMaxLength(200).HasDefaultValue("");
         builder.Property(activity => activity.Description).IsRequired().HasMaxLength(1000).HasDefaultValue("");
         builder.Property(activity => activity.IsActive).HasDefaultValue(true);
+        builder.Property(activity => activity.PresentationJson).HasColumnType("jsonb");
         builder.HasIndex(activity => activity.Slug).IsUnique().HasDatabaseName("UX_Activity_Slug");
     }
 }

@@ -16,6 +16,11 @@ public sealed class Activity
     /// ses formules sont en prévente et aucune séance n’est planifiée. Null : disponible tout de suite.
     /// </summary>
     public DateOnly? StartsOn { get; set; }
+    /// <summary>
+    /// Page de présentation composée par le gestionnaire (JSON, voir PresentationDto).
+    /// Null : la page par défaut (texte fourni par Kineline, ou accroche et description).
+    /// </summary>
+    public string? PresentationJson { get; set; }
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
     public ICollection<ActivitySchedule> Schedules { get; set; } = new List<ActivitySchedule>();
     public ICollection<SubscriptionPlan> SubscriptionPlans { get; set; } = new List<SubscriptionPlan>();

@@ -1,3 +1,4 @@
+import type { Presentation } from '../config/activities';
 export interface ActivityScheduleDto {
   id: number;
   activityId: number;
@@ -17,6 +18,8 @@ export interface ActivityDto {
   isActive: boolean;
   /** Lancement (AAAA-MM-JJ) : avant cette date, l'activité est annoncée. */
   startsOn?: string | null;
+  /** Page de présentation composée par le gestionnaire ; null : page par défaut. */
+  presentation?: Presentation | null;
 }
 
 export interface ActivityFullDto {
