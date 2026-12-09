@@ -4,7 +4,9 @@ namespace Kineline.Api.Data.DTOs;
 
 public sealed record PlanAdminDto(
     int Id, int ActivityId, string Name, int CreditsGranted, int ValidityDays, int PriceCents,
-    bool IsActive, int SoldCount, int ActiveCount);
+    bool IsActive, int SoldCount, int ActiveCount,
+    // Formule combinée : seconde activité (les séances sont partagées moitié-moitié).
+    int? SecondaryActivityId = null);
 
 public sealed record ActivityAdminDto(int Id, string Name, bool IsActive, IReadOnlyList<PlanAdminDto> Plans);
 
@@ -18,6 +20,8 @@ public sealed class ActivityRequest
 public sealed class PlanRequest
 {
     public int ActivityId { get; init; }
+    // Renseignée pour une formule combinée.
+    public int? SecondaryActivityId { get; init; }
     [Required, StringLength(80, MinimumLength = 2)]
     public string Name { get; init; } = "";
     [Range(1, 200)]

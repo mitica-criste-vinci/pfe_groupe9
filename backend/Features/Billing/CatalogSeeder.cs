@@ -63,6 +63,23 @@ public static class CatalogSeeder
                 Plan(Aquapower, "40 séances · 1 an", 40, 365, 43000));
             await db.SaveChangesAsync();
         }
+
+        // Formules combinées Aquabike + Aquapower (séances partagées moitié-moitié).
+        if (!await db.SubscriptionPlans.AnyAsync(plan => plan.SecondaryActivityId != null))
+        {
+            db.SubscriptionPlans.AddRange(
+                Combo("Combiné 5 + 5 · 15 semaines", 10, 105, 13000),
+                Combo("Combiné 5 + 5 · 6 semaines", 10, 42, 10750),
+                Combo("Combiné 10 + 10 · 25 semaines", 20, 175, 24500));
+            await db.SaveChangesAsync();
+        }
+    }
+
+    private static SubscriptionPlan Combo(string name, int credits, int validityDays, int priceCents)
+    {
+        var plan = Plan(Aquabike, name, credits, validityDays, priceCents);
+        plan.SecondaryActivityId = Aquapower;
+        return plan;
     }
 
     private static IEnumerable<ActivitySchedule> Slots(int activityId, DayOfWeek day, params string[] times) =>

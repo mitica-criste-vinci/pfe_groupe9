@@ -11,7 +11,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { activityPages } from '../../../config/activities';
-import { Session, isCancelled, sessionDate } from '../../../models/session.model';
+import { Session, unavailableSessionLabel, isCancelled, sessionDate } from '../../../models/session.model';
 import { AdminService } from '../../../services/admin.service';
 import { SessionsService } from '../../../services/sessions.service';
 import {
@@ -77,7 +77,8 @@ export class AdminSessionsComponent {
   }
 
   statusLabel(session: Session): string {
-    if (isCancelled(session)) return 'Annulée';
+    const label = unavailableSessionLabel(session);
+    if (label) return label;
     return session.reservedCount >= session.capacity ? 'Complète' : 'Ouverte';
   }
 

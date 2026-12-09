@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { activityPages } from '../../../config/activities';
 import {
-  ClientBillingOverview, ClientExtensionRequest, PurchaseAvailability, Subscription
+  ClientBillingOverview, ClientExtensionRequest, PurchaseAvailability, Subscription, purchaseForPlan
 } from '../../../models/billing.models';
 import { BillingService } from '../../../services/billing.service';
 import {
@@ -49,8 +49,26 @@ export class MySubscriptionsComponent {
   readonly past = computed(() => this.overview()?.subscriptions.filter(s => s.state === 'Exhausted' || s.state === 'Expired') ?? []);
   readonly payments = computed(() => this.overview()?.payments.filter(p => p.status !== 'Pending') ?? []);
 
-  purchaseFor(activityId: number): PurchaseAvailability | undefined {
-    return this.overview()?.purchase.find(item => item.activityId === activityId);
+  /** Achat d’une formule de cette activité seule. */
+  purchaseFor(activityId: number): PurchaseAvailability | null {
+    return purchaseForPlan(this.overview()?.purchase, { activityId });
+  }
+
+  /** Achats de formules combinées (une entrée par paire d’activités). */
+  readonly comboPurchases = computed(() => (this.overview()?.purchase ?? []).filter(item => !!item.secondaryActivityId));
+
+  comboName(item: PurchaseAvailability): string {
+    const name = (id: number | null | undefined) => this.activityPages.find(page => page.id === id)?.name ?? '';
+    return `${name(item.activityId)} + ${name(item.secondaryActivityId)}`;
+  }
+
+  /** Activités d’un abonnement (deux pour un combiné), pour les liens de réservation. */
+  activityIdsOf(sub: Subscription): number[] {
+    return sub.secondaryActivityId ? [sub.activityId, sub.secondaryActivityId] : [sub.activityId];
+  }
+
+  activityName(id: number): string {
+    return this.activityPages.find(page => page.id === id)?.name ?? '';
   }
 
   constructor() {
@@ -129,7 +147,7 @@ export class MySubscriptionsComponent {
   }
 
   /** Une pastille par séance : faite (vide), réservée, puis libre. */
-  dots(sub: Subscription): Array<'used' | 'reserved' | 'free'> {
+  dots(sub: { creditsGranted: number; creditsRemaining: number; creditsReserved: number }): Array<'used' | 'reserved' | 'free'> {
     const total = sub.creditsGranted;
     // Au-delà de 20 séances, une barre est plus lisible que des pastilles.
     if (total > 20) return [];

@@ -11,12 +11,15 @@ export interface PlanAdmin {
   isActive: boolean;
   soldCount: number;
   activeCount: number;
+  /** Formule combinée : seconde activité (séances partagées moitié-moitié). */
+  secondaryActivityId?: number | null;
 }
 
 export interface ActivityAdmin { id: number; name: string; isActive: boolean; plans: PlanAdmin[]; }
 
 export interface PlanRequest {
   activityId: number;
+  secondaryActivityId?: number | null;
   name: string;
   creditsGranted: number;
   validityDays: number;

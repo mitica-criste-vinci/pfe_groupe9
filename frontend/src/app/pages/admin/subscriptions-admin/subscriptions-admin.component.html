@@ -118,7 +118,12 @@
                 <tbody>
                   @for (plan of activity.plans; track plan.id) {
                     <tr [class.off]="!plan.isActive">
-                      <td><strong>{{ plan.name }}</strong></td>
+                      <td>
+                        <strong>{{ plan.name }}</strong>
+                        @if (plan.secondaryActivityId) {
+                          <small>Combiné {{ plan.creditsGranted / 2 }} {{ activity.name }} + {{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.secondaryActivityId) }}</small>
+                        }
+                      </td>
                       <td>{{ plan.creditsGranted }}</td>
                       <td>{{ validityLabel(plan.validityDays) }}</td>
                       <td><strong>{{ money(plan.priceCents) }}</strong><small>{{ perSession(plan) }} / séance</small></td>

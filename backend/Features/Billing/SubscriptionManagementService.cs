@@ -20,7 +20,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
             .Select(p => new PlanAdminDto(
                 p.Id, p.ActivityId, p.Name, p.CreditsGranted, p.ValidityDays, p.PriceCents, p.IsActive,
                 p.ClientSubscriptions.Count(),
-                p.ClientSubscriptions.Count(cs => cs.ExpiresAtUtc > now && cs.CreditsRemaining > 0)))
+                p.ClientSubscriptions.Count(cs => cs.ExpiresAtUtc > now && cs.CreditsRemaining > 0),
+                p.SecondaryActivityId))
             .ToListAsync(ct);
 
         return activities
@@ -59,10 +60,13 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
     {
         if (!await db.Activities.AnyAsync(a => a.Id == request.ActivityId, ct))
             return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.NotFound, "Activité introuvable.");
+        if (await ValidateCombo(request, ct) is { } comboError)
+            return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.Invalid, comboError);
 
         var plan = new SubscriptionPlan
         {
             ActivityId = request.ActivityId,
+            SecondaryActivityId = request.SecondaryActivityId,
             Name = request.Name.Trim(),
             CreditsGranted = request.CreditsGranted,
             ValidityDays = request.ValidityDays,
@@ -85,11 +89,15 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
         if (plan is null) return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.NotFound, "Formule introuvable.");
 
         var sold = await db.ClientSubscriptions.CountAsync(cs => cs.SubscriptionPlanId == id, ct);
-        if (sold > 0 && (plan.CreditsGranted != request.CreditsGranted || plan.ValidityDays != request.ValidityDays))
+        if (sold > 0 && (plan.CreditsGranted != request.CreditsGranted || plan.ValidityDays != request.ValidityDays
+                || plan.SecondaryActivityId != request.SecondaryActivityId))
             return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.Conflict,
-                $"Cette formule a déjà été vendue {sold} fois : son nombre de séances et sa durée ne peuvent plus changer. " +
+                $"Cette formule a déjà été vendue {sold} fois : son nombre de séances, sa durée et ses activités ne peuvent plus changer. " +
                 "Créez une nouvelle formule puis retirez celle-ci.");
+        if (await ValidateCombo(request, ct) is { } comboError)
+            return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.Invalid, comboError);
 
+        plan.SecondaryActivityId = request.SecondaryActivityId;
         plan.Name = request.Name.Trim();
         plan.CreditsGranted = request.CreditsGranted;
         plan.ValidityDays = request.ValidityDays;
@@ -122,7 +130,21 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
     }
 
     private static PlanAdminDto ToDto(SubscriptionPlan plan, int sold, int active) =>
-        new(plan.Id, plan.ActivityId, plan.Name, plan.CreditsGranted, plan.ValidityDays, plan.PriceCents, plan.IsActive, sold, active);
+        new(plan.Id, plan.ActivityId, plan.Name, plan.CreditsGranted, plan.ValidityDays, plan.PriceCents, plan.IsActive, sold, active,
+            plan.SecondaryActivityId);
+
+    /// <summary>Formule combinée : deux activités différentes, séances partagées moitié-moitié.</summary>
+    private async Task<string?> ValidateCombo(PlanRequest request, CancellationToken ct)
+    {
+        if (request.SecondaryActivityId is not int secondary) return null;
+        if (secondary == request.ActivityId)
+            return "Une formule combinée associe deux activités différentes.";
+        if (!await db.Activities.AnyAsync(a => a.Id == secondary, ct))
+            return "Seconde activité introuvable.";
+        if (request.CreditsGranted % 2 != 0)
+            return "Une formule combinée partage ses séances moitié-moitié : choisissez un nombre de séances pair.";
+        return null;
+    }
 
     // ───── Tableau de bord ─────
 
@@ -132,7 +154,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
         var soon = now.AddDays(ExpiringSoonDays);
 
         var scope = db.ClientSubscriptions.AsQueryable();
-        if (activityId is not null) scope = scope.Where(cs => cs.SubscriptionPlan.ActivityId == activityId);
+        if (activityId is not null)
+            scope = scope.Where(cs => cs.SubscriptionPlan.ActivityId == activityId || cs.SubscriptionPlan.SecondaryActivityId == activityId);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var escaped = search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
@@ -192,7 +215,9 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
                 x.Subscription.User.FirstName + " " + x.Subscription.User.LastName,
                 x.Subscription.User.Email ?? "",
                 x.Subscription.SubscriptionPlan.ActivityId,
-                x.Subscription.SubscriptionPlan.Activity.Name,
+                x.Subscription.SubscriptionPlan.SecondaryActivity != null
+                    ? x.Subscription.SubscriptionPlan.Activity.Name + " + " + x.Subscription.SubscriptionPlan.SecondaryActivity.Name
+                    : x.Subscription.SubscriptionPlan.Activity.Name,
                 x.Subscription.SubscriptionPlan.Name,
                 x.Subscription.CreditsRemaining,
                 x.Total,
@@ -202,11 +227,16 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
                     : x.Subscription.StartsAtUtc > now ? SubscriptionStates.Upcoming
                     : x.Subscription.CreditsRemaining <= 0 ? SubscriptionStates.Exhausted
                     : SubscriptionStates.Active,
-                // « Renouvelé » : le client a déjà racheté une formule de cette activité, inutile de le relancer.
+                // « Renouvelé » : le client a déjà racheté une formule qui couvre une de ces activités
+                // (le même type, ou un combiné / un abonnement simple pris à la suite), inutile de le relancer.
                 db.ClientSubscriptions.Any(other => other.UserId == x.Subscription.UserId
                     && other.Id != x.Subscription.Id
-                    && other.SubscriptionPlan.ActivityId == x.Subscription.SubscriptionPlan.ActivityId
-                    && other.PurchasedAtUtc > x.Subscription.PurchasedAtUtc),
+                    && other.PurchasedAtUtc > x.Subscription.PurchasedAtUtc
+                    && (other.SubscriptionPlan.ActivityId == x.Subscription.SubscriptionPlan.ActivityId
+                        || other.SubscriptionPlan.ActivityId == x.Subscription.SubscriptionPlan.SecondaryActivityId
+                        || other.SubscriptionPlan.SecondaryActivityId == x.Subscription.SubscriptionPlan.ActivityId
+                        || (other.SubscriptionPlan.SecondaryActivityId != null
+                            && other.SubscriptionPlan.SecondaryActivityId == x.Subscription.SubscriptionPlan.SecondaryActivityId))),
                 x.Subscription.Payments.Where(p => p.Status == PaymentStatuses.Paid).Select(p => (int?)p.AmountCents).FirstOrDefault(),
                 x.Subscription.Payments.Where(p => p.Status == PaymentStatuses.Paid).Select(p => p.Method).FirstOrDefault(),
                 x.Subscription.Adjustments.Count()));
@@ -261,7 +291,9 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
                 a.ClientSubscriptionId,
                 a.ClientSubscription.UserId,
                 a.ClientSubscription.User.FirstName + " " + a.ClientSubscription.User.LastName,
-                a.ClientSubscription.SubscriptionPlan.Activity.Name,
+                a.ClientSubscription.SubscriptionPlan.SecondaryActivity != null
+                    ? a.ClientSubscription.SubscriptionPlan.Activity.Name + " + " + a.ClientSubscription.SubscriptionPlan.SecondaryActivity.Name
+                    : a.ClientSubscription.SubscriptionPlan.Activity.Name,
                 a.ClientSubscription.SubscriptionPlan.Name,
                 a.Kind,
                 a.CreditsDelta,

@@ -1,3 +1,4 @@
+import { unavailableSessionLabel } from '../../models/session.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -33,6 +34,7 @@ const euro = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR'
   styleUrl: './reservation.component.css'
 })
 export class ReservationComponent {
+  readonly unavailableSessionLabel = unavailableSessionLabel;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly reservations = inject(ReservationsService);

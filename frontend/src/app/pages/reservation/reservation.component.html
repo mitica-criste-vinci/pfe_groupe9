@@ -14,12 +14,17 @@
         <h2>{{ result.options.activityName }}</h2>
         <p>{{ dateTime(result.options.startsAtUtc, result.options.durationMinutes) }}</p>
       </div>
+      @if (unavailableSessionLabel(result.options); as label) {
+        <strong class="places full">{{ label }}</strong>
+      } @else {
       <strong class="places" [class.full]="availablePlaces() === 0">
         @if (availablePlaces() === 1) { 1 place libre }
         @else { {{ availablePlaces() }} places libres }
       </strong>
+      }
     </section>
 
+    @if (!unavailableSessionLabel(result.options)) {
     <section class="booking-panel">
       <h2>Combien de personnes ?</h2>
       <div class="party-picker">
@@ -95,6 +100,7 @@
         <p class="error" role="alert">{{ message }}</p>
       }
       <p class="booking-note">Vous pouvez réserver sans compte avec vos coordonnées ou réserver pour un groupe. Les inscriptions ferment 30 minutes avant le début du cours.</p>
+    }
     }
   }
 </main>

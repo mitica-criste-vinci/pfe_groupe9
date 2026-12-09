@@ -164,6 +164,10 @@ export class SubscriptionsAdminComponent {
     });
   }
 
+  activityNameOf(id: number | null | undefined): string {
+    return this.catalog().find(activity => activity.id === id)?.name ?? '';
+  }
+
   startRename(activity: ActivityAdmin): void { this.renaming.set(activity.id); this.renameValue.set(activity.name); }
 
   saveActivity(activity: ActivityAdmin, name: string, isActive: boolean): void {
@@ -176,7 +180,12 @@ export class SubscriptionsAdminComponent {
   openPlan(activity: ActivityAdmin, plan?: PlanAdmin): void {
     this.dialog.open<PlanDialogComponent, PlanDialogData, PlanRequest>(PlanDialogComponent, {
       width: '600px',
-      data: { activityId: activity.id, activityName: activity.name, plan }
+      data: {
+        activityId: activity.id,
+        activityName: activity.name,
+        plan,
+        otherActivities: this.catalog().filter(a => a.id !== activity.id).map(a => ({ id: a.id, name: a.name }))
+      }
     }).afterClosed().subscribe(request => {
       if (!request) return;
       const call = plan ? this.manage.updatePlan(plan.id, request) : this.manage.createPlan(request);
@@ -189,7 +198,7 @@ export class SubscriptionsAdminComponent {
 
   togglePlan(activity: ActivityAdmin, plan: PlanAdmin, isActive: boolean): void {
     this.manage.updatePlan(plan.id, {
-      activityId: activity.id, name: plan.name, creditsGranted: plan.creditsGranted,
+      activityId: activity.id, secondaryActivityId: plan.secondaryActivityId ?? null, name: plan.name, creditsGranted: plan.creditsGranted,
       validityDays: plan.validityDays, priceCents: plan.priceCents, isActive
     }).subscribe({ next: () => this.loadCatalog(), error: error => { this.fail(error); this.loadCatalog(); } });
   }

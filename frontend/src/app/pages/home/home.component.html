@@ -23,6 +23,11 @@
         <p>Consultez les horaires et les places disponibles pour chaque séance.</p>
         <a class="primary" routerLink="/calendrier">Voir le planning</a>
       </article>
+      <article>
+        <h3>Abonnements</h3>
+        <p>Toutes les formules et leurs tarifs, sur une seule page.</p>
+        <a class="primary" routerLink="/abonnements">Voir les abonnements</a>
+      </article>
       @for (shortcut of shortcuts; track shortcut.path) {
         <article>
           <h3>{{ shortcut.title }}</h3>
