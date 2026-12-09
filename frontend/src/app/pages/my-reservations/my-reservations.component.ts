@@ -6,13 +6,15 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { ActivityPage } from '../../config/activities';
+import { ActivityPage, activityPages } from '../../config/activities';
 import { AuthService } from '../../services/auth.service';
 import { MyReservation, ReservationsService } from '../../services/reservations.service';
 import {
   CancelReservationDialogComponent,
   CancelReservationDialogData
 } from './cancel-reservation-dialog.component';
+
+type ReservationPeriod = 'all' | 'upcoming' | 'past';
 
 const cancellationDeadlineFormatter = new Intl.DateTimeFormat('fr-BE', {
   timeZone: 'Europe/Brussels',
@@ -63,12 +65,49 @@ export class MyReservationsComponent implements OnInit {
   readonly loadingReservations = signal(false);
   readonly reservationsError = signal('');
   readonly cancellingReservationId = signal<number | null>(null);
-  readonly upcomingReservations = computed(() => this.reservations().filter(item =>
+
+  // Filtres : activités (plusieurs au choix) et période (à venir, passées ou toutes).
+  readonly activityFilters = activityPages;
+  readonly reservationPeriods = [
+    { value: 'upcoming', label: 'À venir' },
+    { value: 'past', label: 'Passées' },
+    { value: 'all', label: 'Toutes' }
+  ] as const;
+  /** Depuis la page d’une activité, seule celle-ci est cochée au départ ; sinon toutes. */
+  readonly selectedActivitySlugs = signal<string[]>(
+    this.activity ? [this.activity.slug] : activityPages.map(activity => activity.slug));
+  readonly selectedPeriod = signal<ReservationPeriod>('upcoming');
+  readonly showUpcomingReservations = computed(() => this.selectedPeriod() !== 'past');
+  readonly showPastReservations = computed(() => this.selectedPeriod() !== 'upcoming');
+
+  private readonly selectedActivityNames = computed(() => this.activityFilters
+    .filter(activity => this.selectedActivitySlugs().includes(activity.slug))
+    .map(activity => normalizeActivityName(activity.name)));
+  private readonly filteredReservations = computed(() => this.reservations()
+    .filter(item => this.selectedActivityNames().includes(normalizeActivityName(item.activityName))));
+  readonly filteredWaitlists = computed(() => this.waitlists()
+    .filter(entry => this.selectedActivityNames().includes(normalizeActivityName(entry.activityName))));
+
+  readonly upcomingReservations = computed(() => this.filteredReservations().filter(item =>
     new Date(item.startsAtUtc).getTime() >= Date.now() && !item.cancelledAtUtc
   ));
-  readonly pastReservations = computed(() => this.reservations().filter(item =>
+  readonly pastReservations = computed(() => this.filteredReservations().filter(item =>
     new Date(item.startsAtUtc).getTime() < Date.now() || !!item.cancelledAtUtc
   ));
+
+  toggleActivityFilter(slug: string): void {
+    this.selectedActivitySlugs.update(selected => selected.includes(slug)
+      ? selected.filter(activitySlug => activitySlug !== slug)
+      : [...selected, slug]);
+  }
+
+  isActivitySelected(slug: string): boolean {
+    return this.selectedActivitySlugs().includes(slug);
+  }
+
+  selectPeriod(period: ReservationPeriod): void {
+    this.selectedPeriod.set(period);
+  }
 
   ngOnInit(): void {
     if (this.auth.accessToken) this.loadReservations();
@@ -79,8 +118,9 @@ export class MyReservationsComponent implements OnInit {
     this.reservationsError.set('');
     forkJoin({ reservations: this.reservationsService.getMine(), waitlists: this.waitlistsService.mine() }).subscribe({
       next: (items) => {
-        this.reservations.set(items.reservations.filter(item => !this.activity || item.activityName === this.activity.name));
-        this.waitlists.set(items.waitlists.filter(item => !this.activity || item.activityName === this.activity.name));
+        // Tout est chargé : les filtres d’activité choisissent ce qui est affiché.
+        this.reservations.set(items.reservations);
+        this.waitlists.set(items.waitlists);
         this.loadingReservations.set(false);
       },
       error: () => {
@@ -178,4 +218,8 @@ export class MyReservationsComponent implements OnInit {
       });
     });
   }
+}
+
+function normalizeActivityName(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr-BE').replace(/[^a-z0-9]/g, '');
 }

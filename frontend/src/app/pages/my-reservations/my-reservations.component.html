@@ -1,7 +1,7 @@
 <main class="page">
   <header class="reservations-heading">
     <div>
-      <h1>Mes réservations{{ activity ? ' · ' + activity.name : '' }}</h1>
+      <h1>Mes réservations</h1>
       <p>Retrouvez vos prochaines séances et votre historique.</p>
     </div>
     <a class="primary-action" [routerLink]="calendarLink">Réserver une autre séance</a>
@@ -16,15 +16,53 @@
         <a class="secondary-action" routerLink="/inscription">Créer un compte</a>
       </div>
     </section>
-  } @else if (loadingReservations()) {
+  } @else {
+  <div class="reservation-filters">
+    <section class="activity-filter" aria-label="Filtrer les réservations par activité">
+      <h2>Filtrer par activité</h2>
+      <div class="activity-filter-options">
+        @for (activityOption of activityFilters; track activityOption.slug) {
+          <button
+            class="activity-filter-button"
+            [class.selected]="isActivitySelected(activityOption.slug)"
+            [attr.aria-pressed]="isActivitySelected(activityOption.slug)"
+            type="button"
+            (click)="toggleActivityFilter(activityOption.slug)">
+            {{ activityOption.name }}
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="period-filter" aria-label="Filtrer les réservations par période">
+      <h2>Filtrer par période</h2>
+      <div class="activity-filter-options" role="group" aria-label="Période des séances">
+        @for (period of reservationPeriods; track period.value) {
+          <button
+            class="activity-filter-button"
+            [class.selected]="selectedPeriod() === period.value"
+            [attr.aria-pressed]="selectedPeriod() === period.value"
+            type="button"
+            (click)="selectPeriod(period.value)">
+            {{ period.label }}
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+
+  @if (loadingReservations()) {
     <p class="loading-message" role="status">Chargement de vos réservations…</p>
   } @else if (reservationsError()) {
     <p class="error-message" role="alert">{{ reservationsError() }}</p>
     <button class="secondary-action" type="button" (click)="loadReservations()">Réessayer</button>
   } @else {
+    @if (showUpcomingReservations()) {
     <section class="reservation-section">
       <h2>Prochaines séances</h2>
-      @if (upcomingReservations().length) {
+      @if (!selectedActivitySlugs().length) {
+        <p class="empty-state">Sélectionnez au moins une activité pour afficher vos réservations.</p>
+      } @else if (upcomingReservations().length) {
         <div class="reservation-list">
           @for (item of upcomingReservations(); track item.reservationId) {
             <article class="reservation-row">
@@ -55,13 +93,13 @@
           }
         </div>
       } @else {
-        <p class="empty-state">Vous n’avez pas encore de séance réservée.</p>
+        <p class="empty-state">Aucune réservation à venir pour les activités sélectionnées.</p>
       }
     </section>
 
     <section class="reservation-section">
       <h2>Mes listes d’attente</h2>
-      @for (entry of waitlists(); track entry.id) {
+      @for (entry of filteredWaitlists(); track entry.id) {
         <article class="reservation-row">
           <div class="reservation-date"><strong>{{ cancellationDeadline(entry.startsAtUtc) }}</strong></div>
           <div class="reservation-details">
@@ -78,10 +116,14 @@
         <p class="empty-state">Vous n’avez aucune inscription sur liste d’attente.</p>
       }
     </section>
+    }
 
-    @if (pastReservations().length) {
+    @if (showPastReservations() && (pastReservations().length || selectedPeriod() === 'past')) {
       <section class="reservation-section past-section">
         <h2>Séances passées</h2>
+        @if (!selectedActivitySlugs().length) {
+          <p class="empty-state">Sélectionnez au moins une activité pour afficher vos réservations.</p>
+        } @else if (pastReservations().length) {
         <div class="past-list">
           @for (item of pastReservations(); track item.reservationId) {
             <div class="past-row">
@@ -90,7 +132,11 @@
             </div>
           }
         </div>
+        } @else {
+          <p class="empty-state">Aucune séance passée pour les activités sélectionnées.</p>
+        }
       </section>
     }
+  }
   }
 </main>
