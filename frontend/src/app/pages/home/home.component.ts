@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { activityPages } from '../../config/activities';
+import { activityPages, withArticle } from '../../config/activities';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -10,6 +10,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class HomeComponent {
   readonly activities = activityPages;
+  readonly withArticle = withArticle;
   private readonly auth = inject(AuthService);
   /** Un client connecté voit d'abord ses raccourcis (« Mon espace »), un visiteur d'abord les activités. */
   readonly spaceFirst = computed(() => this.auth.user() !== null || !!this.auth.accessToken);

@@ -74,6 +74,14 @@ mat-slide-toggle { --mat-slide-toggle-selected-track-color: var(--accent); --mat
 .add-plan { margin-top: 12px; padding: 10px 14px; border: 1.5px dashed #a9cdd2; border-radius: 10px; background: none; color: var(--accent); font: inherit; font-weight: 800; cursor: pointer; }
 .add-plan:hover { background: #f0f9fa; }
 
+/* Horaire hebdomadaire d’une activité */
+.schedule-title { margin: 22px 0 8px; font-size: 16px; }
+.slots { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.slots li { display: grid; grid-template-columns: 9.5rem 1fr auto; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #e3eeef; border-radius: 10px; background: #fbfdfd; }
+.slots li span { color: #4d6d72; }
+.slot-actions { display: flex; gap: 6px; }
+@media (max-width: 640px) { .slots li { grid-template-columns: 1fr; gap: 4px; } }
+
 .journal { display: grid; gap: 0; margin: 22px 0 0; padding: 0; list-style: none; border: 1px solid var(--panel-border); border-radius: 16px; background: #fff; }
 .journal li { display: flex; gap: 14px; padding: 14px 18px; border-bottom: 1px solid #edf3f3; }
 .journal li:last-child { border-bottom: 0; }

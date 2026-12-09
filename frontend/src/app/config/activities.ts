@@ -1,21 +1,33 @@
-export const activityPages = [
-  {
-    slug: 'aquabike', name: 'Aquabike', id: 1,
-    summary: 'Du vélo dans l’eau pour travailler l’endurance.',
-    description: 'En selle sur un vélo immergé, vous faites tourner les jambes contre la résistance de l’eau. La cadence du pédalage donne son rythme à la séance.'
-  },
-  {
-    slug: 'aquapower', name: 'Aquapower', id: 3,
-    summary: 'Des mouvements dynamiques contre la résistance de l’eau.',
-    description: 'Vous poussez et ramenez l’eau avec les bras et les jambes. L’amplitude et la vitesse des mouvements font varier l’effort au fil des exercices.'
-  },
-  {
-    slug: 'aquagym', name: 'Aquagym', id: 2,
-    summary: 'De la gymnastique dans l’eau pour mobiliser tout le corps.',
-    description: 'Debout dans le bassin, vous alternez mouvements des bras, pas et levées de jambes. L’eau accompagne les déplacements pendant les exercices de coordination.'
-  }
-] as const;
+import { signal } from '@angular/core';
 
-export type ActivityPage = (typeof activityPages)[number] & {
+/** Activité proposée aux clients, telle que le gestionnaire l'a créée (chargée depuis l'API au démarrage). */
+export interface ActivityPage {
+  id: number;
+  name: string;
+  /** Adresse de la page : /activites/{slug}. */
+  slug: string;
+  summary: string;
+  description: string;
   photo?: { src: string; alt: string };
-};
+}
+
+/**
+ * Activités actives, dans l'ordre d'affichage. Vide jusqu'au chargement initial
+ * (fait avant le premier affichage, voir main.ts) ; rechargé quand le gestionnaire modifie le catalogue.
+ */
+export const activityPages = signal<readonly ActivityPage[]>([]);
+
+export function activityById(id: number | null | undefined): ActivityPage | undefined {
+  return activityPages().find(activity => activity.id === id);
+}
+
+export function activityBySlug(slug: string | null | undefined): ActivityPage | undefined {
+  return activityPages().find(activity => activity.slug === slug);
+}
+
+/** « l’Aquabike », « d’Aquabike »… mais « Pilates Reformer », « de Pilates Reformer » pour un nom qui ne commence pas par une voyelle. */
+export function withArticle(article: 'le' | 'de', name: string): string {
+  const vowel = /^[aeiouyhàâäéèêëîïôöùûü]/i.test(name);
+  if (article === 'le') return vowel ? `l’${name}` : name;
+  return vowel ? `d’${name}` : `de ${name}`;
+}

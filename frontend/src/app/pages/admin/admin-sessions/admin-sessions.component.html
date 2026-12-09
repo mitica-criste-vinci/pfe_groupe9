@@ -11,7 +11,7 @@
         <mat-label>Activité</mat-label>
         <mat-select [value]="activityId()" (selectionChange)="activityId.set($event.value)">
           <mat-option [value]="0">Toutes</mat-option>
-          @for (activity of activities; track activity.id) {
+          @for (activity of activities(); track activity.id) {
             <mat-option [value]="activity.id">{{ activity.name }}</mat-option>
           }
         </mat-select>

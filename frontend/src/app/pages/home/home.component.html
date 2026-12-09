@@ -6,11 +6,11 @@
   <section class="activities" aria-labelledby="activities">
     <h2 id="activities">Nos activités</h2>
     <div class="activity-grid">
-      @for (activity of activities; track activity.slug) {
+      @for (activity of activities(); track activity.slug) {
         <article>
           <h3>{{ activity.name }}</h3>
           <p>{{ activity.summary }}</p>
-          <a [routerLink]="['/activites', activity.slug]">Découvrir l’{{ activity.name }}</a>
+          <a [routerLink]="['/activites', activity.slug]">Découvrir {{ withArticle('le', activity.name) }}</a>
         </article>
       }
     </div>

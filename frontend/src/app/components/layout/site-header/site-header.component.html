@@ -51,7 +51,7 @@
     >
       Activités <span aria-hidden="true">▾</span>
     </button>
-    @for (activity of activities; track activity.slug) {
+    @for (activity of activities(); track activity.slug) {
       <a
         mat-button
         class="activity-link"
@@ -62,7 +62,7 @@
       >
     }
     <mat-menu #activitiesMenu="matMenu" class="activities-menu">
-      @for (activity of activities; track activity.slug) {
+      @for (activity of activities(); track activity.slug) {
         <a
           mat-menu-item
           [routerLink]="['/activites', activity.slug]"

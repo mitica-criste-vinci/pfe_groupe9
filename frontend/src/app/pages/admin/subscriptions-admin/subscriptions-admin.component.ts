@@ -5,8 +5,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import {
-  ActivityAdmin, Adjustment, BoardFilter, PlanAdmin, PlanRequest, SubscriptionBoard, SubscriptionRow
+  ActivityAdmin, Adjustment, BoardFilter, CreateActivityRequest, PlanAdmin, PlanRequest, ScheduleAdmin, ScheduleChange,
+  ScheduleRequest, SubscriptionBoard, SubscriptionRow, weekDays
 } from '../../../models/manage.models';
+import { ActivitiesService } from '../../../services/activities.service';
 import { AdminService } from '../../../services/admin.service';
 import { ManageService } from '../../../services/manage.service';
 import {
@@ -19,6 +21,8 @@ import {
   ExtendSubscriptionDialogComponent, ExtendSubscriptionDialogData, ExtendSubscriptionDialogResult
 } from '../extend-subscription-dialog/extend-subscription-dialog.component';
 import { PlanDialogComponent, PlanDialogData } from '../plan-dialog/plan-dialog.component';
+import { ActivityDialogComponent } from '../activity-dialog/activity-dialog.component';
+import { ScheduleDialogComponent, ScheduleDialogData } from '../schedule-dialog/schedule-dialog.component';
 
 type Tab = 'board' | 'catalog' | 'journal';
 
@@ -34,6 +38,8 @@ export class SubscriptionsAdminComponent {
   private readonly admin = inject(AdminService);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
+  /** Menus, calendrier et pages publiques lisent cette liste : on la recharge après chaque changement. */
+  private readonly activities = inject(ActivitiesService);
 
   readonly money = money;
   readonly formatDate = formatDate;
@@ -66,7 +72,6 @@ export class SubscriptionsAdminComponent {
 
   // ───── Formules ─────
   readonly catalog = signal<ActivityAdmin[]>([]);
-  readonly newActivityName = signal('');
   readonly renaming = signal<number | null>(null);
   readonly renameValue = signal('');
 
@@ -155,13 +160,48 @@ export class SubscriptionsAdminComponent {
     this.manage.getCatalog().subscribe({ next: catalog => this.catalog.set(catalog), error: error => this.fail(error) });
   }
 
-  addActivity(): void {
-    const name = this.newActivityName().trim();
-    if (name.length < 2) return;
-    this.manage.createActivity(name).subscribe({
-      next: activity => { this.newActivityName.set(''); this.loadCatalog(); this.snack.open(`Activité « ${activity.name} » créée. Ajoutez-lui ses formules.`, 'OK', { duration: 5000 }); },
-      error: error => this.fail(error)
+  /** Nouvelle activité complète : présentation, formules et horaire (voir ActivityDialogComponent). */
+  openActivity(): void {
+    this.dialog.open<ActivityDialogComponent, void, CreateActivityRequest>(ActivityDialogComponent, { width: '760px', maxWidth: '96vw' })
+      .afterClosed().subscribe(request => {
+        if (!request) return;
+        this.manage.createActivity(request).subscribe({
+          next: activity => {
+            this.catalogChanged();
+            this.snack.open(`« ${activity.name} » est en ligne : formules en vente et séances planifiées.`, 'OK', { duration: 6000 });
+          },
+          error: error => this.fail(error)
+        });
+      });
+  }
+
+  dayLabel(day: number): string { return weekDays.find(item => item.value === day)?.label ?? ''; }
+
+  openSchedule(activity: ActivityAdmin, schedule?: ScheduleAdmin): void {
+    this.dialog.open<ScheduleDialogComponent, ScheduleDialogData, ScheduleRequest>(ScheduleDialogComponent, {
+      width: '540px', maxWidth: '96vw',
+      data: { activityId: activity.id, activityName: activity.name, schedule }
+    }).afterClosed().subscribe(request => {
+      if (!request) return;
+      const call = schedule ? this.manage.updateSchedule(schedule.id, request) : this.manage.createSchedule(request);
+      call.subscribe({ next: change => this.scheduleChanged(change), error: error => this.fail(error) });
     });
+  }
+
+  removeSchedule(activity: ActivityAdmin, schedule: ScheduleAdmin): void {
+    if (!confirm(`Supprimer le créneau du ${this.dayLabel(schedule.dayOfWeek).toLowerCase()} à ${schedule.startTime} (${activity.name}) ? ` +
+      'Les séances à venir sans inscrit seront retirées du calendrier.')) return;
+    this.manage.deleteSchedule(schedule.id).subscribe({ next: change => this.scheduleChanged(change), error: error => this.fail(error) });
+  }
+
+  private scheduleChanged(change: ScheduleChange): void {
+    this.loadCatalog();
+    this.snack.open(change.message, 'OK', { duration: change.sessionsKeptWithBookings ? 10000 : 6000 });
+  }
+
+  private catalogChanged(): void {
+    this.loadCatalog();
+    void this.activities.loadCatalog();
   }
 
   activityNameOf(id: number | null | undefined): string {
@@ -172,7 +212,7 @@ export class SubscriptionsAdminComponent {
 
   saveActivity(activity: ActivityAdmin, name: string, isActive: boolean): void {
     this.manage.updateActivity(activity.id, name.trim(), isActive).subscribe({
-      next: () => { this.renaming.set(null); this.loadCatalog(); },
+      next: () => { this.renaming.set(null); this.catalogChanged(); },
       error: error => this.fail(error)
     });
   }

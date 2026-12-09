@@ -97,6 +97,7 @@ builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(Paym
 builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
+builder.Services.AddScoped<ScheduleManagementService>();
 builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
 builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionExtensionRequestsService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();

@@ -7,7 +7,7 @@ namespace Kineline.Api.Services;
 /// <summary>
 /// Données de départ du centre (présentation Kineline, tarifs au 01/01/2027).
 /// Chaque bloc n’est inséré que si la table correspondante est vide : rien n’est écrasé.
-/// Les identifiants d’activité correspondent à ceux du frontend (config/activities.ts).
+/// Les activités ajoutées ensuite par le gestionnaire viennent de la base : le frontend les charge au démarrage.
 /// </summary>
 public static class CatalogSeeder
 {
@@ -21,9 +21,24 @@ public static class CatalogSeeder
         if (!await db.Activities.AnyAsync())
         {
             db.Activities.AddRange(
-                new Activity { Id = Aquabike, Name = "Aquabike" },
-                new Activity { Id = Aquagym, Name = "Aquagym" },
-                new Activity { Id = Aquapower, Name = "Aquapower" });
+                new Activity
+                {
+                    Id = Aquabike, Name = "Aquabike", Slug = "aquabike",
+                    Summary = "Du vélo dans l’eau pour travailler l’endurance.",
+                    Description = "En selle sur un vélo immergé, vous faites tourner les jambes contre la résistance de l’eau. La cadence du pédalage donne son rythme à la séance."
+                },
+                new Activity
+                {
+                    Id = Aquagym, Name = "Aquagym", Slug = "aquagym",
+                    Summary = "De la gymnastique dans l’eau pour mobiliser tout le corps.",
+                    Description = "Debout dans le bassin, vous alternez mouvements des bras, pas et levées de jambes. L’eau accompagne les déplacements pendant les exercices de coordination."
+                },
+                new Activity
+                {
+                    Id = Aquapower, Name = "Aquapower", Slug = "aquapower",
+                    Summary = "Des mouvements dynamiques contre la résistance de l’eau.",
+                    Description = "Vous poussez et ramenez l’eau avec les bras et les jambes. L’amplitude et la vitesse des mouvements font varier l’effort au fil des exercices."
+                });
             await db.SaveChangesAsync();
             await db.Database.ExecuteSqlRawAsync(
                 "SELECT setval(pg_get_serial_sequence('\"Activity\"', 'Id'), (SELECT MAX(\"Id\") FROM \"Activity\"))");

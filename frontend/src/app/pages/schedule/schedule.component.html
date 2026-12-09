@@ -26,7 +26,7 @@
     @if (!activity) {
       <div class="activity-filter" role="group" aria-label="Filtrer par activité">
         <button type="button" [attr.aria-pressed]="activityFilter() === null" (click)="filterBy(null)">Toutes</button>
-        @for (item of activities; track item.id) {
+        @for (item of activities(); track item.id) {
           <button type="button" [attr.aria-pressed]="activityFilter() === item.id" (click)="filterBy(item.id)">{{ item.name }}</button>
         }
       </div>

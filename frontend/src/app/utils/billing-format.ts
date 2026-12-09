@@ -46,7 +46,12 @@ export const statusLabels: Record<PaymentStatus, string> = {
 };
 
 export function activitySlug(activityId: number): string | undefined {
-  return activityPages.find(activity => activity.id === activityId)?.slug;
+  return activityPages().find(activity => activity.id === activityId)?.slug;
+}
+
+/** Ancre de la section d’un combiné sur la page Abonnements, ex. « combine-aquabike-aquapower ». */
+export function comboAnchor(activityId: number, secondaryActivityId: number): string {
+  return `combine-${activitySlug(activityId) ?? activityId}-${activitySlug(secondaryActivityId) ?? secondaryActivityId}`;
 }
 
 export function apiError(error: unknown, fallback = 'Une erreur est survenue. Réessayez dans un instant.'): string {

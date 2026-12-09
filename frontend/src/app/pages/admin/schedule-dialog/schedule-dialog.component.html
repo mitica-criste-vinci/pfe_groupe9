@@ -1,0 +1,40 @@
+<h2 class="dialog-title" mat-dialog-title>{{ editing ? 'Modifier le créneau' : 'Nouveau créneau' }} · {{ data.activityName }}</h2>
+<mat-dialog-content class="dialog-content">
+  <p class="info">
+    Les séances suivent cet horaire chaque semaine, jusqu’à trois mois à l’avance.
+    @if (editing) {
+      Si vous changez le jour ou l’heure, les séances à venir sans inscrit sont retirées du calendrier ;
+      celles qui ont déjà des inscrits restent, vous pourrez les annuler depuis « Séances ».
+    }
+  </p>
+  <div class="grid">
+    <label>
+      <span>Jour</span>
+      <select [value]="day()" (change)="day.set(num($event))">
+        @for (item of weekDays; track item.value) {
+          <option [value]="item.value" [selected]="item.value === day()">{{ item.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Heure de début</span>
+      <input type="time" [value]="time()" (input)="time.set(text($event))">
+    </label>
+    <label>
+      <span>Durée (minutes)</span>
+      <input type="number" min="15" max="240" step="5" [value]="duration()" (input)="duration.set(num($event))">
+    </label>
+    <label>
+      <span>Places</span>
+      <input type="number" min="1" max="100" [value]="capacity()" (input)="capacity.set(num($event))">
+    </label>
+  </div>
+  <label>
+    <span>Coach (facultatif)</span>
+    <input type="text" maxlength="80" [value]="coach()" (input)="coach.set(text($event))" placeholder="Nom du coach">
+  </label>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Annuler</button>
+  <button mat-flat-button type="button" [disabled]="invalid()" (click)="save()">{{ editing ? 'Enregistrer' : 'Ajouter le créneau' }}</button>
+</mat-dialog-actions>

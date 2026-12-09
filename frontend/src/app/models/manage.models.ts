@@ -15,7 +15,60 @@ export interface PlanAdmin {
   secondaryActivityId?: number | null;
 }
 
-export interface ActivityAdmin { id: number; name: string; isActive: boolean; plans: PlanAdmin[]; }
+export interface ActivityAdmin {
+  id: number;
+  name: string;
+  isActive: boolean;
+  plans: PlanAdmin[];
+  slug: string;
+  summary: string;
+  description: string;
+  schedules: ScheduleAdmin[];
+}
+
+/** Créneau hebdomadaire : dayOfWeek suit JavaScript/.NET (0 = dimanche, 1 = lundi…). */
+export interface ScheduleAdmin {
+  id: number;
+  activityId: number;
+  dayOfWeek: number;
+  startTime: string;
+  durationMinutes: number;
+  capacity: number;
+  coachName: string | null;
+}
+
+export interface ScheduleRequest {
+  activityId: number;
+  dayOfWeek: number;
+  startTime: string;
+  durationMinutes: number;
+  capacity: number;
+  coachName: string | null;
+}
+
+export interface ScheduleChange {
+  schedule: ScheduleAdmin | null;
+  sessionsCreated: number;
+  sessionsRemoved: number;
+  sessionsKeptWithBookings: number;
+  message: string;
+}
+
+export interface NewActivityPlan { name: string; creditsGranted: number; validityDays: number; priceCents: number; }
+
+/** Une activité est créée avec au moins une formule et au moins un créneau hebdomadaire. */
+export interface CreateActivityRequest {
+  name: string;
+  summary: string;
+  description: string;
+  plans: NewActivityPlan[];
+  schedules: ScheduleRequest[];
+}
+
+export const weekDays: { value: number; label: string }[] = [
+  { value: 1, label: 'Lundi' }, { value: 2, label: 'Mardi' }, { value: 3, label: 'Mercredi' },
+  { value: 4, label: 'Jeudi' }, { value: 5, label: 'Vendredi' }, { value: 6, label: 'Samedi' }, { value: 0, label: 'Dimanche' }
+];
 
 export interface PlanRequest {
   activityId: number;

@@ -1,11 +1,13 @@
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Activities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
 
-public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISubscriptionManagementService
+public sealed class SubscriptionManagementService(ApplicationDbContext db, ScheduleManagementService schedules)
+    : ISubscriptionManagementService
 {
     private const int ExpiringSoonDays = 14;
 
@@ -14,7 +16,9 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
     public async Task<IReadOnlyList<ActivityAdminDto>> GetCatalog(CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
-        var activities = await db.Activities.OrderBy(a => a.Id).Select(a => new { a.Id, a.Name, a.IsActive }).ToListAsync(ct);
+        var activities = await db.Activities.OrderBy(a => a.Id)
+            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description }).ToListAsync(ct);
+        var slots = await schedules.GetSchedules(null, ct);
         var plans = await db.SubscriptionPlans
             .OrderBy(p => p.CreditsGranted).ThenBy(p => p.ValidityDays).ThenBy(p => p.Id)
             .Select(p => new PlanAdminDto(
@@ -25,20 +29,59 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
             .ToListAsync(ct);
 
         return activities
-            .Select(a => new ActivityAdminDto(a.Id, a.Name, a.IsActive, plans.Where(p => p.ActivityId == a.Id).ToList()))
+            .Select(a => new ActivityAdminDto(a.Id, a.Name, a.IsActive, plans.Where(p => p.ActivityId == a.Id).ToList(),
+                a.Slug, a.Summary, a.Description, slots.Where(s => s.ActivityId == a.Id).ToList()))
             .ToList();
     }
 
-    public async Task<BillingResult<ActivityAdminDto>> CreateActivity(ActivityRequest request, CancellationToken ct)
+    /// <summary>
+    /// Une nouvelle activité arrive complète : au moins une formule pour l’acheter et au moins un
+    /// créneau hebdomadaire pour la réserver. Ses séances sont planifiées immédiatement.
+    /// </summary>
+    public async Task<BillingResult<ActivityAdminDto>> CreateActivity(CreateActivityRequest request, CancellationToken ct)
     {
         var name = request.Name.Trim();
-        if (await db.Activities.AnyAsync(a => a.Name.ToLower() == name.ToLower(), ct))
+        if (request.Plans.Count == 0)
+            return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Invalid,
+                "Ajoutez au moins une formule : sans abonnement, les clients ne pourraient pas acheter cette activité.");
+        if (request.Schedules.Count == 0)
+            return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Invalid,
+                "Ajoutez au moins un créneau hebdomadaire : sans horaire, aucune séance ne serait proposée.");
+        if (request.Schedules.GroupBy(s => (s.DayOfWeek, s.StartTime)).Any(group => group.Count() > 1))
+            return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Invalid, "Deux créneaux tombent le même jour à la même heure.");
+
+        var slug = ActivitySlug.From(name);
+        if (slug.Length == 0)
+            return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Invalid, "Le nom doit contenir au moins une lettre ou un chiffre.");
+        if (await db.Activities.AnyAsync(a => a.Name.ToLower() == name.ToLower() || a.Slug == slug, ct))
             return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Conflict, $"L’activité « {name} » existe déjà.");
 
-        var activity = new Activity { Name = name, IsActive = request.IsActive };
+        var activity = new Activity
+        {
+            Name = name,
+            Slug = slug,
+            Summary = request.Summary.Trim(),
+            Description = request.Description.Trim(),
+            IsActive = true
+        };
+        foreach (var plan in request.Plans)
+            activity.SubscriptionPlans.Add(new SubscriptionPlan
+            {
+                Name = plan.Name.Trim(),
+                CreditsGranted = plan.CreditsGranted,
+                ValidityDays = plan.ValidityDays,
+                PriceCents = plan.PriceCents,
+                IsActive = true
+            });
         db.Activities.Add(activity);
         await db.SaveChangesAsync(ct);
-        return BillingResult<ActivityAdminDto>.Ok(new ActivityAdminDto(activity.Id, activity.Name, activity.IsActive, []));
+
+        foreach (var slot in request.Schedules)
+            db.ActivitySchedules.Add(ScheduleManagementService.NewSlot(activity.Id, slot));
+        await db.SaveChangesAsync(ct);
+        await schedules.GenerateUpcoming(ct);
+
+        return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == activity.Id));
     }
 
     public async Task<BillingResult<ActivityAdminDto>> UpdateActivity(int id, ActivityRequest request, CancellationToken ct)
@@ -50,10 +93,43 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
         if (await db.Activities.AnyAsync(a => a.Id != id && a.Name.ToLower() == name.ToLower(), ct))
             return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Conflict, $"L’activité « {name} » existe déjà.");
 
+        if (request.IsActive && !activity.IsActive)
+        {
+            if (!await HasPlanOnSale(id, excludingPlanId: null, ct))
+                return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Conflict,
+                    "Mettez d’abord une formule en vente pour cette activité avant de la proposer aux clients.");
+            if (!await db.ActivitySchedules.AnyAsync(s => s.ActivityId == id, ct))
+                return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Conflict,
+                    "Ajoutez d’abord au moins un créneau hebdomadaire avant de proposer cette activité aux clients.");
+        }
+
+        // L’adresse de la page (slug) ne change pas avec le nom : les liens déjà partagés restent valides.
         activity.Name = name;
+        if (request.Summary.Length > 0) activity.Summary = request.Summary.Trim();
+        if (request.Description.Length > 0) activity.Description = request.Description.Trim();
         activity.IsActive = request.IsActive;
         await db.SaveChangesAsync(ct);
+        if (activity.IsActive) await schedules.GenerateUpcoming(ct);
         return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
+    }
+
+    /// <summary>Une formule en vente qui donne accès à l’activité (seule ou en combiné).</summary>
+    private Task<bool> HasPlanOnSale(int activityId, int? excludingPlanId, CancellationToken ct) =>
+        db.SubscriptionPlans.AnyAsync(p => p.IsActive && p.Id != excludingPlanId
+            && (p.ActivityId == activityId || p.SecondaryActivityId == activityId), ct);
+
+    /// <summary>Refuse de retirer de la vente la dernière formule d’une activité proposée aux clients.</summary>
+    private async Task<string?> LastPlanGuard(SubscriptionPlan plan, CancellationToken ct)
+    {
+        if (!plan.IsActive) return null;
+        foreach (var activityId in new[] { plan.ActivityId, plan.SecondaryActivityId }.OfType<int>())
+        {
+            var activity = await db.Activities.SingleAsync(a => a.Id == activityId, ct);
+            if (activity.IsActive && !await HasPlanOnSale(activityId, plan.Id, ct))
+                return $"C’est la dernière formule en vente pour {activity.Name} : une activité proposée aux clients doit garder " +
+                       "au moins un abonnement. Créez d’abord une autre formule, ou retirez l’activité de l’offre.";
+        }
+        return null;
     }
 
     public async Task<BillingResult<PlanAdminDto>> CreatePlan(PlanRequest request, CancellationToken ct)
@@ -96,6 +172,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
                 "Créez une nouvelle formule puis retirez celle-ci.");
         if (await ValidateCombo(request, ct) is { } comboError)
             return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.Invalid, comboError);
+        if (!request.IsActive && await LastPlanGuard(plan, ct) is { } lastPlanError)
+            return BillingResult<PlanAdminDto>.Fail(BillingErrorCode.Conflict, lastPlanError);
 
         plan.SecondaryActivityId = request.SecondaryActivityId;
         plan.Name = request.Name.Trim();
@@ -112,6 +190,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db) : ISu
     {
         var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(p => p.Id == id, ct);
         if (plan is null) return BillingResult<PlanRemovalDto>.Fail(BillingErrorCode.NotFound, "Formule introuvable.");
+        if (await LastPlanGuard(plan, ct) is { } lastPlanError)
+            return BillingResult<PlanRemovalDto>.Fail(BillingErrorCode.Conflict, lastPlanError);
 
         var used = await db.ClientSubscriptions.AnyAsync(cs => cs.SubscriptionPlanId == id, ct)
                    || await db.Payments.AnyAsync(p => p.SubscriptionPlanId == id, ct);

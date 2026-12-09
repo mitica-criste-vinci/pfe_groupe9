@@ -8,7 +8,7 @@
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" type="button" [class.on]="tab() === 'board'" [attr.aria-selected]="tab() === 'board'" (click)="setTab('board')">Abonnements</button>
-      <button role="tab" type="button" [class.on]="tab() === 'catalog'" [attr.aria-selected]="tab() === 'catalog'" (click)="setTab('catalog')">Formules &amp; activités</button>
+      <button role="tab" type="button" [class.on]="tab() === 'catalog'" [attr.aria-selected]="tab() === 'catalog'" (click)="setTab('catalog')">Activités, formules &amp; horaires</button>
       <button role="tab" type="button" [class.on]="tab() === 'journal'" [attr.aria-selected]="tab() === 'journal'" (click)="setTab('journal')">Journal</button>
     </div>
   </header>
@@ -86,12 +86,9 @@
       <section class="new-activity">
         <div>
           <h2>Nouvelle activité</h2>
-          <p>Par exemple « Pilates Reformer ». Ajoutez ensuite ses formules : elles seront en vente à la caisse.</p>
+          <p>Par exemple « Pilates Reformer » : présentation, au moins une formule et au moins un créneau par semaine, en une seule fois.</p>
         </div>
-        <form (submit)="$event.preventDefault(); addActivity()">
-          <input type="text" maxlength="60" placeholder="Nom de l’activité" [value]="newActivityName()" (input)="newActivityName.set(value($event))" aria-label="Nom de la nouvelle activité">
-          <button type="submit" class="btn" [disabled]="newActivityName().trim().length < 2">Créer</button>
-        </form>
+        <button type="button" class="btn" (click)="openActivity()">+ Créer une activité</button>
       </section>
 
       @for (activity of catalog(); track activity.id) {
@@ -142,6 +139,25 @@
             <p class="empty">Aucune formule pour cette activité.</p>
           }
           <button type="button" class="add-plan" (click)="openPlan(activity)">+ Ajouter une formule</button>
+
+          <h3 class="schedule-title">Horaire de la semaine</h3>
+          @if (activity.schedules.length) {
+            <ul class="slots">
+              @for (slot of activity.schedules; track slot.id) {
+                <li>
+                  <strong>{{ dayLabel(slot.dayOfWeek) }} {{ slot.startTime }}</strong>
+                  <span>{{ slot.durationMinutes }} min · {{ slot.capacity }} places@if (slot.coachName) { · {{ slot.coachName }} }</span>
+                  <span class="slot-actions">
+                    <button type="button" class="mini" (click)="openSchedule(activity, slot)">Modifier</button>
+                    <button type="button" class="mini danger" (click)="removeSchedule(activity, slot)">Supprimer</button>
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty">Aucun créneau : aucune séance n’est proposée pour cette activité.</p>
+          }
+          <button type="button" class="add-plan" (click)="openSchedule(activity)">+ Ajouter un créneau</button>
         </section>
       }
     }

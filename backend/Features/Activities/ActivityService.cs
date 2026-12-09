@@ -11,7 +11,7 @@ public class ActivityService(ApplicationDbContext db) : IActivityService
     {
         return await db.Activities
             .OrderBy(activity => activity.Name)
-            .Select(activity => new ActivityDto(activity.Id, activity.Name, activity.IsActive))
+            .Select(activity => new ActivityDto(activity.Id, activity.Name, activity.Slug, activity.Summary, activity.Description, activity.IsActive))
             .ToListAsync(ct);
     }
 
@@ -22,6 +22,9 @@ public class ActivityService(ApplicationDbContext db) : IActivityService
             .Select(activity => new ActivityFullDto(
                 activity.Id,
                 activity.Name,
+                activity.Slug,
+                activity.Summary,
+                activity.Description,
                 activity.IsActive,
                 activity.Schedules
                     .OrderBy(schedule => schedule.DayOfWeek)

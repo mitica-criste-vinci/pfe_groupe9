@@ -1,6 +1,6 @@
-import { Router, Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, BaseRouteReuseStrategy, CanMatchFn, ResolveFn, Router, Routes } from '@angular/router';
 import { inject } from '@angular/core';
-import { activityPages } from './config/activities';
+import { ActivityPage, activityBySlug } from './config/activities';
 import { authGuard } from './guards/auth.guard';
 import { AccountComponent } from './pages/auth/account/account.component';
 import { LoginComponent } from './pages/auth/login/login.component';
@@ -11,7 +11,29 @@ const loadSchedule = () => import('./pages/schedule/schedule.component').then(mo
 const loadMyReservations = () => import('./pages/my-reservations/my-reservations.component')
   .then(module => module.MyReservationsComponent);
 
-function scheduleRoutes(title: string): Routes {
+/** Slug de l’activité, lu sur la route /activites/:slug ou l’une de ses routes parentes. */
+function slugOf(route: ActivatedRouteSnapshot): string | null {
+  return route.pathFromRoot.map(item => item.paramMap.get('slug')).filter(Boolean).at(-1) ?? null;
+}
+
+/** Les activités viennent de la base : seules celles qui existent ouvrent une page, les autres renvoient à l’accueil. */
+const knownActivity: CanMatchFn = (_route, segments) => !!activityBySlug(segments[1]?.path);
+const activityResolver: ResolveFn<ActivityPage> = route => activityBySlug(slugOf(route))!;
+const activityTitle = (prefix: string): ResolveFn<string> =>
+  route => `${prefix}${activityBySlug(slugOf(route))?.name ?? 'Activité'} — Kineline`;
+
+/**
+ * Toutes les activités partagent la route /activites/:slug : quand on passe de l’une à l’autre,
+ * la page est recréée pour afficher la bonne activité (Angular réutiliserait sinon l’ancienne).
+ */
+export class ActivityRouteReuseStrategy extends BaseRouteReuseStrategy {
+  override shouldReuseRoute(future: ActivatedRouteSnapshot, current: ActivatedRouteSnapshot): boolean {
+    return future.routeConfig === current.routeConfig
+      && (future.routeConfig?.path !== 'activites/:slug' || future.params['slug'] === current.params['slug']);
+  }
+}
+
+function scheduleRoutes(title: string | ResolveFn<string>): Routes {
   return [
     { path: '', pathMatch: 'full', loadComponent: loadSchedule, title },
     {
@@ -30,19 +52,19 @@ function scheduleRoutes(title: string): Routes {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent), title: 'Kineline — Accueil' },
   { path: 'calendrier', children: scheduleRoutes('Calendrier des séances — Kineline') },
-  ...activityPages.map(activity => ({
-    path: `activites/${activity.slug}`,
+  // Ancienne page d’abonnement par activité : toutes les formules sont maintenant sur /abonnements.
+  { path: 'activites/:slug/abonnement', redirectTo: ({ params }) => inject(Router).createUrlTree(['/abonnements'], { fragment: params['slug'] }) },
+  {
+    path: 'activites/:slug',
+    canMatch: [knownActivity],
+    resolve: { activity: activityResolver },
     loadComponent: () => import('./pages/activity/activity.component').then(m => m.ActivityComponent),
     children: [
-      { path: '', loadComponent: () => import('./pages/activity/activity-landing.component').then(m => m.ActivityLandingComponent), title: `${activity.name} — Kineline` },
-      { path: 'calendrier', data: { activity }, children: scheduleRoutes(`Calendrier · ${activity.name} — Kineline`) },
-      { path: 'reservation', loadComponent: loadMyReservations, title: `Réservation · ${activity.name} — Kineline` },
-      // Ancienne page par activité : toutes les formules sont maintenant sur /abonnements.
-      { path: 'abonnement', redirectTo: () => inject(Router).createUrlTree(['/abonnements'], { fragment: activity.slug }) }
-    ],
-    data: { activity },
-    title: `${activity.name} — Kineline`
-  })),
+      { path: '', loadComponent: () => import('./pages/activity/activity-landing.component').then(m => m.ActivityLandingComponent), title: activityTitle('') },
+      { path: 'calendrier', resolve: { activity: activityResolver }, children: scheduleRoutes(activityTitle('Calendrier · ')) },
+      { path: 'reservation', loadComponent: loadMyReservations, title: activityTitle('Réservation · ') }
+    ]
+  },
   { path: 'compte/reservations', loadComponent: loadMyReservations, title: 'Mes réservations — Kineline' },
   { path: 'abonnements', loadComponent: () => import('./pages/billing/plans/plans.component').then(m => m.PlansComponent), title: 'Abonnements — Kineline' },
   { path: 'seances/:id', redirectTo: 'calendrier/:id', pathMatch: 'full' },
