@@ -1,6 +1,7 @@
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
@@ -97,6 +98,8 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
         for (var date = from; date < to; date = date.AddDays(1))
         {
             ct.ThrowIfCancellationRequested();
+            if (BelgianPublicHolidays.IsHoliday(date))
+                continue;
 
             foreach (var slot in slotsByDay[date.DayOfWeek])
             {

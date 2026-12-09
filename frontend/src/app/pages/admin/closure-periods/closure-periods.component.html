@@ -69,9 +69,16 @@
     <header class="periods-heading">
       <div>
         <h2 id="period-list-title">Périodes enregistrées</h2>
-        <p>Les motifs seront également affichés sur le calendrier public.</p>
+        <p>Les jours fériés belges sont calculés automatiquement pour l’année choisie.</p>
       </div>
-      <button mat-button type="button" [disabled]="loading()" (click)="load()">Actualiser</button>
+      <div class="period-actions">
+        <mat-form-field appearance="outline" class="year-field">
+          <mat-label>Année des jours fériés</mat-label>
+          <input matInput type="number" min="1900" max="9998" [value]="holidayYear()"
+                 (change)="changeHolidayYear($event)">
+        </mat-form-field>
+        <button mat-button type="button" [disabled]="loading()" (click)="load()">Actualiser</button>
+      </div>
     </header>
 
     @if (loadError()) {
@@ -87,6 +94,9 @@
             <div>
               <h3>{{ formatPeriod(period) }}</h3>
               <p>{{ period.reason }}</p>
+              @if (period.isPublicHoliday) {
+                <span class="holiday-label">Jour férié légal belge</span>
+              }
             </div>
             <span class="period-status">{{ isPast(period) ? 'Terminée' : 'À venir / en cours' }}</span>
           </article>

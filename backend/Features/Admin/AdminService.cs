@@ -2,6 +2,7 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
@@ -133,7 +134,7 @@ public class AdminService(
     }
 
     public async Task<CancelSessionResult> CancelSession(
-        int sessionId, CancelSessionRequest request, string managerId, CancellationToken ct)
+        int sessionId, CancelSessionRequest request, string? managerId, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(
             IsolationLevel.Serializable, ct);
@@ -241,7 +242,8 @@ public class AdminService(
             }
         }
 
-        logger.LogInformation("Session {SessionId} was cancelled by manager {ManagerId}.", sessionId, managerId);
+        logger.LogInformation("Session {SessionId} was cancelled by {Actor}.",
+            sessionId, managerId ?? "automatic holiday closure");
         return CancelSessionResult.Cancelled;
     }
 
@@ -377,6 +379,8 @@ public class AdminService(
         if (await db.ClosurePeriods.AnyAsync(period =>
                 session.StartsAtUtc >= period.StartsAtUtc
                 && session.StartsAtUtc < period.EndsAtUtc, ct))
+            return new(AddParticipantResult.ClosurePeriod);
+        if (BelgianPublicHolidays.IsHoliday(session.StartsAtUtc))
             return new(AddParticipantResult.ClosurePeriod);
         if (session.CancellationReason is not null
             || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)

@@ -7,7 +7,9 @@ import { ClosurePeriod } from '../models/closure-period.models';
 export class ClosurePeriodsService {
   private readonly http = inject(HttpClient);
 
-  listUpcoming() {
-    return this.http.get<ClosurePeriod[]>(`${API_URL}/closure-periods`);
+  listForYear(year: number) {
+    return this.http.get<ClosurePeriod[]>(`${API_URL}/closure-periods`, {
+      params: { year }
+    });
   }
 }

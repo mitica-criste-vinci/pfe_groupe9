@@ -18,7 +18,8 @@ public sealed record ClosurePeriodResponse(
     int Id,
     DateTimeOffset StartsAtUtc,
     DateTimeOffset EndsAtUtc,
-    string Reason);
+    string Reason,
+    bool IsPublicHoliday = false);
 
 public sealed record CreateClosurePeriodResponse(
     ClosurePeriodResponse Period,

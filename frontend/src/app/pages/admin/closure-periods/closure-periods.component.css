@@ -102,6 +102,27 @@ form {
   color: #60787d;
 }
 
+.period-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.year-field {
+  width: 190px;
+}
+
+.holiday-label {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e6f4f0;
+  color: #236657;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
 .period-list {
   display: grid;
   gap: 12px;
@@ -181,6 +202,12 @@ form {
   .period-item {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .period-actions {
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
   }
 
   .form-actions,

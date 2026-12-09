@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, distinctUntilChanged, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { ActivityPage } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
@@ -82,10 +82,22 @@ export class ScheduleComponent {
     ))
   ), { initialValue: { kind: 'loading' } as ScheduleState });
 
-  readonly closureState = toSignal(this.closurePeriodsService.listUpcoming().pipe(
-    map((periods): ClosureState => ({ kind: 'ready', periods })),
-    catchError(() => of<ClosureState>({ kind: 'error' })),
-    startWith<ClosureState>({ kind: 'loading' })
+  readonly closureState = toSignal(toObservable(this.month).pipe(
+    map(month => month.getUTCFullYear()),
+    distinctUntilChanged(),
+    switchMap(year => {
+      const years = [year - 1, year, year + 1]
+        .filter(candidate => candidate >= 1900 && candidate <= 9998);
+      return forkJoin(years.map(candidate => this.closurePeriodsService.listForYear(candidate))).pipe(
+        map(periodLists => {
+          const periods = new Map<number, ClosurePeriod>();
+          for (const period of periodLists.flat()) periods.set(period.id, period);
+          return { kind: 'ready', periods: [...periods.values()] } as ClosureState;
+        }),
+        catchError(() => of<ClosureState>({ kind: 'error' })),
+        startWith<ClosureState>({ kind: 'loading' })
+      );
+    })
   ), { initialValue: { kind: 'loading' } as ClosureState });
 
   readonly weeks = computed(() => {

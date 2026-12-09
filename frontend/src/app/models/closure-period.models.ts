@@ -3,6 +3,7 @@ export interface ClosurePeriod {
   startsAtUtc: string;
   endsAtUtc: string;
   reason: string;
+  isPublicHoliday: boolean;
 }
 
 export interface CreateClosurePeriodRequest {

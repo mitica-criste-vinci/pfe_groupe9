@@ -34,6 +34,7 @@ export class ClosurePeriodsComponent {
   readonly loading = signal(true);
   readonly loadError = signal('');
   readonly today = brusselsDate.format(new Date());
+  readonly holidayYear = signal(Number(this.today.slice(0, 4)));
   readonly form = this.formBuilder.group({
     startsOn: ['', Validators.required],
     endsOn: ['', Validators.required],
@@ -61,10 +62,10 @@ export class ClosurePeriodsComponent {
     return Boolean(endsOn && endsOn < this.today);
   }
 
-  load(): void {
+  load(year = this.holidayYear()): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.admin.getClosurePeriods().subscribe({
+    this.admin.getClosurePeriods(year).subscribe({
       next: periods => {
         this.periods.set(periods);
         this.loading.set(false);
@@ -74,6 +75,13 @@ export class ClosurePeriodsComponent {
         this.loading.set(false);
       }
     });
+  }
+
+  changeHolidayYear(event: Event): void {
+    const year = Number((event.target as HTMLInputElement).value);
+    if (!Number.isInteger(year) || year < 1900 || year > 9998) return;
+    this.holidayYear.set(year);
+    this.load(year);
   }
 
   formatPeriod(period: ClosurePeriod): string {

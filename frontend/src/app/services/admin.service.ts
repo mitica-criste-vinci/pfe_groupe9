@@ -77,8 +77,10 @@ export class AdminService {
     return this.http.get(`${this.url}/extension-requests/${requestId}/certificate`, { responseType: 'blob' });
   }
 
-  getClosurePeriods() {
-    return this.http.get<ClosurePeriod[]>(`${this.url}/closure-periods`);
+  getClosurePeriods(year: number) {
+    return this.http.get<ClosurePeriod[]>(`${this.url}/closure-periods`, {
+      params: new HttpParams().set('year', year)
+    });
   }
 
   createClosurePeriod(request: CreateClosurePeriodRequest) {
