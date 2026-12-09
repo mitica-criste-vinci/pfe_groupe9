@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Kineline.Api.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261209190000_AddActivityPresentationPage")]
+    [Migration("20261209193000_AddActivityPresentationPage")]
     partial class AddActivityPresentationPage
     {
         /// <inheritdoc />
