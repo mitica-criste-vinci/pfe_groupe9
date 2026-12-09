@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, forkJoin, map, of, startWith, switchMap } from 'rxjs';
-import { ActivityPage } from '../../config/activities';
+import { ActivityPage, activityPages } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
 import { ClosurePeriod } from '../../models/closure-period.models';
@@ -65,17 +65,27 @@ export class ScheduleComponent {
   readonly today = localDate.format(new Date());
   readonly isStudent = computed(() => this.auth.user()?.roles.includes('Etudiant') ?? false);
   private readonly currentMonth = new Date(`${this.today.slice(0, 7)}-01T00:00:00Z`);
-  readonly calendarVisible = inject(ScheduleViewService).calendarVisible;
+  private readonly view = inject(ScheduleViewService);
+  readonly calendarVisible = this.view.calendarVisible;
+  readonly activities = activityPages;
+  /** Filtre par activité du calendrier général (sans effet sur le calendrier d’une activité). */
+  readonly activityFilter = this.view.activityFilter;
+  /** Les jours déjà passés du mois en cours sont repliés par défaut. */
+  readonly showPast = signal(false);
   readonly month = signal(this.currentMonth);
   readonly monthLabel = computed(() => monthName.format(this.month()));
   readonly weekdays = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-  private readonly request = computed(() => ({ month: this.month(), refresh: this.refresh() }));
+  private readonly request = computed(() => ({
+    month: this.month(),
+    activityId: this.activity?.id ?? this.activityFilter() ?? undefined,
+    refresh: this.refresh()
+  }));
 
   readonly state = toSignal(toObservable(this.request).pipe(
-    switchMap(({ month }) => this.sessionsService.list({
+    switchMap(({ month, activityId }) => this.sessionsService.list({
       startDateInclusive: dateKey(month),
       endDateExclusive: dateKey(offsetMonth(month, 1))
-    }, this.activity?.id).pipe(
+    }, activityId).pipe(
       map((sessions): ScheduleState => ({ kind: 'ready', sessions })),
       catchError(() => of<ScheduleState>({ kind: 'error' })),
       startWith<ScheduleState>({ kind: 'loading' })
@@ -136,6 +146,17 @@ export class ScheduleComponent {
 
   readonly daysOfMonth = computed(() => this.weeks().flat().filter(day => day.inMonth));
 
+  readonly isCurrentMonth = computed(() => dateKey(this.month()) === dateKey(this.currentMonth));
+
+  /** Jours affichés dans la liste : seulement ceux qui ont des séances ou une fermeture, à partir d’aujourd’hui. */
+  readonly agendaDays = computed(() => this.daysOfMonth().filter(day =>
+    (day.sessions.length > 0 || day.closures.length > 0)
+    && (this.showPast() || !this.isCurrentMonth() || day.key >= this.today)));
+
+  readonly hiddenPastDays = computed(() => this.showPast() || !this.isCurrentMonth()
+    ? 0
+    : this.daysOfMonth().filter(day => day.key < this.today && day.sessions.length > 0).length);
+
   toggleView(): void {
     this.calendarVisible.update(visible => !visible);
   }
@@ -144,8 +165,23 @@ export class ScheduleComponent {
     this.month.update(month => offsetMonth(month, offset));
   }
 
-  showCurrentMonth(): void {
+  filterBy(activityId: number | null): void {
+    this.activityFilter.set(activityId);
+  }
+
+  /** Revient au mois en cours, replie les jours passés et fait défiler jusqu’à aujourd’hui. */
+  showToday(): void {
     this.month.set(this.currentMonth);
+    this.showPast.set(false);
+    this.scrollToToday();
+  }
+
+  private scrollToToday(attempt = 0): void {
+    setTimeout(() => {
+      const target = document.querySelector<HTMLElement>('.calendar td.today, .agenda');
+      if (target && this.state().kind === 'ready') target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else if (attempt < 20) this.scrollToToday(attempt + 1);
+    }, 100);
   }
 
   retry(): void {

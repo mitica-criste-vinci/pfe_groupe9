@@ -113,3 +113,35 @@ tr:last-child td { border-bottom: 0; }
   td:nth-child(4) { grid-area: montant; font-weight: 700; text-align: right; }
   td:nth-child(5) { grid-area: statut; align-self: end; justify-self: end; }
 }
+
+/* Détails repliables : toujours visibles sur ordinateur. */
+.details { display: contents; }
+.details-toggle { display: none; }
+
+/* Téléphone : carte compacte, l'essentiel en haut et les détails sur demande. */
+@media (max-width: 600px) {
+  .sub-card { gap: 12px; min-height: 0; padding: 18px; border-radius: 18px; }
+  .sub-card h2 { font-size: 22px; }
+  .credits { gap: 10px; }
+  .credits strong { font-size: 40px; }
+  .credits span { font-size: 15px; }
+  .dots { gap: 5px; }
+  .dots span { width: 16px; height: 16px; }
+  .dots-legend, .dots-summary { display: none; }
+  .card-cta { align-self: stretch; margin-top: 0; padding: 11px 14px; text-align: center; }
+  .details { display: none; }
+  .details.open { display: flex; flex-direction: column; gap: 12px; }
+  .details-toggle { position: relative; z-index: 1; display: block; align-self: center; padding: 4px 8px; border: 0; background: none; color: #e1f3f5; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .extension-cta { align-self: stretch; }
+}
+
+/* Téléphone : « Acheter une formule » devient une liste de lignes (nom à gauche, action à droite). */
+@media (max-width: 600px) {
+  .buy { margin-top: 32px; }
+  .buy-grid { gap: 0; overflow: hidden; border: 1px solid var(--panel-border); border-radius: 14px; background: #fff; }
+  .buy-tile { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-radius: 0; }
+  .buy-tile + .buy-tile { border-top: 1px solid #edf3f3; }
+  .buy-tile strong { font-size: 16px; }
+  .buy-tile span { font-size: 14px; text-align: right; }
+  a.buy-tile:hover { transform: none; }
+}

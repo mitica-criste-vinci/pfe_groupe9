@@ -110,6 +110,29 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
   .agenda > li { grid-template-columns: 1fr; gap: .5rem; padding: .9rem 1rem; }
   .agenda .day-sessions { display: grid; }
   .agenda .session-actions { grid-template-columns: minmax(0, 1fr) 7.5rem; }
-  .calendar-toolbar h2 { flex-basis: 100%; }
+  .calendar-toolbar { flex-wrap: nowrap; gap: 8px; }
+  .calendar-toolbar h2 { font-size: 1.15rem; }
+  .calendar-controls:has(.view-switch) { display: none; }
   .agenda-closures { grid-column: 1; }
+}
+
+/* Filtre par activité */
+.activity-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.activity-filter button { min-height: 38px; padding: 0 14px; border-color: var(--panel-border); border-radius: 999px; color: var(--accent-ink); font-weight: 600; }
+.activity-filter button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.show-past { margin: 0 0 12px; border-style: dashed; }
+
+/* Téléphone : une ligne par séance (heure · activité · places) avec le bouton à droite. */
+@media (max-width: 640px) {
+  .calendar-header h1 { font-size: 1.75rem; }
+  .calendar-toolbar { margin: 14px 0 12px; }
+  .activity-filter { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }
+  .activity-filter button { flex: none; min-height: 36px; padding: 0 11px; font-size: .9rem; }
+  .agenda > li { padding: .75rem .85rem; }
+  .agenda h3 { font-size: .95rem; }
+  .agenda .day-sessions { gap: .35rem; }
+  .agenda .session-actions { grid-template-columns: minmax(0, 1fr) 6.5rem; gap: .35rem; }
+  .agenda .calendar-session { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; min-height: 44px; padding: .35rem .6rem; font-size: .95rem; }
+  .agenda .calendar-session .availability { margin-inline-start: auto; font-size: .85rem; }
+  .agenda .reserve-link { min-height: 44px; font-size: .85rem; }
 }
