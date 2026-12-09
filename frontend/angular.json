@@ -28,7 +28,15 @@
               "outputHashing": "all",
               "optimization": { "fonts": { "inline": false } }
             },
-            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [{
+                "replace": "src/app/config/api-url.ts",
+                "with": "src/app/config/api-url.development.ts"
+              }]
+            }
           },
           "defaultConfiguration": "production"
         },
@@ -36,7 +44,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": { "buildTarget": "kineline-web:build:production" },
-            "development": { "buildTarget": "kineline-web:build:development" }
+            "development": {
+              "buildTarget": "kineline-web:build:development",
+              "proxyConfig": "proxy.conf.json"
+            }
           },
           "defaultConfiguration": "development"
         }
