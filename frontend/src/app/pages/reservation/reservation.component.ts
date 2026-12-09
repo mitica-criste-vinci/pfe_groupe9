@@ -1,4 +1,5 @@
-import { unavailableSessionLabel } from '../../models/session.model';
+import { WaitlistsService } from '../../services/waitlists.service';
+import { SessionStatus, unavailableSessionLabel } from '../../models/session.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -36,8 +37,10 @@ const euro = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR'
 export class ReservationComponent {
   readonly unavailableSessionLabel = unavailableSessionLabel;
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  readonly router = inject(Router);
   private readonly reservations = inject(ReservationsService);
+  private readonly waitlists = inject(WaitlistsService);
+  readonly waitlistOffered = signal(false);
   readonly auth = inject(AuthService);
   readonly backUrl = this.router.url.split(/[?#]/, 1)[0].split('/').slice(0, -2).join('/') || '/calendrier';
   private readonly selection = signal<ReservationPaymentMethod>('Cash');
@@ -65,6 +68,8 @@ export class ReservationComponent {
           this.selection.set(firstSubscription ? 'Subscription' : 'Cash');
           this.errorMessage.set(null);
           this.confirmation.set(null);
+          this.waitlistOffered.set(false);
+          this.partySize.set(1);
         }),
         map((options): ReservationPageState => ({ kind: 'ready', options })),
         catchError((error: HttpErrorResponse) => of<ReservationPageState>({
@@ -94,6 +99,38 @@ export class ReservationComponent {
     return Math.max(0, state.options.capacity - state.options.reservedCount);
   });
 
+  readonly maxPartySize = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' ? Math.min(16, state.options.capacity) : 1;
+  });
+  readonly needsWaitlist = computed(() => this.waitlistOffered() || this.partySize() > this.availablePlaces());
+
+  joinWaitlist(): void {
+    const state = this.state();
+    if (state.kind !== 'ready' || this.submitting() || !this.auth.user()) return;
+    this.errorMessage.set(null);
+    this.submitting.set(true);
+    this.waitlists.join({
+      sessionId: state.options.sessionId, partySize: this.partySize(), paymentMethod: this.selectedMethod()
+    }).pipe(finalize(() => this.submitting.set(false))).subscribe({
+      next: () => this.confirmation.set('Votre inscription figure dans Mes réservations.'),
+      error: (error: HttpErrorResponse) => this.errorMessage.set(this.readErrorMessage(error))
+    });
+  }
+
+  readonly unavailableMessage = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready') return null;
+    if (state.options.cancellationReason)
+      return `Cette séance est annulée. Motif : ${state.options.cancellationReason}`;
+    if (state.options.status === SessionStatus.Closed) return "Cette séance est fermée.";
+    if (new Date(state.options.startsAtUtc).getTime() <= Date.now() + 30 * 60_000)
+      return "Les inscriptions ferment 30 minutes avant la séance.";
+    if (state.options.status === SessionStatus.Cancelled)
+      return 'Cette séance est annulée et ne peut plus être réservée.';
+    return null;
+  });
+
   selectSubscription(id: number): void {
     this.selectedSubscriptionId.set(id);
     this.selection.set('Subscription');
@@ -106,7 +143,7 @@ export class ReservationComponent {
   }
 
   changePartySize(delta: number): void {
-    this.partySize.update(size => Math.min(this.availablePlaces(), 16, Math.max(1, size + delta)));
+    this.partySize.update(size => Math.min(this.maxPartySize(), 16, Math.max(1, size + delta)));
     this.errorMessage.set(null);
   }
 
@@ -170,6 +207,7 @@ export class ReservationComponent {
           : `${response.partySize} place(s) réservée(s). Le paiement en espèces sera à régler à l’accueil.`);
       },
       error: (error: HttpErrorResponse) => {
+        if (error.error?.code === 'session_full') this.waitlistOffered.set(true);
         this.errorMessage.set(this.readErrorMessage(error));
       }
     });

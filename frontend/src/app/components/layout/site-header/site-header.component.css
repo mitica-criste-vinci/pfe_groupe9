@@ -1,80 +1,46 @@
 mat-toolbar {
   height: auto;
-  min-height: 64px;
-  justify-content: space-between;
+  min-height: 80px;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  padding-block: 4px;
-  padding-inline: 16px;
-  border-bottom: 1px solid #18515a;
-  background: #0a393f;
-  color: #effbfc;
+  gap: .5rem 1.25rem;
+  padding: .75rem max(1rem, calc((100% - 96rem) / 2));
+  border-bottom: 1px solid var(--panel-border);
+  background: white;
+  color: var(--accent-ink);
 }
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 56px;
-  margin-right: auto;
-  color: #effbfc;
-  font-size: 1.45rem;
-  text-decoration: none;
+.brand, nav { display: flex; align-items: center; }
+.brand { gap: .55rem; min-height: 44px; color: var(--accent-ink); font: 800 1.35rem 'Manrope', sans-serif; text-decoration: none; }
+.brand-mark img { display: block; width: 36px; height: 42px; object-fit: contain; }
+nav { flex-wrap: wrap; gap: .25rem; }
+.account-nav { margin-inline-start: auto; gap: .5rem; }
+nav > a, nav > button { min-height: 44px; }
+nav .current, .primary-nav button[aria-expanded="true"], a[mat-menu-item].current {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
-.brand strong { display: inline-flex; align-items: center; min-height: 56px; position: relative; top: 1px; font-family: 'Manrope', sans-serif; font-weight: 800; line-height: 1; letter-spacing: .01em; }
-.brand-mark { display: grid; flex: 0 0 56px; width: 56px; height: 56px; place-items: center; border: 1px solid rgb(255 255 255 / 90%); border-radius: 12px; background: #fff; box-shadow: 0 4px 13px rgb(0 0 0 / 28%), inset 0 0 0 1px rgb(10 57 63 / 7%); }
-.brand-mark img { display: block; width: 40px; height: 44px; object-fit: contain; }
-
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.account-nav { justify-content: flex-end; }
-.account-nav a[mat-button] {
-  --mat-button-text-label-text-color: #effbfc;
+.account-nav .account-button, .account-nav .login-button {
+  background: var(--accent);
+  color: white;
 }
-.account-button, .register-button {
-  --mat-button-filled-container-color: var(--accent);
-  --mat-button-filled-label-text-color: #fff;
-  --mat-button-filled-container-shape: 12px;
-  border-radius: 12px;
+.account-nav .register-button, .account-nav .logout-button {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border: 1px solid #90bac4;
+}
+.account-nav :is(.account-button, .login-button, .register-button, .logout-button) {
+  border-radius: var(--corner-control);
   font-weight: 700;
 }
-.logout-button {
-  --mdc-outlined-button-label-text-color: var(--accent-ink);
-  --mdc-outlined-button-outline-color: var(--panel-border);
-  --mdc-outlined-button-container-shape: 12px;
-  border-radius: 12px;
-  font-weight: 700;
-}
-.login-button {
-  --mat-button-filled-container-color: #fff;
-  --mat-button-filled-label-text-color: var(--accent);
-  --mat-button-filled-container-shape: 12px;
-  border-radius: 12px;
-  font-weight: 700;
-}
-.logout-button {
-  --mat-button-outlined-label-text-color: #effbfc;
-  --mdc-outlined-button-label-text-color: #effbfc;
-  --mdc-outlined-button-outline-color: rgb(255 255 255 / 65%);
-  --mat-button-outlined-outline-color: rgb(255 255 255 / 65%);
-}
-.account-nav .logout-button:not(:disabled) { color: #effbfc; border-color: rgb(255 255 255 / 65%); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* Ordinateur : le panneau n'existe pas, les deux navigations restent dans la barre. */
+.menu-panel { display: contents; }
+.mobile-bar, .activity-link { display: none; }
 
-/* Ordinateur : les liens restent alignés dans la barre, la cloche entre « Mes abonnements » et « Mon compte ». */
-.nav-links { display: contents; }
-.notifications-button { order: 1; color: #effbfc; }
-.account-button, .logout-button, .login-button, .register-button { order: 2; }
-.menu-toggle { display: none; color: #effbfc; }
-
-/* Mobile : logo, cloche et bouton menu sur une ligne ; les liens s'ouvrent en dessous. */
-@media (max-width: 720px) {
-  mat-toolbar { flex-wrap: nowrap; gap: 8px; padding-inline: 12px; position: relative; }
-  .brand { gap: 10px; min-height: 52px; font-size: 1.25rem; }
-  .brand-mark { flex-basis: 44px; width: 44px; height: 44px; border-radius: 10px; }
-  .brand-mark img { width: 32px; height: 36px; }
-  .account-nav { flex-wrap: nowrap; gap: 4px; }
-  .notifications-button { order: 0; }
-  .menu-toggle { display: inline-flex; }
-  .nav-links {
+/* Téléphone : logo, cloche et bouton menu sur une ligne ; tout le reste s'ouvre en dessous. */
+@media (max-width: 760px) {
+  mat-toolbar { position: relative; flex-wrap: nowrap; min-height: 64px; padding-block: .5rem; }
+  .mobile-bar { display: flex; align-items: center; gap: .25rem; margin-inline-start: auto; }
+  .menu-panel {
     display: none;
     position: absolute;
     top: 100%;
@@ -82,14 +48,17 @@ nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     right: 0;
     z-index: 20;
     flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 12px 16px 16px;
-    border-bottom: 1px solid #18515a;
-    background: #0a393f;
-    box-shadow: 0 10px 18px rgb(0 0 0 / 22%);
+    gap: .75rem;
+    padding: .75rem 1rem 1rem;
+    border-bottom: 1px solid var(--panel-border);
+    background: white;
+    box-shadow: 0 12px 20px rgb(18 56 73 / 12%);
   }
-  .nav-links.open { display: flex; }
-  .nav-links a, .nav-links button { justify-content: flex-start; width: 100%; height: 44px; }
-  .nav-links .account-button, .nav-links .logout-button, .nav-links .login-button, .nav-links .register-button { justify-content: center; }
+  .menu-panel.open { display: flex; }
+  .primary-nav, .account-nav { flex-direction: column; align-items: stretch; gap: .25rem; margin: 0; }
+  .account-nav { padding-top: .75rem; border-top: 1px solid var(--panel-border); }
+  .activities-trigger, .notifications-button { display: none; }
+  .activity-link { display: inline-flex; }
+  .menu-panel a, .menu-panel button { justify-content: flex-start; width: 100%; }
+  .account-nav :is(.account-button, .login-button, .register-button, .logout-button) { justify-content: center; margin-top: .25rem; }
 }

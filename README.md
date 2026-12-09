@@ -50,6 +50,16 @@ Le schéma métier est géré par les migrations EF Core dans `backend/Migration
 
 La migration du système de courriels ajoute un marqueur nullable au compte pour éviter de répéter un rappel d'inactivité avant qu'une nouvelle présence soit enregistrée. Applique-la avec la même commande `dotnet ef database update`.
 
+### Tester les listes d’attente
+
+Après les migrations, lance la commande depuis la racine du dépôt.
+
+```bash
+dotnet run --project backend -- --seed-waitlists
+```
+
+La commande affiche le lien de la séance et les cinq comptes de test. Connecte-toi sur `/connexion` avec, par exemple, `chloe@waitlist.example.test` et le mot de passe commun `KinelineDemo2027`. Alice et Ben occupent chacun une place. Chloé attend deux places avec son abonnement, David attend une place en espèces et Emma peut réactiver son inscription. Relancer la commande conserve les changements effectués sur la séance en cours.
+
 ## Rôles d’authentification
 
 Au démarrage, l’API initialise les rôles `Client`, `Etudiant` et `Gestionnaire` sans recréer ceux qui existent déjà. Une inscription publique attribue uniquement `Client`. Les réponses d’authentification et `GET /api/auth/me` renvoient les rôles du compte dans `user.roles`.

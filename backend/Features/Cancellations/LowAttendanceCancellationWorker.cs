@@ -1,5 +1,6 @@
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
+using Kineline.Api.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
@@ -48,8 +49,7 @@ public sealed class LowAttendanceCancellationWorker(
             .Where(session => session.StartsAtUtc > now
                 && session.StartsAtUtc < now.AddDays(2)
                 && session.CancellationReason == null
-                && session.Status != "Cancelled"
-                && session.Status != "Canceled")
+                && session.Status != SessionStatus.Cancelled)
             .Select(session => new
             {
                 session.Id,

@@ -1,0 +1,93 @@
+<main class="page">
+  <header class="reservations-heading">
+    <div>
+      <h1>Mes réservations{{ activity ? ' · ' + activity.name : '' }}</h1>
+      <p>Retrouvez vos prochaines séances et votre historique.</p>
+    </div>
+    <a class="primary-action" [routerLink]="calendarLink">Réserver une autre séance</a>
+  </header>
+
+  @if (!auth.accessToken) {
+    <section class="account-prompt">
+      <h2>Connectez-vous pour voir vos réservations</h2>
+      <p>Cette fonctionnalité est disponible uniquement avec un compte Kineline. Connectez-vous ou créez un compte pour retrouver vos séances réservées.</p>
+      <div class="prompt-actions">
+        <a class="primary-action" [routerLink]="['/connexion']" [queryParams]="{ redirectTo: router.url }">Se connecter</a>
+        <a class="secondary-action" routerLink="/inscription">Créer un compte</a>
+      </div>
+    </section>
+  } @else if (loadingReservations()) {
+    <p class="loading-message" role="status">Chargement de vos réservations…</p>
+  } @else if (reservationsError()) {
+    <p class="error-message" role="alert">{{ reservationsError() }}</p>
+    <button class="secondary-action" type="button" (click)="loadReservations()">Réessayer</button>
+  } @else {
+    <section class="reservation-section">
+      <h2>Prochaines séances</h2>
+      @if (upcomingReservations().length) {
+        <div class="reservation-list">
+          @for (item of upcomingReservations(); track item.reservationId) {
+            <article class="reservation-row">
+              <div class="reservation-date">
+                <strong>{{ dayDate(item.startsAtUtc) }}</strong>
+                <span>{{ timeRange(item.startsAtUtc, item.durationMinutes) }}</span>
+              </div>
+              <div class="reservation-details">
+                <strong>{{ item.activityName }}</strong>
+                <span class="reservation-status">{{ reservationStatus(item) }}</span>
+              </div>
+              <div class="reservation-actions">
+                <span class="cancellation-deadline">{{ cancellationAvailability(item) }}</span>
+                <button class="secondary-action" type="button"
+                        [disabled]="!item.canCancel || cancellingReservationId() !== null"
+                        (click)="cancelReservation(item)">
+                  @if (cancellingReservationId() === item.reservationId) {
+                    Annulation…
+                  } @else {
+                    Annuler
+                  }
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">Vous n’avez pas encore de séance réservée.</p>
+      }
+    </section>
+
+    <section class="reservation-section">
+      <h2>Mes listes d’attente</h2>
+      @for (entry of waitlists(); track entry.id) {
+        <article class="reservation-row">
+          <div class="reservation-date"><strong>{{ cancellationDeadline(entry.startsAtUtc) }}</strong></div>
+          <div class="reservation-details">
+            <strong>{{ entry.activityName }} · {{ entry.partySize }} place(s)</strong>
+            <span>{{ waitlistLabels[entry.status] }} · {{ entry.paymentMethod === 'Cash' ? 'Espèces' : 'Abonnement' }}</span>
+          </div>
+          @if (entry.status === entryStatus.Registered || entry.canRestore) {
+            <button class="secondary-action" type="button" [disabled]="changingEntry()" (click)="changeWaitlist(entry)">
+              {{ entry.canRestore ? 'Rejoindre en fin de liste' : 'Quitter la liste' }}
+            </button>
+          }
+        </article>
+      } @empty {
+        <p class="empty-state">Vous n’avez aucune inscription sur liste d’attente.</p>
+      }
+    </section>
+
+    @if (pastReservations().length) {
+      <section class="reservation-section past-section">
+        <h2>Séances passées</h2>
+        <div class="past-list">
+          @for (item of pastReservations(); track item.reservationId) {
+            <div class="past-row">
+              <span>{{ dayDate(item.startsAtUtc) }} · {{ timeRange(item.startsAtUtc, item.durationMinutes) }} · {{ item.activityName }}</span>
+              <strong [class.cancelled-status]="item.cancelledAtUtc">{{ reservationStatus(item) }}</strong>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+</main>

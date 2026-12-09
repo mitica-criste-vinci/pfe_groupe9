@@ -24,15 +24,21 @@
       }
     </section>
 
-    @if (!unavailableSessionLabel(result.options)) {
+    @if (unavailableMessage(); as message) {
+      <section class="closed-notice" role="status">
+        <h2>Réservation indisponible</h2>
+        <p>{{ message }}</p>
+        <a class="confirm-button return-button" [routerLink]="backUrl">Retour au planning</a>
+      </section>
+    } @else {
     <section class="booking-panel">
       <h2>Combien de personnes ?</h2>
       <div class="party-picker">
         <button type="button" aria-label="Retirer une personne" [disabled]="partySize() <= 1" (click)="changePartySize(-1)">−</button>
         <strong>{{ partySize() }} {{ partySize() === 1 ? 'personne' : 'personnes' }}</strong>
-        <button type="button" aria-label="Ajouter une personne" [disabled]="partySize() >= availablePlaces() || partySize() >= 16" (click)="changePartySize(1)">+</button>
+        <button type="button" aria-label="Ajouter une personne" [disabled]="partySize() >= maxPartySize()" (click)="changePartySize(1)">+</button>
       </div>
-      <p class="helper-text">Chaque personne prend une place. La réservation de groupe est limitée aux places disponibles.</p>
+      <p class="helper-text">Chaque personne prend une place.</p>
 
       @if (!auth.user()) {
         <h2>Vos coordonnées pour être prévenu</h2>
@@ -82,7 +88,11 @@
       <p class="confirmation" role="status">{{ message }}</p>
       <a class="confirm-button return-button" [routerLink]="backUrl">Retour au planning</a>
     } @else {
-      <div class="confirmation-row">
+      <div class="confirmation-row" [class.waitlist-panel]="needsWaitlist()">
+        @if (needsWaitlist()) {
+          <h2>Inscription sur liste d’attente</h2>
+          <p class="waitlist-description">Les places disponibles ne suffisent pas pour votre demande. Lorsque vous serez en tête de liste et qu’il y aura assez de places pour votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
+        }
         <p class="deduction">
           @if (selectedMethod() === 'Subscription') {
             {{ partySize() }} séance(s) seront déduites de votre abonnement
@@ -90,11 +100,15 @@
             À régler à l’accueil : {{ price(result.options.oneShotPriceCents * partySize()) }}
           }
         </p>
-        <button type="button" class="confirm-button"
-                [disabled]="submitting() || availablePlaces() === 0 || partySize() > availablePlaces()"
-                (click)="confirmReservation()">
-          @if (submitting()) { Réservation… } @else { Confirmer la réservation }
-        </button>
+        @if (needsWaitlist()) {
+          @if (auth.user()) {
+            <button type="button" class="confirm-button" [disabled]="submitting()" (click)="joinWaitlist()">Rejoindre la liste d’attente</button>
+          } @else {
+            <a class="confirm-button" routerLink="/connexion" [queryParams]="{ redirectTo: router.url }">Se connecter pour rejoindre la liste</a>
+          }
+        } @else {
+          <button type="button" class="confirm-button" [disabled]="submitting()" (click)="confirmReservation()">Confirmer la réservation</button>
+        }
       </div>
       @if (errorMessage(); as message) {
         <p class="error" role="alert">{{ message }}</p>

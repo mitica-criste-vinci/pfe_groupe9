@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 using Kineline.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -107,8 +108,7 @@ public sealed class AttendanceService(ApplicationDbContext db) : IAttendanceServ
         return sessionDate == today;
     }
 
-    private static bool IsCancelled(string status, string? reason) =>
+    private static bool IsCancelled(SessionStatus status, string? reason) =>
         reason is not null
-        || status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-        || status.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
+        || status == SessionStatus.Cancelled;
 }

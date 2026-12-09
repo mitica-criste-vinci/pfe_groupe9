@@ -1,6 +1,7 @@
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
@@ -82,7 +83,6 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
             .ToListAsync(ct);
 
         var slotsByDay = slots.ToLookup(slot => slot.DayOfWeek);
-
         var sessions = await db.Sessions
             .Where(session => session.StartsAtUtc >= startUtc && session.StartsAtUtc < endUtc)
             .ToListAsync(ct);
@@ -102,6 +102,8 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
         for (var date = from; date < to; date = date.AddDays(1))
         {
             ct.ThrowIfCancellationRequested();
+            if (BelgianPublicHolidays.IsHoliday(date))
+                continue;
 
             foreach (var slot in slotsByDay[date.DayOfWeek])
             {
@@ -112,6 +114,13 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                 var startsAtUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, brussels));
                 if (!existingKeys.Add((slot.ActivityId, startsAtUtc)))
                     continue;
+                var endsAtUtc = startsAtUtc.AddMinutes(slot.DurationMinutes);
+                if (closurePeriods.Any(closure =>
+                    closure.StartsAtUtc < endsAtUtc
+                    && startsAtUtc < closure.EndsAtUtc
+                    && (closure.ActivityIds is null or { Length: 0 }
+                        || closure.ActivityIds.Contains(slot.ActivityId))))
+                    continue;
 
                 var session = new Session
                 {
@@ -120,7 +129,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                     DurationMinutes = slot.DurationMinutes,
                     Capacity = slot.Capacity,
                     CoachName = slot.CoachName,
-                    Status = "Scheduled"
+                    Status = SessionStatus.Scheduled
                 };
                 sessions.Add(session);
                 db.Sessions.Add(session);
@@ -131,7 +140,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
         foreach (var session in sessions)
         {
             ct.ThrowIfCancellationRequested();
-            if (session.Status != "Closed" && !(session.Status == "Scheduled" && session.CancellationReason is null))
+            if (session.Status != SessionStatus.Closed && !(session.Status == SessionStatus.Scheduled && session.CancellationReason is null))
                 continue;
 
             var endsAtUtc = session.StartsAtUtc.AddMinutes(session.DurationMinutes);
@@ -142,7 +151,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                 .Distinct()
                 .ToArray();
 
-            session.Status = reasons.Length == 0 ? "Scheduled" : "Closed";
+            session.Status = reasons.Length == 0 ? SessionStatus.Scheduled : SessionStatus.Closed;
             session.CancellationReason = reasons.Length == 0 ? null : string.Join(" · ", reasons);
         }
 

@@ -1,3 +1,4 @@
+import { SessionStatus } from '../models/session.model';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../config/api-url';
@@ -16,7 +17,7 @@ export interface ReservationOptions {
   durationMinutes: number;
   capacity: number;
   reservedCount: number;
-  status: string;
+  status: SessionStatus;
   cancellationReason: string | null;
   oneShotPriceCents: number;
   validSubscriptions: ReservationSubscriptionOption[];

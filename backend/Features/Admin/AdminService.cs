@@ -2,6 +2,7 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
@@ -107,8 +108,7 @@ public class AdminService(
 
         var session = reservation.Session;
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return CancelClientReservationResult.SessionCancelled;
 
         if (session.StartsAtUtc <= DateTimeOffset.UtcNow)
@@ -143,8 +143,7 @@ public class AdminService(
             .SingleOrDefaultAsync(item => item.Id == sessionId, ct);
         if (session is null) return CancelSessionResult.NotFound;
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return CancelSessionResult.AlreadyCancelled;
         if (session.StartsAtUtc <= DateTimeOffset.UtcNow) return CancelSessionResult.AlreadyStarted;
 
@@ -159,7 +158,7 @@ public class AdminService(
             .ToListAsync(ct);
 
         var reason = request.Reason.Trim();
-        session.Status = "Cancelled";
+        session.Status = SessionStatus.Cancelled;
         session.CancellationReason = reason;
 
         // Annulation par Kinéline : chaque réservation est annulée et le crédit rendu ;
@@ -241,7 +240,8 @@ public class AdminService(
             }
         }
 
-        logger.LogInformation("Session {SessionId} was cancelled by {ManagerId}.", sessionId, managerId ?? "the system");
+        logger.LogInformation("Session {SessionId} was cancelled by {Actor}.",
+            sessionId, managerId ?? "an automatic process (holiday closure or low attendance)");
         return CancelSessionResult.Cancelled;
     }
 
@@ -370,13 +370,19 @@ public class AdminService(
         if (!useSubscription && !useCash) return new(AddParticipantResult.InvalidPaymentMethod);
         if (useCash && request.AmountCents is not > 0) return new(AddParticipantResult.InvalidAmount);
 
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var session = await db.Sessions
             .Include(item => item.Activity)
             .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
         if (session is null) return new(AddParticipantResult.SessionNotFound);
+        if (await db.ClosurePeriods.AnyAsync(period =>
+                session.StartsAtUtc >= period.StartsAtUtc
+                && session.StartsAtUtc < period.EndsAtUtc, ct))
+            return new(AddParticipantResult.ClosurePeriod);
+        if (BelgianPublicHolidays.IsHoliday(session.StartsAtUtc))
+            return new(AddParticipantResult.ClosurePeriod);
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return new(AddParticipantResult.SessionCancelled);
 
         var client = await db.Users
@@ -391,8 +397,10 @@ public class AdminService(
             return new(AddParticipantResult.AlreadyRegistered);
 
         var taken = await db.Reservations
-            .CountAsync(r => r.SessionId == sessionId && r.CancelledAtUtc == null, ct);
-        if (taken >= session.Capacity) return new(AddParticipantResult.SessionFull);
+            .Where(r => r.SessionId == sessionId && r.CancelledAtUtc == null)
+            .SumAsync(r => r.PartySize, ct);
+        if (taken >= session.Capacity || await db.WaitlistEntries.AnyAsync(e =>
+            e.SessionId == sessionId && e.Status == WaitlistEntryStatus.Registered, ct)) return new(AddParticipantResult.SessionFull);
 
         int? subscriptionId = null;
         if (useSubscription)
@@ -408,6 +416,7 @@ public class AdminService(
         if (existing is not null)
         {
             reservation = existing;
+            reservation.PartySize = 1;
             reservation.Status = "Confirmed";
             reservation.ReservedAtUtc = now;
             reservation.CancelledAtUtc = null;
@@ -461,6 +470,8 @@ public class AdminService(
             "Réservation modifiée",
             $"Une inscription à {session.Activity.Name} a été ajoutée par l’équipe.",
             ct);
+
+        await transaction.CommitAsync(ct);
 
         if (!string.IsNullOrWhiteSpace(client.Email))
         {

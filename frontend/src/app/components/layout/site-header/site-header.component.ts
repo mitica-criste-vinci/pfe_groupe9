@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
+import { activityPages } from '../../../config/activities';
 import { AuthService } from '../../../services/auth.service';
 import { NotificationService } from '../../../services/notification.service';
 
@@ -17,6 +18,7 @@ import { NotificationService } from '../../../services/notification.service';
   styleUrl: './site-header.component.css'
 })
 export class SiteHeaderComponent {
+  readonly activities = activityPages;
   readonly auth = inject(AuthService);
   readonly notifications = inject(NotificationService);
   readonly isManager = computed(() => this.auth.user()?.roles.includes('Gestionnaire') ?? false);

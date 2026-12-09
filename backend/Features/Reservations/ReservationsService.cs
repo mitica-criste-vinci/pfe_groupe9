@@ -2,6 +2,7 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ public sealed class ReservationsService(
 {
     // The prototype uses the one-shot price shown in the project mock-up: 17 €.
     private const int OneShotPriceCents = 1700;
-    private static readonly TimeSpan BookingCutoff = TimeSpan.FromMinutes(30);
+    internal static readonly TimeSpan BookingCutoff = TimeSpan.FromMinutes(30);
 
     public async Task<IReadOnlyList<MyReservationResponse>> GetMine(
         string userId, CancellationToken ct)
@@ -48,8 +49,7 @@ public sealed class ReservationsService(
         {
             var deadline = CancellationPolicy.DeadlineFor(reservation.StartsAtUtc);
             var sessionCancelled = reservation.CancellationReason is not null
-                || reservation.SessionStatus.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-                || reservation.SessionStatus.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
+                || reservation.SessionStatus == SessionStatus.Cancelled;
             var reservationCancelled = reservation.CancelledAtUtc is not null
                 || reservation.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
                 || reservation.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
@@ -94,8 +94,7 @@ public sealed class ReservationsService(
 
         var session = reservation.Session;
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return new(CancelMineError.SessionCancelled);
 
         var now = DateTimeOffset.UtcNow;
@@ -207,8 +206,63 @@ public sealed class ReservationsService(
             subscriptions);
     }
 
-    public async Task<CreateReservationResult> Create(
-        CreateReservationRequest request, string? userId, CancellationToken ct)
+    internal static async Task<CreateReservationError> CheckAvailability(ApplicationDbContext db, Session session, CancellationToken ct)
+    {
+        if (await db.ClosurePeriods.AnyAsync(period =>
+                session.StartsAtUtc >= period.StartsAtUtc
+                && session.StartsAtUtc < period.EndsAtUtc
+                && (period.ActivityIds == null || period.ActivityIds.Length == 0 || period.ActivityIds.Contains(session.ActivityId)), ct))
+            return CreateReservationError.ClosurePeriod;
+        if (BelgianPublicHolidays.IsHoliday(session.StartsAtUtc))
+            return CreateReservationError.ClosurePeriod;
+
+        if (session.CancellationReason is not null
+            || session.Status != SessionStatus.Scheduled)
+            return CreateReservationError.SessionUnavailable;
+
+        if (session.StartsAtUtc <= DateTimeOffset.UtcNow.Add(BookingCutoff))
+            return CreateReservationError.BookingClosed;
+
+        return CreateReservationError.None;
+    }
+
+    public async Task<CreateReservationResult> Create(CreateReservationRequest request, string? userId, CancellationToken ct)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return await Book(request, userId, null, ct);
+            }
+            catch (Exception ex) when (attempt < 2 && ex.GetBaseException() is Npgsql.PostgresException
+                { SqlState: Npgsql.PostgresErrorCodes.SerializationFailure or Npgsql.PostgresErrorCodes.UniqueViolation })
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    internal async Task<bool> PromoteNext(int sessionId, CancellationToken ct)
+    {
+        var entry = await db.WaitlistEntries.AsNoTracking()
+            .Where(e => e.SessionId == sessionId && e.Status == WaitlistEntryStatus.Registered)
+            .OrderBy(e => e.CreatedAtUtc).ThenBy(e => e.Id).FirstOrDefaultAsync(ct);
+        if (entry is null) return false;
+
+        var result = await Book(new CreateReservationRequest
+        {
+            SessionId = sessionId, PartySize = entry.PartySize, PaymentMethod = entry.PaymentMethod
+        }, entry.UserId, entry, ct);
+        if (result.Error == CreateReservationError.None) return true;
+        if (result.Error == CreateReservationError.SessionFull) return false;
+
+        return await db.WaitlistEntries.Where(e => e.Id == entry.Id && e.Status == WaitlistEntryStatus.Registered
+                && e.CreatedAtUtc == entry.CreatedAtUtc)
+            .ExecuteUpdateAsync(set => set.SetProperty(e => e.Status, WaitlistEntryStatus.Failed), ct) == 1;
+    }
+
+    private async Task<CreateReservationResult> Book(
+        CreateReservationRequest request, string? userId, WaitlistEntry? candidate, CancellationToken ct)
     {
         var guestFirstName = request.GuestFirstName?.Trim();
         var guestLastName = request.GuestLastName?.Trim();
@@ -240,13 +294,13 @@ public sealed class ReservationsService(
             .SingleOrDefaultAsync(s => s.Id == request.SessionId, ct);
         if (session is null) return new(CreateReservationError.SessionNotFound);
 
-        if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
-            return new(CreateReservationError.SessionUnavailable);
+        var head = await db.WaitlistEntries.Where(e => e.SessionId == session.Id && e.Status == WaitlistEntryStatus.Registered)
+            .OrderBy(e => e.CreatedAtUtc).ThenBy(e => e.Id).FirstOrDefaultAsync(ct);
+        if (candidate is not null && (head?.Id != candidate.Id || head.CreatedAtUtc != candidate.CreatedAtUtc))
+            return new(CreateReservationError.SessionFull);
 
-        if (session.StartsAtUtc <= DateTimeOffset.UtcNow.Add(BookingCutoff))
-            return new(CreateReservationError.BookingClosed);
+        var availability = await CheckAvailability(db, session, ct);
+        if (availability != CreateReservationError.None) return new(availability);
 
         if (userId is not null)
         {
@@ -271,7 +325,7 @@ public sealed class ReservationsService(
         var reservedCount = await db.Reservations
             .Where(r => r.SessionId == session.Id && r.CancelledAtUtc == null)
             .SumAsync(r => (int?)r.PartySize, ct) ?? 0;
-        if (reservedCount + request.PartySize > session.Capacity)
+        if ((head is not null && candidate is null) || reservedCount + request.PartySize > session.Capacity)
             return new(CreateReservationError.SessionFull);
 
         // L'abonnement est choisi par la chaîne (toujours le plus ancien qui a encore un crédit),
@@ -308,6 +362,8 @@ public sealed class ReservationsService(
         reservation.GuestLastName = isGuest ? guestLastName : null;
         reservation.GuestEmail = isGuest ? guestEmail : null;
 
+        if (candidate is not null) head!.Status = WaitlistEntryStatus.Accepted;
+
         if (existing is null)
             db.Reservations.Add(reservation);
 
@@ -336,11 +392,15 @@ public sealed class ReservationsService(
         var activityName = session.Activity.Name;
         if (!string.IsNullOrWhiteSpace(userId))
         {
-            await notifications.CreateAsync(
-                userId,
-                "Réservation enregistrée",
-                $"Votre réservation pour {activityName} a bien été enregistrée.",
-                ct);
+            var title = "Réservation enregistrée";
+            var message = $"Votre réservation pour {activityName} a bien été enregistrée.";
+            if (candidate is not null)
+            {
+                title = "Liste d’attente · réservation confirmée";
+                var places = request.PartySize == 1 ? "Une place s’est libérée" : $"{request.PartySize} places se sont libérées";
+                message = $"{places} pour {activityName} le {CancellationPolicy.FormatLocal(session.StartsAtUtc)}. Votre réservation est confirmée.";
+            }
+            await notifications.CreateAsync(userId, title, message, ct);
         }
 
         await transaction.CommitAsync(ct);

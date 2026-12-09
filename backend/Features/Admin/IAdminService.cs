@@ -33,6 +33,7 @@ public enum AddParticipantResult
     Added,
     SessionNotFound,
     ClientNotFound,
+    ClosurePeriod,
     SessionCancelled,
     SessionFull,
     AlreadyRegistered,

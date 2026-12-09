@@ -37,6 +37,7 @@ public enum CreateReservationError
     AccountInactive,
     InvalidPaymentMethod,
     NoValidSubscription,
+    ClosurePeriod,
     GuestDetailsRequired,
     InvalidPartySize
 }

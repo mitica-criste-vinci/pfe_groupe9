@@ -90,7 +90,7 @@ public static class DemoSeeder
         // Séances annulées par le scénario : elles redeviennent normales.
         await db.Sessions.Where(item => item.CancellationReason != null && item.CancellationReason.StartsWith(DemoTag))
             .ExecuteUpdateAsync(setters => setters
-                .SetProperty(item => item.Status, "Scheduled")
+                .SetProperty(item => item.Status, SessionStatus.Scheduled)
                 .SetProperty(item => item.CancellationReason, (string?)null), ct);
 
         foreach (var user in demoUsers)
@@ -299,7 +299,7 @@ public static class DemoSeeder
             {
                 var reservation = Book(emma, cancelled, subscription, attendance: null);
                 var cancelledAt = cancelled.StartsAtUtc.AddHours(-6);
-                cancelled.Status = "Cancelled";
+                cancelled.Status = SessionStatus.Cancelled;
                 cancelled.CancellationReason = DemoTag + "Coach malade";
                 reservation.Status = ReservationStatuses.Cancelled;
                 reservation.CancelledAtUtc = cancelledAt;

@@ -1,0 +1,276 @@
+:host {
+  display: block;
+}
+
+.statistics-page {
+  width: min(1180px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 32px 0 56px;
+}
+
+.back-link {
+  margin-bottom: 20px;
+}
+
+.page-heading {
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #087e83;
+  font-size: .85rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.page-heading h1 {
+  margin: 0;
+  color: #123849;
+}
+
+.page-heading > p:last-child {
+  color: #526b70;
+}
+
+.filter-card,
+.stat-card,
+.detail-card {
+  border-color: #dce8e7;
+  border-radius: 14px;
+}
+
+.filter-card {
+  padding: 20px 20px 8px;
+  margin-bottom: 24px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.1fr) repeat(2, minmax(135px, 1fr))
+    minmax(180px, 1fr) auto;
+  align-items: start;
+  gap: 16px;
+}
+
+.filter-grid mat-form-field {
+  width: 100%;
+}
+
+.filter-grid button {
+  min-height: 56px;
+  margin-top: 2px;
+}
+
+.filter-caption {
+  margin: 0 0 10px;
+  color: #60787d;
+  font-size: .9rem;
+}
+
+.filter-scope {
+  margin: 0 0 10px;
+  color: #60787d;
+  font-size: .82rem;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  box-shadow: 0 3px 12px rgb(18 56 73 / 5%);
+}
+
+.stat-card p,
+.stat-card small {
+  margin: 0;
+  color: #60787d;
+}
+
+.stat-card strong {
+  color: #123849;
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+.stat-card mat-progress-bar {
+  margin: 2px 0;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.detail-card {
+  padding: 22px;
+}
+
+.detail-card h2 {
+  margin: 0 0 16px;
+  color: #123849;
+  font-size: 1.15rem;
+}
+
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf2f1;
+  color: #405b62;
+}
+
+.metric-row strong {
+  color: #123849;
+  text-align: right;
+}
+
+.detail-card hr {
+  border: 0;
+  border-top: 1px solid #dce8e7;
+  margin: 16px 0 6px;
+}
+
+.section-note {
+  margin: 14px 0 0;
+  color: #60787d;
+  font-size: .85rem;
+}
+
+.table-card {
+  min-width: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #edf2f1;
+  vertical-align: middle;
+}
+
+thead th {
+  color: #60787d;
+  font-size: .85rem;
+  font-weight: 700;
+}
+
+tbody th {
+  color: #123849;
+  font-weight: 600;
+}
+
+tbody th small {
+  display: block;
+  margin-top: 4px;
+  color: #9a4a3c;
+  font-size: .78rem;
+}
+
+td mat-progress-bar {
+  min-width: 100px;
+  margin-top: 6px;
+}
+
+.payment-card {
+  margin-bottom: 20px;
+}
+
+.payment-method-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.payment-method {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f3f8f7;
+}
+
+.payment-method span,
+.payment-method small {
+  color: #60787d;
+}
+
+.payment-method strong {
+  color: #123849;
+  font-size: 1.15rem;
+}
+
+.empty-state,
+.loading-message,
+.error-message {
+  padding: 16px;
+  border-radius: 10px;
+}
+
+.empty-state,
+.loading-message {
+  color: #60787d;
+  background: #f5f8f7;
+}
+
+.error-message {
+  color: #a52e2e;
+  background: #fff2f0;
+}
+
+@media (max-width: 850px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-grid button {
+    margin-top: 0;
+  }
+
+  .payment-method-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .statistics-page {
+    width: calc(100% - 32px);
+    padding: 24px 0 40px;
+  }
+
+  .filter-grid,
+  .summary-grid,
+  .detail-grid,
+  .payment-method-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-grid button {
+    width: 100%;
+  }
+
+  .detail-card {
+    padding: 18px;
+  }
+}

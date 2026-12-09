@@ -1,3 +1,6 @@
+import { forkJoin, finalize } from 'rxjs';
+import { WaitlistEntry, WaitlistEntryStatus } from '../../models/waitlist-entry.model';
+import { WaitlistsService } from '../../services/waitlists.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +12,7 @@ import { MyReservation, ReservationsService } from '../../services/reservations.
 import {
   CancelReservationDialogComponent,
   CancelReservationDialogData
-} from '../my-reservations/cancel-reservation-dialog.component';
+} from './cancel-reservation-dialog.component';
 
 const cancellationDeadlineFormatter = new Intl.DateTimeFormat('fr-BE', {
   timeZone: 'Europe/Brussels',
@@ -19,18 +22,42 @@ const cancellationDeadlineFormatter = new Intl.DateTimeFormat('fr-BE', {
 
 @Component({
   imports: [RouterLink],
-  templateUrl: './activity-information.component.html',
-  styleUrl: './activity-information.component.css'
+  templateUrl: './my-reservations.component.html',
+  styleUrl: './my-reservations.component.css'
 })
-export class ActivityInformationComponent implements OnInit {
+export class MyReservationsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly reservationsService = inject(ReservationsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
-  readonly activity = this.route.parent!.snapshot.data['activity'] as ActivityPage;
-  readonly section = this.route.snapshot.routeConfig?.path;
+  readonly activity = this.route.parent?.snapshot.data['activity'] as ActivityPage | undefined;
+  readonly calendarLink = this.activity ? ['/activites', this.activity.slug, 'calendrier'] : ['/calendrier'];
+
+  private readonly waitlistsService = inject(WaitlistsService);
+  readonly waitlists = signal<WaitlistEntry[]>([]);
+  readonly changingEntry = signal(false);
+  readonly entryStatus = WaitlistEntryStatus;
+  readonly waitlistLabels: Record<WaitlistEntryStatus, string> = {
+    Registered: 'En attente',
+    Accepted: 'Réservation confirmée',
+    Canceled: 'Inscription annulée',
+    Failed: 'Aucune réservation obtenue'
+  };
+
+  changeWaitlist(entry: WaitlistEntry): void {
+    if (this.changingEntry()) return;
+    this.changingEntry.set(true);
+    const change = entry.canRestore ? this.waitlistsService.restore(entry.id) : this.waitlistsService.cancel(entry.id);
+    change.pipe(finalize(() => this.changingEntry.set(false))).subscribe({
+      next: () => this.loadReservations(),
+      error: (error: HttpErrorResponse) => {
+        this.snackBar.open(error.error?.message ?? 'Impossible de modifier cette inscription.', 'OK');
+        this.loadReservations();
+      }
+    });
+  }
 
   readonly reservations = signal<MyReservation[]>([]);
   readonly loadingReservations = signal(false);
@@ -44,15 +71,16 @@ export class ActivityInformationComponent implements OnInit {
   ));
 
   ngOnInit(): void {
-    if (this.section === 'reservation' && this.auth.accessToken) this.loadReservations();
+    if (this.auth.accessToken) this.loadReservations();
   }
 
   loadReservations(): void {
     this.loadingReservations.set(true);
     this.reservationsError.set('');
-    this.reservationsService.getMine().subscribe({
+    forkJoin({ reservations: this.reservationsService.getMine(), waitlists: this.waitlistsService.mine() }).subscribe({
       next: (items) => {
-        this.reservations.set(items);
+        this.reservations.set(items.reservations.filter(item => !this.activity || item.activityName === this.activity.name));
+        this.waitlists.set(items.waitlists.filter(item => !this.activity || item.activityName === this.activity.name));
         this.loadingReservations.set(false);
       },
       error: () => {

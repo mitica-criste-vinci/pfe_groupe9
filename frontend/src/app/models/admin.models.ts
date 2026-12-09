@@ -1,3 +1,4 @@
+import { SessionStatus } from './session.model';
 export interface Participant {
   reservationId: number;
   userId: string | null;
@@ -17,7 +18,7 @@ export interface SessionParticipants {
   startsAtUtc: string;
   durationMinutes: number;
   capacity: number;
-  status: string;
+  status: SessionStatus;
   participantCount: number;
   participants: Participant[];
 }

@@ -4,14 +4,11 @@ import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angu
 import { Router } from '@angular/router';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDividerModule } from '@angular/material/divider';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MemberProfile } from '../../../models/profile.model';
 import { AuthService } from '../../../services/auth.service';
@@ -45,18 +42,15 @@ const matchingPasswords: ValidatorFn = (control) => {
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
-    MatCardModule,
     MatCheckboxModule,
-    MatDividerModule,
     MatExpansionModule,
     MatFormFieldModule,
     MatInputModule,
     MatIconModule,
-    MatListModule,
     MatProgressSpinnerModule
   ],
   templateUrl: './account.component.html',
-  styleUrl: '../../../styles/auth-pages.css'
+  styleUrl: './account.component.css'
 })
 export class AccountComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder).nonNullable;
