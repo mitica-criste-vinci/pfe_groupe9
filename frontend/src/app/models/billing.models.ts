@@ -11,6 +11,8 @@ export interface Plan {
   validityDays: number;
   priceCents: number;
   pricePerSessionCents: number;
+  /** Formule combinée (ex. 5 Aquabike + 5 Aquapower) : seconde activité. */
+  secondaryActivityId?: number | null;
 }
 
 export interface Subscription {
@@ -33,6 +35,9 @@ export interface Subscription {
   creditsReserved: number;
   /** Acheté par anticipation : sa date de début dépend des réservations du précédent. */
   isAnticipated: boolean;
+  /** Combiné : seconde activité et séances par activité. */
+  secondaryActivityId?: number | null;
+  parts?: ActivityCredits[] | null;
 }
 
 /** Peut-on acheter une formule de cette activité maintenant ? */
@@ -43,6 +48,8 @@ export interface PurchaseAvailability {
   anticipated: boolean;
   availableFromUtc: string | null;
   message: string | null;
+  /** Renseigné pour l’achat d’un combiné. */
+  secondaryActivityId?: number | null;
 }
 
 export interface Payment {
@@ -148,4 +155,23 @@ export interface DailySummary {
   byMethod: SummaryLine[];
   byStaff: SummaryLine[];
   payments: Payment[];
+}
+
+/** Séances d’un combiné pour une de ses activités. */
+export interface ActivityCredits {
+  activityId: number;
+  activityName: string;
+  creditsGranted: number;
+  creditsUsed: number;
+  creditsReserved: number;
+  creditsRemaining: number;
+}
+
+/** Disponibilité d’achat correspondant à une formule (simple ou combinée). */
+export function purchaseForPlan(
+  purchase: PurchaseAvailability[] | undefined,
+  plan: { activityId: number; secondaryActivityId?: number | null }
+): PurchaseAvailability | null {
+  return purchase?.find(item => item.activityId === plan.activityId
+    && (item.secondaryActivityId ?? null) === (plan.secondaryActivityId ?? null)) ?? null;
 }

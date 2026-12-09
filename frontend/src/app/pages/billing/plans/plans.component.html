@@ -19,8 +19,9 @@
       <div>
         <h2>Vous avez déjà un abonnement {{ current.activityName }} actif</h2>
         <p>
-          Il vous reste <strong>{{ current.creditsRemaining }} séance{{ current.creditsRemaining > 1 ? 's' : '' }} libre{{ current.creditsRemaining > 1 ? 's' : '' }}</strong>,
-          valable{{ current.creditsRemaining > 1 ? 's' : '' }} jusqu’au <strong>{{ formatDate(current.expiresAtUtc) }}</strong>.
+          @let remaining = remainingHere();
+          Il vous reste <strong>{{ remaining }} séance{{ remaining > 1 ? 's' : '' }} {{ activity.name }} libre{{ remaining > 1 ? 's' : '' }}</strong>,
+          valable{{ remaining > 1 ? 's' : '' }} jusqu’au <strong>{{ formatDate(current.expiresAtUtc) }}</strong>.
         </p>
         @if (purchase()?.canBuy && purchase()?.anticipated) {
           <p>
@@ -65,6 +66,39 @@
         </article>
       }
     </section>
+
+    @if (comboPlans().length) {
+      <section class="combo" aria-labelledby="combo-title">
+        <div class="combo-head">
+          <h2 id="combo-title">Formules combinées {{ comboPlans()[0].activityName }}</h2>
+          <p>
+            Les séances sont partagées moitié-moitié entre les deux activités. Un combiné remplace
+            les abonnements {{ comboPlans()[0].activityName.split(' + ').join(' et ') }} : ils ne peuvent pas être en cours en même temps.
+          </p>
+          @if (comboPurchase()?.canBuy && comboPurchase()?.anticipated) {
+            <p class="combo-note">Votre combiné commencera à la suite de votre abonnement en cours, et vous pourrez réserver vos séances dès maintenant.</p>
+          } @else if (comboPurchase()?.message; as message) {
+            <p class="combo-note">{{ message }}</p>
+          }
+        </div>
+        <div class="grid combo-grid">
+          @for (plan of comboPlans(); track plan.id) {
+            <article class="card">
+              <h3 class="credits"><strong>{{ plan.creditsGranted }}</strong> séances</h3>
+              <p class="combo-split">{{ comboLabel(plan) }}</p>
+              <p class="validity">Valables {{ validityLabel(plan.validityDays) }}</p>
+              <p class="price">{{ money(plan.priceCents) }}</p>
+              <p class="per">soit {{ money(plan.pricePerSessionCents) }} la séance</p>
+              <button class="btn btn-primary btn-block" type="button"
+                      [disabled]="comboBlocked() || payingPlanId() !== null"
+                      (click)="pay(plan)">
+                @if (payingPlanId() === plan.id) { <span class="spinner" aria-hidden="true"></span> Ouverture… } @else { Payer en ligne }
+              </button>
+            </article>
+          }
+        </div>
+      </section>
+    }
 
     @if (singlePlan(); as single) {
       <section class="single">

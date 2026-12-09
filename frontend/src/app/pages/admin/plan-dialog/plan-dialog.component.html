@@ -4,6 +4,20 @@
     <p class="info">Cette formule a déjà été vendue {{ data.plan?.soldCount }} fois : le nombre de séances et la durée sont figés pour ne pas modifier les abonnements en cours. Le nouveau prix s’appliquera aux prochaines ventes.</p>
   }
 
+  <label class="combo-field">
+    <span>Combiner avec</span>
+    <select [value]="secondaryActivityId() ?? ''" (change)="secondaryActivityId.set(secondaryFrom($event))" [disabled]="locked">
+      <option value="">Aucune (formule {{ data.activityName }} seule)</option>
+      @for (activity of data.otherActivities; track activity.id) {
+        <option [value]="activity.id" [selected]="activity.id === secondaryActivityId()">{{ activity.name }}</option>
+      }
+    </select>
+    @if (secondaryActivityId()) {
+      <small>Formule combinée : {{ credits() / 2 }} séances {{ data.activityName }} + {{ credits() / 2 }} séances {{ secondaryName() }}. Un client ne peut pas avoir en même temps un combiné et un abonnement de l’une de ces activités.</small>
+    }
+    @if (oddCombo()) { <small class="error">Choisissez un nombre de séances pair pour un combiné.</small> }
+  </label>
+
   <div class="grid">
     <mat-form-field appearance="outline">
       <mat-label>Nombre de séances</mat-label>

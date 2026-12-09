@@ -627,12 +627,17 @@ namespace Kineline.Api.Migrations
                     b.Property<int>("PriceCents")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("SecondaryActivityId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("ValidityDays")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ActivityId");
+
+                    b.HasIndex("SecondaryActivityId");
 
                     b.ToTable("SubscriptionPlan", (string)null);
                 });
@@ -980,7 +985,14 @@ namespace Kineline.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Kineline.Api.Data.Entities.Activity", "SecondaryActivity")
+                        .WithMany()
+                        .HasForeignKey("SecondaryActivityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Activity");
+
+                    b.Navigation("SecondaryActivity");
                 });
 
             modelBuilder.Entity("Kineline.Api.Data.Entities.WaitlistEntry", b =>

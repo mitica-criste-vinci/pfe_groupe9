@@ -21,7 +21,9 @@ public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db
                 request.Id,
                 request.ClientSubscriptionId,
                 request.ClientSubscription.SubscriptionPlan.Name,
-                request.ClientSubscription.SubscriptionPlan.Activity.Name,
+                request.ClientSubscription.SubscriptionPlan.SecondaryActivity != null
+                    ? request.ClientSubscription.SubscriptionPlan.Activity.Name + " + " + request.ClientSubscription.SubscriptionPlan.SecondaryActivity.Name
+                    : request.ClientSubscription.SubscriptionPlan.Activity.Name,
                 request.Category,
                 request.StartsOn,
                 request.EndsOn,
@@ -120,7 +122,9 @@ public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db
                 ClientName = request.ClientSubscription.User.FirstName + " " + request.ClientSubscription.User.LastName,
                 ClientEmail = request.ClientSubscription.User.Email ?? "",
                 PlanName = request.ClientSubscription.SubscriptionPlan.Name,
-                ActivityName = request.ClientSubscription.SubscriptionPlan.Activity.Name,
+                ActivityName = request.ClientSubscription.SubscriptionPlan.SecondaryActivity != null
+                    ? request.ClientSubscription.SubscriptionPlan.Activity.Name + " + " + request.ClientSubscription.SubscriptionPlan.SecondaryActivity.Name
+                    : request.ClientSubscription.SubscriptionPlan.Activity.Name,
                 request.Category,
                 request.StartsOn,
                 request.EndsOn,

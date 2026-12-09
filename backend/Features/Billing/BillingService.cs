@@ -26,19 +26,22 @@ public sealed class BillingService(
     {
         return await db.SubscriptionPlans
             .Where(plan => plan.IsActive && plan.Activity.IsActive
-                && (activityId == null || plan.ActivityId == activityId))
+                && (plan.SecondaryActivity == null || plan.SecondaryActivity.IsActive)
+                && (activityId == null || plan.ActivityId == activityId || plan.SecondaryActivityId == activityId))
             .OrderBy(plan => plan.ActivityId)
+            .ThenBy(plan => plan.SecondaryActivityId != null)
             .ThenBy(plan => plan.CreditsGranted)
             .ThenBy(plan => plan.ValidityDays)
             .Select(plan => new PlanDto(
                 plan.Id,
                 plan.ActivityId,
-                plan.Activity.Name,
+                plan.SecondaryActivity != null ? plan.Activity.Name + " + " + plan.SecondaryActivity.Name : plan.Activity.Name,
                 plan.Name,
                 plan.CreditsGranted,
                 plan.ValidityDays,
                 plan.PriceCents,
-                plan.CreditsGranted > 0 ? plan.PriceCents / plan.CreditsGranted : plan.PriceCents))
+                plan.CreditsGranted > 0 ? plan.PriceCents / plan.CreditsGranted : plan.PriceCents,
+                plan.SecondaryActivityId))
             .ToListAsync(ct);
     }
 
@@ -67,13 +70,37 @@ public sealed class BillingService(
         var purchase = new List<PurchaseAvailabilityDto>();
         foreach (var activity in activities)
         {
-            var decision = await SubscriptionChain.CheckPurchase(db, userId, activity.Id, activity.Name, ct);
+            var decision = await SubscriptionChain.CheckPurchase(db, userId, [activity.Id], $"abonnement {activity.Name}", ct);
             purchase.Add(new PurchaseAvailabilityDto(
                 activity.Id,
                 decision.Allowed,
                 decision.PreviousSubscriptionId is not null,
                 decision.AvailableFromUtc,
                 decision.Message));
+        }
+
+        // Une entrée par paire d’activités vendue en combiné.
+        var combos = await db.SubscriptionPlans
+            .Where(plan => plan.IsActive && plan.SecondaryActivityId != null)
+            .Select(plan => new
+            {
+                plan.ActivityId,
+                SecondaryActivityId = plan.SecondaryActivityId!.Value,
+                Name = plan.Activity.Name + " + " + plan.SecondaryActivity!.Name
+            })
+            .Distinct()
+            .ToListAsync(ct);
+        foreach (var combo in combos)
+        {
+            var decision = await SubscriptionChain.CheckPurchase(
+                db, userId, [combo.ActivityId, combo.SecondaryActivityId], $"combiné {combo.Name}", ct);
+            purchase.Add(new PurchaseAvailabilityDto(
+                combo.ActivityId,
+                decision.Allowed,
+                decision.PreviousSubscriptionId is not null,
+                decision.AvailableFromUtc,
+                decision.Message,
+                combo.SecondaryActivityId));
         }
 
         return new ClientBillingOverview(client, subscriptions, payments, purchase);
@@ -121,7 +148,7 @@ public sealed class BillingService(
         if (!PaymentMethods.IsProvider(method))
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.Invalid, "Moyen de paiement invalide.");
 
-        var plan = await db.SubscriptionPlans.Include(p => p.Activity)
+        var plan = await db.SubscriptionPlans.Include(p => p.Activity).Include(p => p.SecondaryActivity)
             .SingleOrDefaultAsync(p => p.Id == planId && p.IsActive && p.Activity.IsActive, ct);
         if (plan is null)
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.NotFound, "Cette formule n’est pas disponible.");
@@ -129,7 +156,7 @@ public sealed class BillingService(
         if (!await db.Users.AnyAsync(user => user.Id == userId && user.IsActive, ct))
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.NotFound, "Client introuvable.");
 
-        var decision = await SubscriptionChain.CheckPurchase(db, userId, plan.ActivityId, plan.Activity.Name, ct);
+        var decision = await SubscriptionChain.CheckPurchase(db, userId, plan, ct);
         if (!decision.Allowed)
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.Conflict, decision.Message!);
 
@@ -150,7 +177,7 @@ public sealed class BillingService(
                 reusable.Id, reusable.ProviderSessionId!, CheckoutUrl(reusable.ProviderSessionId!), reusable.ExpiresAtUtc!.Value));
 
         // Un seul paiement en cours par client et par activité : les anciennes tentatives sont annulées.
-        await CancelPendingForActivity(userId, plan.ActivityId, "Remplacé par un nouveau paiement.", ct);
+        await CancelPendingForActivity(userId, plan, "Remplacé par un nouveau paiement.", ct);
 
         var payment = new Payment
         {
@@ -176,6 +203,7 @@ public sealed class BillingService(
     {
         var payment = await db.Payments
             .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan.Activity)
+            .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan!.SecondaryActivity)
             .Include(p => p.User)
             .SingleOrDefaultAsync(p => p.ProviderSessionId == sessionId, ct);
         if (payment?.SubscriptionPlan is null || payment.User is null) return null;
@@ -190,7 +218,7 @@ public sealed class BillingService(
             payment.Method,
             payment.AmountCents,
             plan.Name,
-            plan.Activity.Name,
+            plan.SecondaryActivity is not null ? $"{plan.Activity.Name} + {plan.SecondaryActivity.Name}" : plan.Activity.Name,
             plan.CreditsGranted,
             plan.ValidityDays,
             // Page publique (QR scanné par un proche) : on n’expose que le prénom et l’initiale.
@@ -263,7 +291,7 @@ public sealed class BillingService(
         if (!PaymentMethods.IsDesk(request.Method))
             return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.Invalid, "Choisissez « Espèces » ou « Carte ».");
 
-        var plan = await db.SubscriptionPlans.Include(p => p.Activity)
+        var plan = await db.SubscriptionPlans.Include(p => p.Activity).Include(p => p.SecondaryActivity)
             .SingleOrDefaultAsync(p => p.Id == request.PlanId && p.IsActive && p.Activity.IsActive, ct);
         if (plan is null)
             return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.NotFound, "Cette formule n’est pas disponible.");
@@ -277,12 +305,12 @@ public sealed class BillingService(
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await LockClient(request.UserId, ct);
 
-        var decision = await SubscriptionChain.CheckPurchase(db, request.UserId, plan.ActivityId, plan.Activity.Name, ct);
+        var decision = await SubscriptionChain.CheckPurchase(db, request.UserId, plan, ct);
         if (!decision.Allowed)
             return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.Conflict, decision.Message!);
 
         // Si le client avait commencé à payer en ligne (ou par QR) pour cette activité, on clôture cette tentative.
-        await CancelPendingForActivity(request.UserId, plan.ActivityId, "Réglé à l’accueil.", ct);
+        await CancelPendingForActivity(request.UserId, plan, "Réglé à l’accueil.", ct);
 
         var now = DateTimeOffset.UtcNow;
         var subscription = NewSubscription(request.UserId, plan, now, decision.PreviousSubscriptionId);
@@ -371,6 +399,7 @@ public sealed class BillingService(
 
         var payment = await db.Payments.AsNoTracking()
             .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan.Activity)
+            .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan!.SecondaryActivity)
             .SingleAsync(p => p.Id == paymentId, ct);
         if (payment.SubscriptionPlan is null || payment.UserId is null) return;
 
@@ -378,7 +407,7 @@ public sealed class BillingService(
 
         var now = DateTimeOffset.UtcNow;
         var plan = payment.SubscriptionPlan;
-        var decision = await SubscriptionChain.CheckPurchase(db, payment.UserId, plan.ActivityId, plan.Activity.Name, ct);
+        var decision = await SubscriptionChain.CheckPurchase(db, payment.UserId, plan, ct);
         if (!decision.Allowed)
         {
             // Le client a été servi entre-temps (par ex. à l’accueil). Avec un vrai prestataire,
@@ -421,9 +450,14 @@ public sealed class BillingService(
     private Task LockClient(string userId, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({userId}))", ct);
 
-    private async Task CancelPendingForActivity(string userId, int activityId, string reason, CancellationToken ct)
+    /// <summary>Annule les paiements en attente des formules qui partagent une activité avec celle-ci.</summary>
+    private async Task CancelPendingForActivity(string userId, SubscriptionPlan bought, string reason, CancellationToken ct)
     {
-        var planIds = db.SubscriptionPlans.Where(plan => plan.ActivityId == activityId).Select(plan => (int?)plan.Id);
+        var activities = SubscriptionChain.ActivitiesOf(bought).ToList();
+        var planIds = db.SubscriptionPlans
+            .Where(plan => activities.Contains(plan.ActivityId)
+                || (plan.SecondaryActivityId != null && activities.Contains(plan.SecondaryActivityId.Value)))
+            .Select(plan => (int?)plan.Id);
         await db.Payments
             .Where(p => p.UserId == userId
                 && p.Status == PaymentStatuses.Pending
@@ -485,7 +519,9 @@ public sealed class BillingService(
                 cs.SubscriptionPlanId,
                 PlanName = cs.SubscriptionPlan.Name,
                 cs.SubscriptionPlan.ActivityId,
+                cs.SubscriptionPlan.SecondaryActivityId,
                 ActivityName = cs.SubscriptionPlan.Activity.Name,
+                SecondaryActivityName = cs.SubscriptionPlan.SecondaryActivity != null ? cs.SubscriptionPlan.SecondaryActivity.Name : null,
                 CreditsGranted = cs.SubscriptionPlan.CreditsGranted + cs.Adjustments
                     .Where(a => a.Kind == AdjustmentKinds.Credits && a.Reason != AdjustmentReasons.ReservationCancelled)
                     .Sum(a => a.CreditsDelta),
@@ -500,6 +536,16 @@ public sealed class BillingService(
                 CreditsReserved = cs.Reservations
                     .Where(r => r.CancelledAtUtc == null && r.Session.StartsAtUtc > now)
                     .Sum(r => (int?)r.PartySize) ?? 0,
+                // Pour un combiné : séances par activité.
+                Usage = cs.Reservations
+                    .Where(r => r.CancelledAtUtc == null || r.Status == ReservationStatuses.LateCancelled)
+                    .Select(r => new
+                    {
+                        r.Session.ActivityId,
+                        r.PartySize,
+                        Used = r.Session.StartsAtUtc <= now || r.Status == ReservationStatuses.LateCancelled
+                    })
+                    .ToList(),
                 Payment = cs.Payments
                     .Where(p => p.Status == PaymentStatuses.Paid)
                     .Select(p => new { p.AmountCents, p.PaidAtUtc, p.Method })
@@ -507,12 +553,29 @@ public sealed class BillingService(
             })
             .ToListAsync(ct);
 
+        List<ActivityCreditsDto>? PartsOf(
+            int activityId, string activityName, int? secondaryId, string? secondaryName, int granted,
+            IEnumerable<(int ActivityId, int PartySize, bool Used)> usage)
+        {
+            if (secondaryId is null || secondaryName is null) return null;
+            var credits = SubscriptionChain.CreditsByActivity(activityId, secondaryId, granted);
+            var items = usage.ToList();
+            return [Part(activityId, activityName), Part(secondaryId.Value, secondaryName)];
+
+            ActivityCreditsDto Part(int id, string name)
+            {
+                var used = items.Where(item => item.ActivityId == id && item.Used).Sum(item => item.PartySize);
+                var reserved = items.Where(item => item.ActivityId == id && !item.Used).Sum(item => item.PartySize);
+                return new ActivityCreditsDto(id, name, credits[id], used, reserved, Math.Max(0, credits[id] - used - reserved));
+            }
+        }
+
         return rows.Select(row => (row.UserId, new SubscriptionDto(
             row.Id,
             row.SubscriptionPlanId,
             row.PlanName,
             row.ActivityId,
-            row.ActivityName,
+            row.SecondaryActivityName is null ? row.ActivityName : $"{row.ActivityName} + {row.SecondaryActivityName}",
             row.CreditsGranted,
             row.CreditsRemaining,
             row.StartsAtUtc,
@@ -523,7 +586,10 @@ public sealed class BillingService(
             row.Payment?.Method,
             row.CreditsUsed,
             row.CreditsReserved,
-            row.PreviousSubscriptionId is not null))).ToList();
+            row.PreviousSubscriptionId is not null,
+            row.SecondaryActivityId,
+            PartsOf(row.ActivityId, row.ActivityName, row.SecondaryActivityId, row.SecondaryActivityName, row.CreditsGranted,
+                row.Usage.Select(item => (item.ActivityId, item.PartySize, item.Used)))))).ToList();
     }
 
     /// <summary>
@@ -546,7 +612,11 @@ public sealed class BillingService(
             .Select(p => new PaymentDto(
                 p.Id,
                 p.SubscriptionPlan != null ? p.SubscriptionPlan.Name : null,
-                p.SubscriptionPlan != null ? p.SubscriptionPlan.Activity.Name : null,
+                p.SubscriptionPlan != null
+                    ? (p.SubscriptionPlan.SecondaryActivity != null
+                        ? p.SubscriptionPlan.Activity.Name + " + " + p.SubscriptionPlan.SecondaryActivity.Name
+                        : p.SubscriptionPlan.Activity.Name)
+                    : null,
                 p.AmountCents,
                 p.Method,
                 p.Status,
