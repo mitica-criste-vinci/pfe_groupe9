@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 :root {
   --page-surface: #eff8f8;
   --accent-soft: #dff2f3;
@@ -15,6 +15,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  /* Angular Material sets body { height: 100% }: let the body grow with the page so its background reaches the bottom. */
+  height: auto;
 }
 .page { max-width: 760px; margin: 0 auto; padding: 64px 24px; }
 h1, h2, h3 { font-family: 'Manrope', sans-serif; }

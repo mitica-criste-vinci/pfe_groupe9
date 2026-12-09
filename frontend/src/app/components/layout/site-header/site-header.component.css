@@ -3,7 +3,7 @@ mat-toolbar {
   min-height: 80px;
   flex-wrap: wrap;
   gap: .5rem 1.25rem;
-  padding: .75rem max(1rem, calc((100% - 96rem) / 2));
+  padding: .75rem clamp(1rem, 2vw, 2rem);
   border-bottom: 1px solid var(--panel-border);
   background: white;
   color: var(--accent-ink);
