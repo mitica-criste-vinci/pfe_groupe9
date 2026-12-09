@@ -78,6 +78,7 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
 .calendar-session:hover { background: var(--accent-soft); text-decoration: underline; }
 .calendar-session time, .activity-name { font-weight: 700; }
 .calendar-session .availability { font-size: .75rem; }
+.calendar-session.overdue { background: #f0f1f2; border-color: #899096; color: #464c50; }
 .calendar-session.unavailable { background: #faece7; border-color: #a65138; color: #723b2a; }
 .session-actions { display: grid; gap: 4px; }
 .reserve-link { display: flex; min-height: 34px; align-items: center; justify-content: center; padding: 4px 8px;
