@@ -6,8 +6,8 @@ import { catchError, distinctUntilChanged, forkJoin, map, of, startWith, switchM
 import { ActivityPage } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
-import { Session, isCancelled, remainingPlaces } from '../../models/session.model';
 import { ClosurePeriod } from '../../models/closure-period.models';
+import { Session, unavailableSessionLabel, isCancelled, remainingPlaces } from '../../models/session.model';
 import { AuthService } from '../../services/auth.service';
 import { ClosurePeriodsService } from '../../services/closure-periods.service';
 

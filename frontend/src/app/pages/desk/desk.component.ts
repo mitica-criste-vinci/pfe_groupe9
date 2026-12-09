@@ -3,8 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import QRCode from 'qrcode';
 import {
-  ClientBillingOverview, DailySummary, DeskClient, DeskNewClient, Plan, Subscription
+  ClientBillingOverview, DailySummary, DeskClient, DeskNewClient, Plan, Subscription, purchaseForPlan
 } from '../../models/billing.models';
+
+/** Onglet de vente : une activité, ou un combiné de deux activités. */
+interface SaleTab { key: string; activityId: number; secondaryActivityId: number | null; name: string; }
+
+const tabKey = (activityId: number, secondaryActivityId?: number | null) => `${activityId}|${secondaryActivityId ?? ''}`;
 import { AuthService } from '../../services/auth.service';
 import { BillingService } from '../../services/billing.service';
 import {
@@ -37,8 +42,21 @@ export class DeskComponent {
   /** Activités en vente, déduites des formules : une activité créée par un gestionnaire apparaît ici automatiquement. */
   readonly activities = computed(() => {
     const map = new Map<number, { id: number; name: string }>();
-    for (const plan of this.plans()) if (!map.has(plan.activityId)) map.set(plan.activityId, { id: plan.activityId, name: plan.activityName });
+    for (const plan of this.plans()) {
+      if (!plan.secondaryActivityId && !map.has(plan.activityId)) map.set(plan.activityId, { id: plan.activityId, name: plan.activityName });
+    }
     return [...map.values()].sort((a, b) => a.id - b.id);
+  });
+  /** Onglets de vente : chaque activité, puis les combinés. */
+  readonly tabs = computed<SaleTab[]>(() => {
+    const tabs: SaleTab[] = this.activities().map(a => ({ key: tabKey(a.id), activityId: a.id, secondaryActivityId: null, name: a.name }));
+    for (const plan of this.plans()) {
+      const key = tabKey(plan.activityId, plan.secondaryActivityId);
+      if (plan.secondaryActivityId && !tabs.some(tab => tab.key === key)) {
+        tabs.push({ key, activityId: plan.activityId, secondaryActivityId: plan.secondaryActivityId, name: `Combiné ${plan.activityName}` });
+      }
+    }
+    return tabs;
   });
   readonly money = money;
   readonly formatDate = formatDate;
@@ -67,7 +85,8 @@ export class DeskComponent {
 
   // 2. Formule
   readonly plans = signal<Plan[]>([]);
-  readonly activityId = signal<number>(1);
+  readonly tabKey = signal<string>(tabKey(1));
+  readonly saleTab = computed(() => this.tabs().find(item => item.key === this.tabKey()) ?? null);
   readonly planId = signal<number | null>(null);
 
   // 3. Paiement
@@ -88,17 +107,24 @@ export class DeskComponent {
 
   readonly activeByActivity = computed(() => {
     const map = new Map<number, Subscription>();
-    for (const sub of this.client()?.subscriptions ?? []) if (sub.state === 'Active') map.set(sub.activityId, sub);
+    for (const sub of this.client()?.subscriptions ?? []) {
+      if (sub.state !== 'Active') continue;
+      map.set(sub.activityId, sub);
+      if (sub.secondaryActivityId) map.set(sub.secondaryActivityId, sub);
+    }
     return map;
   });
-  /** Règle d’achat calculée par le serveur pour l’activité choisie (achat normal, anticipé ou bloqué). */
-  readonly purchase = computed(() =>
-    this.client()?.purchase.find(item => item.activityId === this.activityId()) ?? null);
+  /** Règle d’achat calculée par le serveur pour l’onglet choisi (achat normal, anticipé ou bloqué). */
+  readonly purchase = computed(() => {
+    const tab = this.saleTab();
+    return tab ? purchaseForPlan(this.client()?.purchase, tab) : null;
+  });
   readonly blockingSubscription = computed(() => {
     const purchase = this.purchase();
     return purchase && !purchase.canBuy ? purchase : null;
   });
-  readonly activityPlans = computed(() => this.plans().filter(plan => plan.activityId === this.activityId()));
+  readonly activityPlans = computed(() =>
+    this.plans().filter(plan => tabKey(plan.activityId, plan.secondaryActivityId) === this.tabKey()));
   readonly plan = computed(() => this.plans().find(plan => plan.id === this.planId()) ?? null);
   readonly changeDue = computed(() => {
     const plan = this.plan();
@@ -120,7 +146,7 @@ export class DeskComponent {
 
   constructor() {
     this.billing.getPlans().subscribe({
-      next: plans => { this.plans.set(plans); const first = this.activities()[0]; if (first) this.activityId.set(first.id); }
+      next: plans => { this.plans.set(plans); const first = this.tabs()[0]; if (first) this.tabKey.set(first.key); }
     });
     inject(DestroyRef).onDestroy(() => { this.stopPolling(); clearTimeout(this.searchTimer); });
   }
@@ -148,10 +174,10 @@ export class DeskComponent {
       next: overview => {
         this.client.set(overview);
         // On propose d’emblée la première activité pour laquelle le client peut acheter.
-        const list = this.activities();
-        const free = list.find(a => overview.purchase.find(p => p.activityId === a.id)?.canBuy !== false);
+        const list = this.tabs();
+        const free = list.find(tab => purchaseForPlan(overview.purchase, tab)?.canBuy !== false);
         const first = free ?? list[0];
-        if (first) this.activityId.set(first.id);
+        if (first) this.tabKey.set(first.key);
       },
       error: error => this.searchError.set(apiError(error))
     });
@@ -196,9 +222,9 @@ export class DeskComponent {
   }
 
   // ───── Formule ─────
-  selectActivity(id: number): void {
+  selectTab(key: string): void {
     if (this.qr()) return;
-    this.activityId.set(id);
+    this.tabKey.set(key);
     this.planId.set(null);
     this.method.set(null);
     this.error.set('');

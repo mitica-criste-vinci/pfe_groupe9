@@ -79,8 +79,10 @@
               @for (activity of activities(); track activity.id) {
                 @if (activeByActivity().get(activity.id); as sub) {
                   <li class="ok">
+                    @let part = sub.parts?.find(item => item.activityId === activity.id);
+                    @let left = part ? part.creditsRemaining : sub.creditsRemaining;
                     <strong>{{ activity.name }}</strong>
-                    <span>{{ sub.creditsRemaining }} séance{{ sub.creditsRemaining > 1 ? 's' : '' }} · jusqu’au {{ formatDate(sub.expiresAtUtc) }}</span>
+                    <span>{{ left }} séance{{ left > 1 ? 's' : '' }}{{ part ? ' (combiné)' : '' }} · jusqu’au {{ formatDate(sub.expiresAtUtc) }}</span>
                   </li>
                 } @else {
                   <li class="none"><strong>{{ activity.name }}</strong><span>Aucun abonnement valide</span></li>
@@ -141,11 +143,11 @@
           <h2 id="plan-title"><span class="num">2</span> Formule</h2>
 
           <div class="activity-tabs" role="tablist">
-            @for (activity of activities(); track activity.id) {
-              <button type="button" role="tab" [attr.aria-selected]="activityId() === activity.id" [class.on]="activityId() === activity.id"
-                      [disabled]="!client() || !!qr()" (click)="selectActivity(activity.id)">
-                {{ activity.name }}
-                @if (activeByActivity().has(activity.id)) { <span class="dot" aria-label="abonnement actif"></span> }
+            @for (t of tabs(); track t.key) {
+              <button type="button" role="tab" [attr.aria-selected]="tabKey() === t.key" [class.on]="tabKey() === t.key"
+                      [disabled]="!client() || !!qr()" (click)="selectTab(t.key)">
+                {{ t.name }}
+                @if (!t.secondaryActivityId && activeByActivity().has(t.activityId)) { <span class="dot" aria-label="abonnement actif"></span> }
               </button>
             }
           </div>
@@ -165,6 +167,7 @@
                       [disabled]="!client() || !!blockingSubscription() || !!qr()" (click)="selectPlan(p)">
                 <span class="plan-credits">{{ p.creditsGranted }}</span>
                 <span class="plan-name">{{ p.creditsGranted > 1 ? 'séances' : 'séance' }} · {{ validityLabel(p.validityDays) }}</span>
+                @if (p.secondaryActivityId) { <span class="plan-name">{{ p.creditsGranted / 2 }} + {{ p.creditsGranted / 2 }}</span> }
                 <strong class="plan-price">{{ money(p.priceCents) }}</strong>
               </button>
             }

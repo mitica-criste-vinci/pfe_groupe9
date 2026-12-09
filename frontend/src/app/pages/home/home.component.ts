@@ -9,7 +9,6 @@ import { activityPages } from '../../config/activities';
 })
 export class HomeComponent {
   readonly shortcuts = [
-    { title: 'Mon abonnement', path: 'abonnement' },
     { title: 'Mes réservations', path: 'reservation' }
   ];
   readonly activities = activityPages;

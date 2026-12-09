@@ -13,10 +13,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
     {
         IQueryable<Session> query = db.Sessions;
 
-        if (filters.ActivityId != null)
-        {
-            query = query.Where(session => session.ActivityId == filters.ActivityId);
-        }
+        if (filters.ActivityId != null) query = query.Where(session => session.ActivityId == filters.ActivityId);
 
         var brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
 
@@ -77,22 +74,34 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
         var startUtc = ToUtcMidnight(from, brussels);
         var endUtc = ToUtcMidnight(to, brussels);
 
+        // Keep the closure snapshot consistent and avoid overwriting a concurrent cancellation.
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.RepeatableRead, ct);
+
         var slots = await db.ActivitySchedules
             .Where(slot => db.Activities.Any(activity => activity.Id == slot.ActivityId && activity.IsActive))
             .ToListAsync(ct);
+
         var slotsByDay = slots.ToLookup(slot => slot.DayOfWeek);
         var closurePeriods = await db.ClosurePeriods
             .Where(period => period.StartsAtUtc < endUtc && period.EndsAtUtc > startUtc)
             .Select(period => new { period.StartsAtUtc, period.EndsAtUtc })
             .ToListAsync(ct);
 
-        var existingKeys = (await db.Sessions
-                .Where(session => session.StartsAtUtc >= startUtc &&
-                                  session.StartsAtUtc < endUtc)
-                .Select(session => new { session.ActivityId, session.StartsAtUtc })
-                .ToListAsync(ct))
-            .Select(session => (session.ActivityId, session.StartsAtUtc))
-            .ToHashSet();
+        var sessions = await db.Sessions
+            .Where(session => session.StartsAtUtc >= startUtc && session.StartsAtUtc < endUtc)
+            .ToListAsync(ct);
+        var existingKeys = sessions.Select(session => (session.ActivityId, session.StartsAtUtc)).ToHashSet();
+
+        // Include closures after midnight that overlap a session starting on the last day.
+        var maxMinutes = sessions.Select(session => session.DurationMinutes)
+            .Concat(slots.Select(slot => slot.DurationMinutes)).DefaultIfEmpty().Max();
+        var latestEndUtc = endUtc.AddMinutes(maxMinutes);
+        var closurePeriods = await db.ClosurePeriods
+            .Where(closure => closure.EndsAtUtc > startUtc && closure.StartsAtUtc < latestEndUtc)
+            .OrderBy(closure => closure.StartsAtUtc).ThenBy(closure => closure.Id)
+            .Select(closure => new { closure.StartsAtUtc, closure.EndsAtUtc, closure.ActivityIds, closure.Reason })
+            .ToListAsync(ct);
         var addedSessions = 0;
 
         for (var date = from; date < to; date = date.AddDays(1))
@@ -114,7 +123,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                     startsAtUtc >= period.StartsAtUtc && startsAtUtc < period.EndsAtUtc))
                     continue;
 
-                db.Sessions.Add(new Session
+                var session = new Session
                 {
                     ActivityId = slot.ActivityId,
                     StartsAtUtc = startsAtUtc,
@@ -122,13 +131,33 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                     Capacity = slot.Capacity,
                     CoachName = slot.CoachName,
                     Status = "Scheduled"
-                });
+                };
+                sessions.Add(session);
+                db.Sessions.Add(session);
                 addedSessions++;
             }
         }
 
-        if (addedSessions > 0)
-            await db.SaveChangesAsync(ct);
+        foreach (var session in sessions)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (session.Status != "Closed" && !(session.Status == "Scheduled" && session.CancellationReason is null))
+                continue;
+
+            var endsAtUtc = session.StartsAtUtc.AddMinutes(session.DurationMinutes);
+            var reasons = closurePeriods.Where(closure =>
+                    closure.StartsAtUtc < endsAtUtc && session.StartsAtUtc < closure.EndsAtUtc &&
+                    (closure.ActivityIds is null or { Length: 0 } || closure.ActivityIds.Contains(session.ActivityId)))
+                .Select(closure => closure.Reason)
+                .Distinct()
+                .ToArray();
+
+            session.Status = reasons.Length == 0 ? "Scheduled" : "Closed";
+            session.CancellationReason = reasons.Length == 0 ? null : string.Join(" · ", reasons);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return addedSessions;
     }
 

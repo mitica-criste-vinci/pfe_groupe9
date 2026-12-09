@@ -14,10 +14,14 @@
         <h2>{{ result.options.activityName }}</h2>
         <p>{{ dateTime(result.options.startsAtUtc, result.options.durationMinutes) }}</p>
       </div>
+      @if (unavailableSessionLabel(result.options); as label) {
+        <strong class="places full">{{ label }}</strong>
+      } @else {
       <strong class="places" [class.full]="availablePlaces() === 0">
         @if (availablePlaces() === 1) { 1 place libre }
         @else { {{ availablePlaces() }} places libres }
       </strong>
+      }
     </section>
 
     @if (unavailableMessage(); as message) {

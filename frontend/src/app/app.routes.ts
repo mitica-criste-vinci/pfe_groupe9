@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
 import { activityPages } from './config/activities';
 import { authGuard } from './guards/auth.guard';
 import { AccountComponent } from './pages/auth/account/account.component';
@@ -36,11 +37,13 @@ export const routes: Routes = [
       { path: '', loadComponent: () => import('./pages/activity/activity-landing.component').then(m => m.ActivityLandingComponent), title: `${activity.name} — Kineline` },
       { path: 'calendrier', data: { activity }, children: scheduleRoutes(`Calendrier · ${activity.name} — Kineline`) },
       { path: 'reservation', loadComponent: loadActivityInformation, title: `Réservation · ${activity.name} — Kineline` },
-      { path: 'abonnement', loadComponent: () => import('./pages/billing/plans/plans.component').then(m => m.PlansComponent), title: `Formules · ${activity.name} — Kineline` }
+      // Ancienne page par activité : toutes les formules sont maintenant sur /abonnements.
+      { path: 'abonnement', redirectTo: () => inject(Router).createUrlTree(['/abonnements'], { fragment: activity.slug }) }
     ],
     data: { activity },
     title: `${activity.name} — Kineline`
   })),
+  { path: 'abonnements', loadComponent: () => import('./pages/billing/plans/plans.component').then(m => m.PlansComponent), title: 'Abonnements — Kineline' },
   { path: 'seances/:id', redirectTo: 'calendrier/:id', pathMatch: 'full' },
   { path: 'admin', loadComponent: () => import('./pages/admin/admin-home/admin-home.component').then(m => m.AdminHomeComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Administration — Kineline' },
   { path: 'admin/seances', loadComponent: () => import('./pages/admin/admin-sessions/admin-sessions.component').then(m => m.AdminSessionsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Séances — Kineline' }, 

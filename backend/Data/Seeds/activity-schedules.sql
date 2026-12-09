@@ -66,4 +66,19 @@ JOIN "Activity" AS activity
   OR (slot.activity = 'Aquagym' AND lower(trim(activity."Name")) IN ('aquagym seniors', 'aquagym (seniors)'))
 ON CONFLICT ("ActivityId", "DayOfWeek", "LocalStartTime") DO NOTHING;
 
+-- Fédération Wallonie-Bruxelles school calendar: https://www.enseignement.be/calendrier-scolaire
+-- The end is exclusive. NULL ActivityIds applies the closure to every activity.
+WITH christmas_break AS (
+    SELECT TIMESTAMPTZ '2026-12-21 00:00 Europe/Brussels' AS starts_at,
+           TIMESTAMPTZ '2027-01-04 00:00 Europe/Brussels' AS ends_at
+)
+INSERT INTO "ClosurePeriod" ("StartsAtUtc", "EndsAtUtc", "Reason", "ActivityIds")
+SELECT starts_at, ends_at, 'Vacances de Noël', NULL
+FROM christmas_break
+WHERE NOT EXISTS (
+    SELECT 1 FROM "ClosurePeriod" AS closure
+    WHERE closure."StartsAtUtc" = starts_at AND closure."EndsAtUtc" = ends_at
+      AND coalesce(cardinality(closure."ActivityIds"), 0) = 0
+);
+
 COMMIT;
