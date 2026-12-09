@@ -84,3 +84,25 @@
 .activity-section.combo { padding: 26px; border: 1px solid var(--panel-border); border-radius: 20px; background: #f8fcfc; }
 .combo-split { margin: 8px 0 0; color: var(--accent-ink); font-weight: 700; }
 .single h3 { margin: 0 0 4px; font-size: 21px; }
+
+/* Téléphone : cartes compactes, séances à gauche et prix à droite, pour voir plusieurs formules d'un coup d'œil. */
+@media (max-width: 520px) {
+  .grid { gap: 16px; }
+  .card { display: grid; grid-template-columns: 1fr auto; grid-auto-flow: row dense; column-gap: 12px; align-items: start; padding: 22px 18px 18px; }
+  .card:hover { transform: none; }
+  .credits, .combo-split, .validity { grid-column: 1; }
+  .price, .per, .savings { grid-column: 2; justify-self: end; text-align: right; }
+  .credits { font-size: 17px; }
+  .credits strong { font-size: 40px; }
+  .validity { margin: 4px 0 0; font-size: 15px; }
+  .price { font-size: 30px; }
+  .per { font-size: 14px; }
+  .savings { margin-top: 6px; font-size: 13px; }
+  .card .btn-block { grid-column: 1 / -1; margin-top: 16px; min-height: 48px; }
+  .ribbon { left: 18px; }
+  .activity-section.combo { padding: 18px 14px; }
+  .activity-section { margin-top: 36px; }
+  .single { gap: 12px; padding: 18px; }
+  .single .btn { width: 100%; }
+  .desk { padding: 22px 20px; }
+}

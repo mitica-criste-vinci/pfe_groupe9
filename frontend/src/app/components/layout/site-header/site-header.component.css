@@ -55,6 +55,41 @@ nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   --mat-button-outlined-label-text-color: #effbfc;
   --mdc-outlined-button-label-text-color: #effbfc;
   --mdc-outlined-button-outline-color: rgb(255 255 255 / 65%);
+  --mat-button-outlined-outline-color: rgb(255 255 255 / 65%);
 }
+.account-nav .logout-button:not(:disabled) { color: #effbfc; border-color: rgb(255 255 255 / 65%); }
 
-@media (max-width: 720px) { mat-toolbar { gap: 8px; padding-inline: 16px; } .brand { margin-right: auto; } }
+/* Ordinateur : les liens restent alignés dans la barre, la cloche entre « Mes abonnements » et « Mon compte ». */
+.nav-links { display: contents; }
+.notifications-button { order: 1; color: #effbfc; }
+.account-button, .logout-button, .login-button, .register-button { order: 2; }
+.menu-toggle { display: none; color: #effbfc; }
+
+/* Mobile : logo, cloche et bouton menu sur une ligne ; les liens s'ouvrent en dessous. */
+@media (max-width: 720px) {
+  mat-toolbar { flex-wrap: nowrap; gap: 8px; padding-inline: 12px; position: relative; }
+  .brand { gap: 10px; min-height: 52px; font-size: 1.25rem; }
+  .brand-mark { flex-basis: 44px; width: 44px; height: 44px; border-radius: 10px; }
+  .brand-mark img { width: 32px; height: 36px; }
+  .account-nav { flex-wrap: nowrap; gap: 4px; }
+  .notifications-button { order: 0; }
+  .menu-toggle { display: inline-flex; }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 16px 16px;
+    border-bottom: 1px solid #18515a;
+    background: #0a393f;
+    box-shadow: 0 10px 18px rgb(0 0 0 / 22%);
+  }
+  .nav-links.open { display: flex; }
+  .nav-links a, .nav-links button { justify-content: flex-start; width: 100%; height: 44px; }
+  .nav-links .account-button, .nav-links .logout-button, .nav-links .login-button, .nav-links .register-button { justify-content: center; }
+}

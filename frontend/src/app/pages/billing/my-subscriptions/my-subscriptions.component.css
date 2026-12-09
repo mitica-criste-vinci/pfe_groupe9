@@ -98,3 +98,18 @@ tr:last-child td { border-bottom: 0; }
 .part { margin-top: 10px; }
 .part-name { margin: 0 0 6px; font-weight: 700; }
 .part-name small { margin-left: 6px; font-weight: 500; opacity: .8; }
+
+/* Téléphone : chaque paiement devient une petite fiche au lieu d'une ligne de tableau trop large. */
+@media (max-width: 600px) {
+  .table-wrap { overflow: visible; }
+  table, tbody { display: block; }
+  thead { display: none; }
+  tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "formule montant" "date statut" "moyen statut"; gap: 2px 12px; padding: 14px 16px; border-bottom: 1px solid #edf3f3; }
+  tr:last-child { border-bottom: 0; }
+  td { padding: 0; border: 0; white-space: normal; }
+  td:nth-child(1) { grid-area: date; color: #5d7c81; font-size: 14px; }
+  td:nth-child(2) { grid-area: formule; font-weight: 700; }
+  td:nth-child(3) { grid-area: moyen; color: #5d7c81; font-size: 14px; }
+  td:nth-child(4) { grid-area: montant; font-weight: 700; text-align: right; }
+  td:nth-child(5) { grid-area: statut; align-self: end; justify-self: end; }
+}

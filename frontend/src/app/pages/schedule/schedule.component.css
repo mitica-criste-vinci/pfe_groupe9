@@ -101,5 +101,8 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
 .agenda .reserve-link { padding-inline: .8rem; font-size: .9rem; }
 .agenda .attendance-link { grid-column: 2; padding-inline: .8rem; font-size: .9rem; }
 @media (max-width: 640px) {
-  .agenda > li { grid-template-columns: 1fr; gap: .5rem; }
+  .agenda > li { grid-template-columns: 1fr; gap: .5rem; padding: .9rem 1rem; }
+  .agenda .day-sessions { display: grid; }
+  .agenda .session-actions { grid-template-columns: minmax(0, 1fr) 7.5rem; }
+  .calendar-toolbar h2 { flex-basis: 100%; }
 }
