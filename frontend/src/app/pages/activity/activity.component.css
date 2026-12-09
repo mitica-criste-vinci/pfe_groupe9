@@ -1,9 +1,20 @@
-.activity-header { background: var(--page-surface); color: var(--accent-ink); padding: 1.5rem max(1rem, calc((100% - 70rem) / 2)); }
-.activity-header p { margin: .75rem 0 1rem; font-size: 2rem; font-weight: 700; }
-.activity-header a { color: inherit; text-underline-offset: .25em; }
-nav { display: flex; flex-wrap: wrap; gap: .45rem; }
-nav a { padding: .8rem 1rem; border-bottom: 2px solid transparent; }
-nav a.current { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+/* Activity pages follow the Aquabike mockup: Roboto, deep teal ink, light water tones. */
+.activity-shell { --page-max: 70rem; position: relative; overflow-x: clip; font-family: 'Roboto', 'DM Sans', sans-serif; }
+/* The Présentation tab uses the mockup's narrower column. */
+.activity-shell.on-presentation { --page-max: 64.5rem; }
+/* Water decoration: layered wave crest with the home page's water lines and bubbles (pure SVG, sharp at any size). */
+.header-water { position: absolute; top: 0; right: 0; z-index: 0; width: min(46vw, 44rem); height: auto; aspect-ratio: 640 / 420; pointer-events: none; user-select: none; }
+.activity-header { position: relative; z-index: 1; color: #163f4a; padding: 2.1rem max(1rem, calc((100% - var(--page-max)) / 2)) 0; }
+.activity-header > a { color: #2c4950; font-size: 1.1rem; text-decoration: underline; text-decoration-color: #8fa9b0; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.activity-header p { margin: .55rem 0 1rem; font-size: 2.7rem; font-weight: 500; letter-spacing: -.015em; line-height: 1.2; }
+nav { display: flex; flex-wrap: wrap; gap: .6rem; }
+nav a { padding: 1.05rem 1.4rem; border-bottom: 3px solid transparent; border-radius: 4px 4px 0 0; color: #2c4950; font-size: 1.1rem; text-decoration: underline; text-decoration-color: #9db6bc; text-decoration-thickness: 1px; text-underline-offset: .35em; }
+nav a.current { background: #dcecf0; border-color: #4f9fb1; color: #163f4a; font-weight: 600; text-decoration-color: currentColor; }
+@media (max-width: 48rem) {
+  .header-water { width: 80vw; opacity: .6; }
+  .activity-header p { font-size: 2rem; }
+  nav a { padding: .8rem 1rem; }
+}
 
 /* Mobile : les rubriques restent sur une ligne, qui défile au doigt. */
 @media (max-width: 640px) {

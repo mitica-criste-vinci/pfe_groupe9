@@ -10,17 +10,27 @@
     <tbody>
       <tr>
         @for (day of days(); track day.name) {
-          <td [class.empty]="!day.slots.length">
+          <td [class.empty]="!day.slots.length" [class.dense]="day.slots.length > 3">
             <strong class="day-label">{{ day.name }}</strong>
             @if (day.slots.length) {
               <ul>
                 @for (slot of day.slots; track slot.id) {
                   <li>
                     <time [attr.datetime]="slot.localStartTime">{{ slot.localStartTime.slice(0, 5) }}</time>
-                    <span>{{ slot.durationInMinutes }} min</span>
+                    <span class="duration">
+                      <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                      {{ slot.durationInMinutes }} min
+                    </span>
                   </li>
                 }
               </ul>
+            } @else {
+              <span class="no-slot" aria-hidden="true">—</span>
+              <span class="visually-hidden">Pas de séance</span>
             }
           </td>
         }

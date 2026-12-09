@@ -1,18 +1,20 @@
 import { Component, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { WeeklyScheduleComponent } from '../../components/weekly-schedule/weekly-schedule.component';
-import { ActivityPage } from '../../config/activities';
+import { ActivityPage, Presentation } from '../../config/activities';
 import { ActivitiesService } from '../../services/activities.service';
 
 @Component({
-  imports: [RouterLink, WeeklyScheduleComponent],
+  imports: [NgTemplateOutlet, RouterLink, WeeklyScheduleComponent],
   templateUrl: './activity-landing.component.html',
   styleUrl: './activity-landing.component.css'
 })
 export class ActivityLandingComponent {
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage;
+  readonly presentation: Presentation = this.activity.presentation;
   private readonly service = inject(ActivitiesService);
   readonly retry = new Subject<void>();
   readonly state = toSignal(this.retry.pipe(
