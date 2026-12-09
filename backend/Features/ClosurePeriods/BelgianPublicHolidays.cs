@@ -1,5 +1,3 @@
-using Kineline.Api.Data.DTOs;
-
 namespace Kineline.Api.Features.ClosurePeriods;
 
 public static class BelgianPublicHolidays
