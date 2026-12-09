@@ -19,7 +19,10 @@
         <div class="result-icon neutral" aria-hidden="true">i</div>
         <h1>Ce paiement n’est plus disponible</h1>
         <p>{{ message() || 'La page de paiement a expiré ou a été annulée.' }}</p>
-        @if (!isQr()) { <a class="btn btn-primary" routerLink="/compte/abonnements">Voir mes abonnements</a> }
+        @if (isReservation()) {
+          <p>Votre réservation n’a pas été confirmée et les places ont été libérées. Vous pouvez réserver à nouveau.</p>
+          <a class="btn btn-primary" routerLink="/compte/reservations">Voir mes réservations</a>
+        } @else if (!isQr()) { <a class="btn btn-primary" routerLink="/compte/abonnements">Voir mes abonnements</a> }
       </div>
     }
 
@@ -28,7 +31,17 @@
         <div class="result-icon ok" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="44" height="44"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        @if (isQr()) {
+        @if (isReservation()) {
+          <h1>Paiement réussi&nbsp;!</h1>
+          <p class="big">Vos invités sont validés : votre réservation <strong>{{ info()?.activityName }}</strong> est confirmée.</p>
+          @if (info(); as i) {
+            <div class="mini-card">
+              <span>{{ i.activityName }} · {{ sessionLabel(i) }}</span>
+              <strong>{{ i.creditsGranted + 1 }} places</strong>
+              <span>vous et {{ i.creditsGranted === 1 ? 'votre invité' : 'vos ' + i.creditsGranted + ' invités' }}</span>
+            </div>
+          }
+        } @else if (isQr()) {
           <h1>Merci, le paiement est reçu&nbsp;!</h1>
           <p class="big">L’abonnement de <strong>{{ info()?.clientDisplayName }}</strong> est activé. Vous pouvez fermer cette page.</p>
         } @else {
@@ -44,7 +57,11 @@
           </div>
         }
 
-        @if (isOwner()) {
+        @if (isReservation()) {
+          <div class="actions">
+            <a class="btn btn-primary" routerLink="/compte/reservations">Voir mes réservations</a>
+          </div>
+        } @else if (isOwner()) {
           <div class="actions">
             @if (slug(); as s) { <a class="btn btn-primary" [routerLink]="['/activites', s, 'calendrier']">Réserver ma première séance</a> }
             <a class="btn btn-outline" routerLink="/compte/abonnements">Voir mon abonnement</a>
@@ -58,8 +75,13 @@
         <div class="result-icon ko" aria-hidden="true">!</div>
         <h1>Le paiement n’a pas abouti</h1>
         <p class="big">{{ message() || 'Le paiement a été refusé.' }}</p>
-        <p>Aucun montant n’a été débité. Vous pouvez réessayer ou payer à l’accueil du centre.</p>
-        @if (!isQr()) { <a class="btn btn-primary" routerLink="/">Revenir au site</a> }
+        @if (isReservation()) {
+          <p>Aucun montant n’a été débité. Votre réservation n’a pas été confirmée et les places ont été libérées : vous pouvez réserver à nouveau.</p>
+          <a class="btn btn-primary" routerLink="/compte/reservations">Voir mes réservations</a>
+        } @else {
+          <p>Aucun montant n’a été débité. Vous pouvez réessayer ou payer à l’accueil du centre.</p>
+          @if (!isQr()) { <a class="btn btn-primary" routerLink="/">Revenir au site</a> }
+        }
       </div>
     }
 
@@ -73,12 +95,22 @@
             </p>
             <p class="label">Montant à payer</p>
             <p class="amount">{{ money(i.amountCents) }}</p>
+            @if (isReservation()) {
+              <dl>
+                <div><dt>Séance</dt><dd>{{ i.activityName }} · {{ sessionLabel(i) }}</dd></div>
+                <div><dt>Formule</dt><dd>À l’unité · {{ money(i.amountCents / i.creditsGranted) }} par personne</dd></div>
+                <div><dt>Invités</dt><dd>{{ i.creditsGranted }}</dd></div>
+                <div><dt>Réservé par</dt><dd>{{ i.clientDisplayName }}</dd></div>
+              </dl>
+              <p class="note">Votre place est réservée avec votre abonnement. Celles de vos invités sont validées dès que ce paiement est reçu.</p>
+            } @else {
             <dl>
               <div><dt>Formule</dt><dd>{{ i.activityName }} · {{ i.planName }}</dd></div>
               <div><dt>Séances</dt><dd>{{ i.creditsGranted }}</dd></div>
               <div><dt>Validité</dt><dd>{{ validityLabel(i.validityDays) }} à partir d’aujourd’hui</dd></div>
               <div><dt>Pour</dt><dd>{{ i.clientDisplayName }}</dd></div>
             </dl>
+            }
             @if (isQr()) { <p class="note">Vous payez pour un proche, depuis l’accueil du centre.</p> }
           </section>
 

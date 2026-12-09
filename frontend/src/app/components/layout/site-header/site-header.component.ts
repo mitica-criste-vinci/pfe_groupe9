@@ -25,6 +25,7 @@ export class SiteHeaderComponent {
   readonly isStaff = computed(() => this.auth.user()?.roles.some(role => role === 'Etudiant' || role === 'Gestionnaire') ?? false);
   /** Menu replié des petits écrans. */
   readonly menuOpen = signal(false);
+  readonly showClientLinks = computed(() => !this.isStaff() && this.auth.user()?.roles.includes('Client') === true);
   private readonly router = inject(Router);
 
   constructor() {

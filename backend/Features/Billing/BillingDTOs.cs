@@ -108,7 +108,17 @@ public sealed record CheckoutInfoDto(
     int ValidityDays,
     string ClientDisplayName,
     DateTimeOffset? ExpiresAtUtc,
-    string? FailureReason);
+    string? FailureReason,
+    // « Subscription » : achat d’un abonnement ; « Reservation » : paiement des invités d’une réservation.
+    string Kind = CheckoutKinds.Subscription,
+    DateTimeOffset? SessionStartsAtUtc = null,
+    int? SessionDurationMinutes = null);
+
+public static class CheckoutKinds
+{
+    public const string Subscription = "Subscription";
+    public const string Reservation = "Reservation";
+}
 
 public sealed record CompleteCheckoutRequest(bool Succeeded, string? Instrument);
 

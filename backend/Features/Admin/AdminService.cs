@@ -417,6 +417,7 @@ public class AdminService(
         {
             reservation = existing;
             reservation.PartySize = 1;
+            reservation.InvitedCount = 0;
             reservation.Status = "Confirmed";
             reservation.ReservedAtUtc = now;
             reservation.CancelledAtUtc = null;

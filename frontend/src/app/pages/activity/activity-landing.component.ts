@@ -1,19 +1,21 @@
 import { Component, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { WeeklyScheduleComponent } from '../../components/weekly-schedule/weekly-schedule.component';
-import { ActivityPage, withArticle } from '../../config/activities';
+import { ActivityPage, Presentation, withArticle } from '../../config/activities';
 import { ActivitiesService } from '../../services/activities.service';
 import { formatDate, futureDate } from '../../utils/billing-format';
 
 @Component({
-  imports: [RouterLink, WeeklyScheduleComponent],
+  imports: [NgTemplateOutlet, RouterLink, WeeklyScheduleComponent],
   templateUrl: './activity-landing.component.html',
   styleUrl: './activity-landing.component.css'
 })
 export class ActivityLandingComponent {
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage;
+  readonly presentation: Presentation = this.activity.presentation;
   readonly withArticle = withArticle;
   readonly futureDate = futureDate;
   readonly formatDate = formatDate;

@@ -28,6 +28,8 @@ public sealed class WaitlistPromotionWorker(IServiceScopeFactory scopes, ILogger
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        // Invités non payés à temps : leurs places sont libérées avant de servir la liste d’attente.
+        await PendingInvitations.Release(db, ct);
         var cutoff = DateTimeOffset.UtcNow + ReservationsService.BookingCutoff;
         var active = db.WaitlistEntries.Where(e => e.Status == WaitlistEntryStatus.Registered);
         await active.Where(e => e.Session.StartsAtUtc <= cutoff || e.Session.Status != SessionStatus.Scheduled

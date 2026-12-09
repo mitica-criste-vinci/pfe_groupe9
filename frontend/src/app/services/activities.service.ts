@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../config/api-url';
-import { ActivityPage, activityPages } from '../config/activities';
+import { ActivityPage, activityPages, presentationOf } from '../config/activities';
 import { ActivityDto, ActivityFullDto } from '../models/activity.model';
 
 /** Ordre historique du centre ; les nouvelles activités suivent, par ordre de création. */
@@ -33,7 +33,8 @@ export class ActivitiesService {
           slug: activity.slug,
           summary: activity.summary,
           description: activity.description,
-          startsOn: activity.startsOn ?? null
+          startsOn: activity.startsOn ?? null,
+          presentation: presentationOf(activity)
         })));
     } catch {
       // API injoignable : l'application démarre quand même, les pages affichent leurs propres erreurs.

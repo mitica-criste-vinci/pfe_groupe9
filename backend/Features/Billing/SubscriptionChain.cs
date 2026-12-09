@@ -172,11 +172,17 @@ public static class SubscriptionChain
         List<Reservation> Reservations)
     {
         public IEnumerable<ChainItem> Items => Reservations.Select(reservation => new ChainItem(
-            reservation.Id, reservation.Session.ActivityId, reservation.Session.StartsAtUtc, reservation.PartySize));
+            reservation.Id, reservation.Session.ActivityId, reservation.Session.StartsAtUtc, CreditsOf(reservation)));
 
         public ChainSubscription? NextOf(int subscriptionId) =>
             Chain.FirstOrDefault(candidate => candidate.PreviousId == subscriptionId);
     }
+
+    /// <summary>
+    /// Séances d’abonnement prises par une réservation : le client seul (ou son groupe), sans ses
+    /// invités, qui sont payés en ligne à l’unité.
+    /// </summary>
+    public static int CreditsOf(Reservation reservation) => reservation.PartySize - reservation.InvitedCount;
 
     /// <summary>Réservations qui consomment un crédit : actives, ou annulées hors délai.</summary>
     public static bool ConsumesCredit(Reservation reservation) =>
@@ -282,7 +288,7 @@ public static class SubscriptionChain
             var stranded = loaded.Reservations
                 .Where(reservation => result.Allocation[reservation.Id] is null
                     && reservation.ClientSubscriptionId == subscription.Id)
-                .Sum(reservation => reservation.PartySize);
+                .Sum(reservation => CreditsOf(reservation));
             subscription.CreditsRemaining = Math.Max(0, link.TotalCredits - period.Used - stranded);
         }
 
@@ -387,7 +393,7 @@ public static class SubscriptionChain
         int Passed(ChainSubscription subscription) => loaded.Reservations
             .Where(reservation => result.Allocation[reservation.Id] == subscription.Id
                 && reservation.Session.StartsAtUtc <= now)
-            .Sum(reservation => reservation.PartySize);
+            .Sum(reservation => CreditsOf(reservation));
 
         bool IsOver(ChainSubscription subscription) =>
             result.Periods[subscription.Id].Expires <= now || Passed(subscription) >= subscription.TotalCredits;

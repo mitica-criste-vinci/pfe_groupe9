@@ -58,7 +58,7 @@ Après les migrations, lance la commande depuis la racine du dépôt.
 dotnet run --project backend -- --seed-waitlists
 ```
 
-La commande affiche le lien de la séance et les cinq comptes de test. Connecte-toi sur `/connexion` avec, par exemple, `chloe@waitlist.example.test` et le mot de passe commun `KinelineDemo2027`. Alice et Ben occupent chacun une place. Chloé attend deux places avec son abonnement, David attend une place en espèces et Emma peut réactiver son inscription. Relancer la commande conserve les changements effectués sur la séance en cours.
+La commande affiche le lien de la séance et les cinq comptes clients de test ainsi que le compte gestionnaire `gestion@waitlist.example.test`. Connecte-toi sur `/connexion` avec, par exemple, `chloe@waitlist.example.test` et le mot de passe commun `KinelineDemo2027`. Alice et Ben occupent chacun une place. Chloé attend deux places avec son abonnement, David attend une place en espèces et Emma peut réactiver son inscription. Relancer la commande conserve les changements effectués sur la séance en cours.
 
 ## Rôles d’authentification
 

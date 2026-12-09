@@ -1,46 +1,89 @@
-<main class="page activity-landing">
-  @let result = state();
+@let result = state();
+@let content = presentation;
+
+<!-- Renders one column of the presentation: blocks come from config/activities.ts, in order. -->
+<ng-template #blocks let-items>
+  @for (block of items; track $index) {
+    @switch (block.kind) {
+      @case ('p') { <p>{{ block.text }}</p> }
+      @case ('h2') { <h2>{{ block.text }}</h2> }
+      @case ('eyebrow') { <p class="eyebrow">{{ block.text }}</p> }
+      @case ('lead') { <p class="lead">{{ block.text }}</p> }
+      @case ('quote') { <p class="outcome">{{ block.text }}</p> }
+      @case ('divider') {
+        <svg class="divider" aria-hidden="true" focusable="false" viewBox="0 0 48 20">
+          <path class="divider-line" d="M1 11 C 12 8, 22 8, 32 11 S 44 13, 46 11" />
+        </svg>
+      }
+      @case ('list') {
+        <ul [class]="block.style === 'pills' ? 'steps' : 'bullets'">
+          @for (item of block.items; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      }
+    }
+  }
+</ng-template>
+
+<main class="activity-landing">
   <header class="introduction">
-    <h1>Découvrir {{ withArticle('le', result.kind === 'ready' ? result.activity.name : activity.name) }}</h1>
+    <h1>{{ content.title ?? 'Découvrir ' + withArticle('le', activity.name) }}</h1>
     @if (futureDate(activity.startsOn); as launch) {
       <p class="soon">Nouveau : à partir du {{ formatDate(launch) }}. Les abonnements sont déjà en vente et commenceront ce jour-là.</p>
     }
-    <p>{{ activity.description }}</p>
+    <p class="tagline">
+      @for (line of content.tagline; track $index) {
+        <span>{{ line }}</span>
+      }
+    </p>
+    <svg class="wave-underline" aria-hidden="true" focusable="false" viewBox="0 0 220 16">
+      <path d="M2 10 C 40 3 95 1 140 6 C 175 10 200 10 218 4 C 202 13 176 15 140 11 C 95 6 42 7 2 10 Z" />
+    </svg>
   </header>
 
-  <div class="widgets">
-    <section class="schedule panel" aria-labelledby="weekly-heading">
-      <header class="schedule-title">
-        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-          <rect x="3" y="5" width="18" height="16" rx="2"/>
-          <path d="M7 3v4m10-4v4M3 10h18m-14 4h3m3 0h3"/>
-        </svg>
-        <h2 id="weekly-heading">Horaires de la semaine</h2>
-      </header>
-      <div class="schedule-body">
-        @switch (result.kind) {
-          @case ('ready') { <app-weekly-schedule [schedules]="result.activity.schedules" /> }
-          @case ('loading') { <p role="status">Chargement des horaires…</p> }
-          @case ('error') {
-            <p role="alert">Impossible de charger les horaires.</p>
-            <button type="button" (click)="retry.next()">Réessayer</button>
-          }
-        }
-      </div>
-      <footer><a class="calendar-link" routerLink="../calendrier">Consulter le calendrier des séances</a></footer>
-    </section>
-
-    <div class="side-widgets">
-      <section class="subscription panel" aria-labelledby="subscription-heading">
-        <h2 id="subscription-heading">Abonnements</h2>
-        <a routerLink="/abonnements" [fragment]="activity.slug">Les abonnements {{ withArticle('de', activity.name) }}</a>
-      </section>
-      @if (activity.photo; as photo) {
-        <img class="activity-photo" [src]="photo.src" [alt]="photo.alt" loading="lazy" />
-      } @else {
-        <div class="water-pattern" aria-hidden="true"></div>
-      }
+  <div class="presentation">
+    <div class="about">
+      <ng-container *ngTemplateOutlet="blocks; context: { $implicit: content.left }" />
+    </div>
+    <div class="session">
+      <ng-container *ngTemplateOutlet="blocks; context: { $implicit: content.right }" />
     </div>
   </div>
 </main>
+
+<!-- The weekly schedule "dives" into the pool: a wave line marks the water surface. -->
+<section class="pool" aria-labelledby="weekly-heading">
+  <svg class="pool-surface" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 50 C180 18 360 20 560 44 C760 68 940 86 1120 62 C1260 44 1360 34 1440 42 V110 H0 Z" fill="#dff2f4"/>
+    <path d="M0 76 C220 50 420 56 640 74 C860 92 1040 100 1220 80 C1320 69 1390 64 1440 66 V110 H0 Z" fill="#d5edf1"/>
+    <path d="M0 76 C220 50 420 56 640 74 C860 92 1040 100 1220 80 C1320 69 1390 64 1440 66" fill="none" stroke="#a5dce2" stroke-opacity=".5" stroke-width="5" vector-effect="non-scaling-stroke"/>
+    <path d="M0 76 C220 50 420 56 640 74 C860 92 1040 100 1220 80 C1320 69 1390 64 1440 66" fill="none" stroke="#7fb8c6" stroke-opacity=".85" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    <path d="M0 50 C180 18 360 20 560 44 C760 68 940 86 1120 62 C1260 44 1360 34 1440 42" fill="none" stroke="#ffffff" stroke-opacity=".9" stroke-width="2" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="pool-body">
+    <div class="schedule">
+      <header class="schedule-heading">
+        <h2 id="weekly-heading">Horaires de la semaine</h2>
+        <a class="calendar-link" [routerLink]="['/activites', activity.slug, 'calendrier']">
+          <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+            <path d="M8 3v4m8-4v4M3.5 10h17" />
+          </svg>
+          Consulter le calendrier des séances
+        </a>
+      </header>
+      @switch (result.kind) {
+        @case ('ready') { <app-weekly-schedule [schedules]="result.activity.schedules" /> }
+        @case ('loading') { <p class="schedule-status" role="status">Chargement des horaires…</p> }
+        @case ('error') {
+          <p class="schedule-status" role="alert">Impossible de charger les horaires.</p>
+          <button class="retry" type="button" (click)="retry.next()">Réessayer</button>
+        }
+      }
+    </div>
+    <img class="pool-bubbles" src="/assets/bulles.svg" alt="" aria-hidden="true">
+    <img class="pool-bubbles-left" src="/assets/bulles-espacees-2.svg" alt="" aria-hidden="true">
+  </div>
+</section>

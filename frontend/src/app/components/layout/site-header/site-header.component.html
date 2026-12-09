@@ -88,13 +88,16 @@
     >
   </nav>
   <nav class="account-nav" aria-label="Navigation du compte">
-    @if (auth.user() || auth.accessToken) {
+    @if (showClientLinks()) {
       <a
         mat-button
         routerLink="/compte/reservations"
         routerLinkActive="current"
         ariaCurrentWhenActive="page"
         >Mes réservations</a
+      >
+      <a mat-button routerLink="/compte/abonnements" routerLinkActive="current"
+        >Mes abonnements</a
       >
     }
     @if (auth.user()) {
@@ -106,9 +109,6 @@
           >Administration</a
         >
       }
-      <a mat-button routerLink="/compte/abonnements" routerLinkActive="current"
-        >Mes abonnements</a
-      >
       <button
         mat-icon-button
         class="notifications-button"
