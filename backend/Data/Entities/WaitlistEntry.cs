@@ -1,6 +1,12 @@
-using Kineline.Api.Data;
-
 namespace Kineline.Api.Data.Entities;
+
+public enum WaitlistEntryStatus
+{
+    Registered,
+    Accepted,
+    Canceled,
+    Failed
+}
 
 public sealed class WaitlistEntry
 {
