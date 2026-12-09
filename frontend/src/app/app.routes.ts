@@ -46,6 +46,7 @@ export const routes: Routes = [
   { path: 'abonnements', loadComponent: () => import('./pages/billing/plans/plans.component').then(m => m.PlansComponent), title: 'Abonnements — Kineline' },
   { path: 'seances/:id', redirectTo: 'calendrier/:id', pathMatch: 'full' },
   { path: 'admin', loadComponent: () => import('./pages/admin/admin-home/admin-home.component').then(m => m.AdminHomeComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Administration — Kineline' },
+  { path: 'admin/statistiques', loadComponent: () => import('./pages/admin/statistics/admin-statistics.component').then(m => m.AdminStatisticsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Statistiques — Kineline' },
   { path: 'admin/seances', loadComponent: () => import('./pages/admin/admin-sessions/admin-sessions.component').then(m => m.AdminSessionsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Séances — Kineline' }, 
   { path: 'admin/seances/:id', loadComponent: () => import('./pages/admin/session-participants/session-participants.component').then(m => m.SessionParticipantsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Participants — Kineline' },
   { path: 'admin/demandes-prolongation', loadComponent: () => import('./pages/admin/extension-requests/extension-requests.component').then(m => m.ExtensionRequestsComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Demandes de prolongation — Kineline' },

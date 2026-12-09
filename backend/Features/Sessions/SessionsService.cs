@@ -83,11 +83,6 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
             .ToListAsync(ct);
 
         var slotsByDay = slots.ToLookup(slot => slot.DayOfWeek);
-        var closurePeriods = await db.ClosurePeriods
-            .Where(period => period.StartsAtUtc < endUtc && period.EndsAtUtc > startUtc)
-            .Select(period => new { period.StartsAtUtc, period.EndsAtUtc })
-            .ToListAsync(ct);
-
         var sessions = await db.Sessions
             .Where(session => session.StartsAtUtc >= startUtc && session.StartsAtUtc < endUtc)
             .ToListAsync(ct);
@@ -119,8 +114,12 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                 var startsAtUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, brussels));
                 if (!existingKeys.Add((slot.ActivityId, startsAtUtc)))
                     continue;
-                if (closurePeriods.Any(period =>
-                    startsAtUtc >= period.StartsAtUtc && startsAtUtc < period.EndsAtUtc))
+                var endsAtUtc = startsAtUtc.AddMinutes(slot.DurationMinutes);
+                if (closurePeriods.Any(closure =>
+                    closure.StartsAtUtc < endsAtUtc
+                    && startsAtUtc < closure.EndsAtUtc
+                    && (closure.ActivityIds is null or { Length: 0 }
+                        || closure.ActivityIds.Contains(slot.ActivityId))))
                     continue;
 
                 var session = new Session
