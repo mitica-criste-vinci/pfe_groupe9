@@ -5,6 +5,14 @@
       <mat-card-subtitle>Inscrivez-vous au Centre Kineline.</mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
+      @if (googleProfile(); as googleMember) {
+        <app-google-profile-completion
+          [profile]="googleMember"
+          [loading]="googleLoading()"
+          [errorMessage]="googleErrorMessage()"
+          (completed)="completeGoogleProfile($event)"
+          (cancelled)="cancelGoogleProfile()" />
+      } @else {
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="form-grid">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -54,6 +62,10 @@
           @if (loading()) { <mat-spinner diameter="20" aria-label="Création du compte en cours"></mat-spinner> } @else { Créer mon compte }
         </button>
       </form>
+      <p class="auth-divider">ou</p>
+      <app-google-sign-in-button [busy]="googleLoading()" (credential)="onGoogleCredential($event)" />
+      @if (googleErrorMessage()) { <p class="form-error" role="alert">{{ googleErrorMessage() }}</p> }
+      }
     </mat-card-content>
     <mat-card-actions>
       <span>Vous avez déjà un compte ?</span><a routerLink="/connexion">Se connecter</a>

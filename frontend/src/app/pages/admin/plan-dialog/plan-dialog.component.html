@@ -1,0 +1,53 @@
+<h2 class="dialog-title" mat-dialog-title>{{ editing ? 'Modifier la formule' : 'Nouvelle formule' }} · {{ data.activityName }}</h2>
+<mat-dialog-content class="dialog-content">
+  @if (locked) {
+    <p class="info">Cette formule a déjà été vendue {{ data.plan?.soldCount }} fois : le nombre de séances et la durée sont figés pour ne pas modifier les abonnements en cours. Le nouveau prix s’appliquera aux prochaines ventes.</p>
+  }
+
+  <label class="combo-field">
+    <span>Combiner avec</span>
+    <select [value]="secondaryActivityId() ?? ''" (change)="secondaryActivityId.set(secondaryFrom($event))" [disabled]="locked">
+      <option value="">Aucune (formule {{ data.activityName }} seule)</option>
+      @for (activity of data.otherActivities; track activity.id) {
+        <option [value]="activity.id" [selected]="activity.id === secondaryActivityId()">{{ activity.name }}</option>
+      }
+    </select>
+    @if (secondaryActivityId()) {
+      <small>Formule combinée : {{ credits() / 2 }} séances {{ data.activityName }} + {{ credits() / 2 }} séances {{ secondaryName() }}. Un client ne peut pas avoir en même temps un combiné et un abonnement de l’une de ces activités.</small>
+    }
+    @if (oddCombo()) { <small class="error">Choisissez un nombre de séances pair pour un combiné.</small> }
+  </label>
+
+  <div class="grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre de séances</mat-label>
+      <input matInput type="number" min="1" max="200" [value]="credits()" (input)="credits.set(num($event))" [disabled]="locked">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Validité (semaines)</mat-label>
+      <input matInput type="number" min="0.5" max="104" step="0.5" [value]="weeks()" (input)="weeks.set(num($event))" [disabled]="locked">
+      <mat-hint>{{ validityDays() }} jours</mat-hint>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Prix (€)</mat-label>
+      <input matInput type="number" min="1" step="0.5" [value]="price()" (input)="price.set(num($event))">
+      <mat-hint>soit {{ perSession() }} la séance</mat-hint>
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Nom affiché aux clients</mat-label>
+    <input matInput maxlength="80" [value]="name()" (input)="name.set(text($event))" placeholder="{{ suggestedName() }}">
+    @if (name() !== suggestedName()) {
+      <mat-hint><button type="button" class="link" (click)="useSuggestedName()">Utiliser « {{ suggestedName() }} »</button></mat-hint>
+    }
+  </mat-form-field>
+
+  <mat-slide-toggle [checked]="isActive()" (change)="isActive.set($event.checked)">
+    {{ isActive() ? 'En vente (visible sur le site et à la caisse)' : 'Retirée de la vente' }}
+  </mat-slide-toggle>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Annuler</button>
+  <button mat-flat-button type="button" [disabled]="invalid()" (click)="save()">{{ editing ? 'Enregistrer' : 'Créer la formule' }}</button>
+</mat-dialog-actions>

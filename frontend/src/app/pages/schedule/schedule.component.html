@@ -36,6 +36,11 @@
   } @else if (!result.sessions.length) {
     <p class="feedback" role="status">Aucune séance ce mois-ci.</p>
   }
+  @if (closureState().kind === 'error') {
+    <p class="feedback closure-load-error" role="alert">
+      Impossible de charger les périodes de fermeture. Les disponibilités peuvent ne pas être à jour.
+    </p>
+  }
 
   @if (calendarVisible()) {
     <p class="scroll-hint">Faites défiler le calendrier pour voir toute la semaine.</p>
@@ -55,6 +60,13 @@
                 <td [class.outside-month]="!day.inMonth" [class.today]="day.key === today">
                   <time class="day-number" [attr.datetime]="day.key" [attr.aria-label]="day.label"
                         [attr.aria-current]="day.key === today ? 'date' : null">{{ day.number }}</time>
+                  @if (day.closures.length) {
+                    <ul class="closure-markers">
+                      @for (period of day.closures; track period.id) {
+                        <li><strong>Centre fermé</strong><span>{{ period.reason }}</span></li>
+                      }
+                    </ul>
+                  }
                   @if (day.sessions.length) {
                     <ng-container *ngTemplateOutlet="sessionTimes; context: { $implicit: day.sessions }" />
                   }
@@ -70,9 +82,16 @@
       @for (day of daysOfMonth(); track day.key) {
         <li>
           <h3><time [attr.datetime]="day.key" [attr.aria-current]="day.key === today ? 'date' : null">{{ day.label }}</time></h3>
+          @if (day.closures.length) {
+            <div class="agenda-closures">
+              @for (period of day.closures; track period.id) {
+                <p><strong>Centre fermé</strong> · {{ period.reason }}</p>
+              }
+            </div>
+          }
           @if (day.sessions.length) {
             <ng-container *ngTemplateOutlet="sessionTimes; context: { $implicit: day.sessions }" />
-          } @else {
+          } @else if (!day.closures.length) {
             <p>Aucune séance</p>
           }
         </li>
@@ -85,14 +104,19 @@
       @for (session of sessions; track session.id) {
         <li>
           <div class="session-actions">
-            <a class="calendar-session" [class.unavailable]="unavailable(session)"
+            <a class="calendar-session" [class.unavailable]="unavailable(session) || remainingPlaces(session) === 0"
                [routerLink]="[session.id]">
               <time [attr.datetime]="session.startsAtUtc">{{ time(session) }}</time>
               @if (!activity) { <span class="activity-name">{{ session.activityName }}</span> }
               <span class="availability">{{ availability(session) }}</span>
             </a>
             @if (!unavailable(session)) {
-              <a class="reserve-link" [routerLink]="[session.id, 'reserver']">Réserver</a>
+              <a class="reserve-link" [routerLink]="[session.id, 'reserver']">
+                {{ remainingPlaces(session) === 0 ? 'Liste d’attente' : 'Réserver' }}
+              </a>
+            }
+            @if (canTakeAttendance(session)) {
+              <a class="attendance-link" [routerLink]="['/etudiant/presences', session.id]">Prendre les présences</a>
             }
           </div>
         </li>

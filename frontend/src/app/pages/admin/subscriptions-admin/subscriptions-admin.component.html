@@ -1,0 +1,174 @@
+<main class="subs-admin">
+  <a class="back" routerLink="/admin">← Administration</a>
+  <header class="head">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Abonnements</h1>
+      <p class="lead">Suivez les abonnements, relancez les clients au bon moment et gérez vos formules.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" type="button" [class.on]="tab() === 'board'" [attr.aria-selected]="tab() === 'board'" (click)="setTab('board')">Abonnements</button>
+      <button role="tab" type="button" [class.on]="tab() === 'catalog'" [attr.aria-selected]="tab() === 'catalog'" (click)="setTab('catalog')">Formules &amp; activités</button>
+      <button role="tab" type="button" [class.on]="tab() === 'journal'" [attr.aria-selected]="tab() === 'journal'" (click)="setTab('journal')">Journal</button>
+    </div>
+  </header>
+
+  @switch (tab()) {
+    @case ('board') {
+      <section class="kpis" aria-label="Filtres">
+        @for (f of filters; track f.key) {
+          <button type="button" class="kpi" [class.on]="filter() === f.key" [attr.data-kind]="f.key" (click)="setFilter(f.key)" [attr.aria-pressed]="filter() === f.key">
+            <strong>{{ count(f.key) }}</strong>
+            <span>{{ f.label }}</span>
+            @if (f.hint) { <small>{{ f.hint }}</small> }
+          </button>
+        }
+      </section>
+
+      <div class="toolbar">
+        <input type="search" placeholder="Rechercher un client…" [value]="search()" (input)="onSearch(value($event))" aria-label="Rechercher un client">
+        <select (change)="setActivity(value($event))" aria-label="Activité">
+          <option value="">Toutes les activités</option>
+          @for (a of catalog(); track a.id) { <option [value]="a.id">{{ a.name }}</option> }
+        </select>
+      </div>
+
+      @if (followUp()) {
+        <p class="tip">💡 Clients à relancer : le bouton <strong>Relancer</strong> prépare un e-mail personnalisé. Les clients marqués <em>Renouvelé</em> ont déjà racheté une formule.</p>
+      }
+      @if (boardError()) { <p class="alert">{{ boardError() }}</p> }
+
+      @if (board(); as b) {
+        @if (b.items.length) {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Client</th><th>Formule</th><th>Séances</th><th>Validité</th><th>État</th><th class="actions-col">Actions</th></tr>
+              </thead>
+              <tbody>
+                @for (row of b.items; track row.id) {
+                  <tr>
+                    <td>
+                      <a class="client" [routerLink]="['/admin/clients', row.userId]">{{ row.clientName }}</a>
+                      <small>{{ row.clientEmail }}</small>
+                    </td>
+                    <td><strong>{{ row.activityName }}</strong><small>{{ row.planName }}</small></td>
+                    <td>
+                      <div class="credits"><strong>{{ row.creditsRemaining }}</strong><span>/ {{ row.creditsTotal }}</span></div>
+                      <div class="bar"><span [style.width.%]="row.creditsTotal ? row.creditsRemaining / row.creditsTotal * 100 : 0"></span></div>
+                    </td>
+                    <td>
+                      {{ formatDate(row.expiresAtUtc) }}
+                      @if (row.state !== 'Expired') { <small [class.soon]="daysLeft(row.expiresAtUtc) <= 14">dans {{ daysLeft(row.expiresAtUtc) }} j</small> }
+                    </td>
+                    <td>
+                      <span class="state" [attr.data-state]="row.state">{{ row.state === 'Active' ? 'Actif' : row.state === 'Upcoming' ? 'Anticipé' : row.state === 'Exhausted' ? 'Épuisé' : 'Expiré' }}</span>
+                      @if (row.renewed) { <span class="state renewed">Renouvelé</span> }
+                      @if (row.adjustmentCount) { <small>{{ row.adjustmentCount }} modif.</small> }
+                    </td>
+                    <td class="actions">
+                      <button type="button" class="mini" [disabled]="busy()" (click)="adjust(row)">Séances</button>
+                      <button type="button" class="mini" [disabled]="busy()" (click)="extend(row)">Prolonger</button>
+                      @if (followUp() && !row.renewed) { <a class="mini primary" [href]="mailto(row)">Relancer</a> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">Aucun abonnement dans cette catégorie.</p>
+        }
+      } @else { <p class="muted">Chargement…</p> }
+    }
+
+    @case ('catalog') {
+      <section class="new-activity">
+        <div>
+          <h2>Nouvelle activité</h2>
+          <p>Par exemple « Pilates Reformer ». Ajoutez ensuite ses formules : elles seront en vente à la caisse.</p>
+        </div>
+        <form (submit)="$event.preventDefault(); addActivity()">
+          <input type="text" maxlength="60" placeholder="Nom de l’activité" [value]="newActivityName()" (input)="newActivityName.set(value($event))" aria-label="Nom de la nouvelle activité">
+          <button type="submit" class="btn" [disabled]="newActivityName().trim().length < 2">Créer</button>
+        </form>
+      </section>
+
+      @for (activity of catalog(); track activity.id) {
+        <section class="activity" [class.off]="!activity.isActive">
+          <header>
+            @if (renaming() === activity.id) {
+              <form class="rename" (submit)="$event.preventDefault(); saveActivity(activity, renameValue(), activity.isActive)">
+                <input type="text" maxlength="60" [value]="renameValue()" (input)="renameValue.set(value($event))" aria-label="Nouveau nom">
+                <button type="submit" class="mini primary">Enregistrer</button>
+                <button type="button" class="mini" (click)="renaming.set(null)">Annuler</button>
+              </form>
+            } @else {
+              <h2>{{ activity.name }} <button type="button" class="icon" (click)="startRename(activity)" aria-label="Renommer {{ activity.name }}">✎</button></h2>
+            }
+            <mat-slide-toggle [checked]="activity.isActive" (change)="saveActivity(activity, activity.name, $event.checked)">
+              {{ activity.isActive ? 'Activité ouverte' : 'Activité fermée' }}
+            </mat-slide-toggle>
+          </header>
+
+          @if (activity.plans.length) {
+            <div class="table-wrap">
+              <table class="plans">
+                <thead><tr><th>Formule</th><th>Séances</th><th>Validité</th><th>Prix</th><th>Ventes</th><th>En vente</th><th class="actions-col"></th></tr></thead>
+                <tbody>
+                  @for (plan of activity.plans; track plan.id) {
+                    <tr [class.off]="!plan.isActive">
+                      <td>
+                        <strong>{{ plan.name }}</strong>
+                        @if (plan.secondaryActivityId) {
+                          <small>Combiné {{ plan.creditsGranted / 2 }} {{ activity.name }} + {{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.secondaryActivityId) }}</small>
+                        }
+                      </td>
+                      <td>{{ plan.creditsGranted }}</td>
+                      <td>{{ validityLabel(plan.validityDays) }}</td>
+                      <td><strong>{{ money(plan.priceCents) }}</strong><small>{{ perSession(plan) }} / séance</small></td>
+                      <td>{{ plan.soldCount }}@if (plan.activeCount) { <small>{{ plan.activeCount }} en cours</small> }</td>
+                      <td><mat-slide-toggle [checked]="plan.isActive" (change)="togglePlan(activity, plan, $event.checked)" [attr.aria-label]="'En vente : ' + plan.name"></mat-slide-toggle></td>
+                      <td class="actions">
+                        <button type="button" class="mini" (click)="openPlan(activity, plan)">Modifier</button>
+                        <button type="button" class="mini danger" (click)="removePlan(plan)">Retirer</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="empty">Aucune formule pour cette activité.</p>
+          }
+          <button type="button" class="add-plan" (click)="openPlan(activity)">+ Ajouter une formule</button>
+        </section>
+      }
+    }
+
+    @case ('journal') {
+      @if (journal().length) {
+        <ul class="journal">
+          @for (entry of journal(); track entry.id) {
+            <li>
+              <span class="badge" [class.minus]="entry.creditsDelta < 0" [class.days]="entry.kind === 'Extension'">
+                @if (entry.kind === 'Extension') { +{{ entry.daysDelta }} j } @else { {{ entry.creditsDelta > 0 ? '+' : '' }}{{ entry.creditsDelta }} }
+              </span>
+              <div>
+                <strong><a [routerLink]="['/admin/clients', entry.userId]">{{ entry.clientName }}</a> · {{ entry.activityName }} · {{ entry.planName }}</strong>
+                <span>
+                  @if (entry.kind === 'Extension') { Prolongé : {{ formatDate(entry.expiresBeforeUtc) }} → {{ formatDate(entry.expiresAfterUtc) }} }
+                  @else { Séances : {{ entry.creditsBefore }} → {{ entry.creditsAfter }} }
+                  — {{ reasonLabels[entry.reason] ?? entry.reason }}@if (entry.comment) { · « {{ entry.comment }} » }
+                </span>
+                <small>{{ formatDateTime(entry.createdAtUtc) }} · {{ entry.performedByName ?? 'Système' }}</small>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">Aucune modification enregistrée pour le moment.</p>
+      }
+    }
+  }
+</main>

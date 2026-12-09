@@ -1,0 +1,299 @@
+<main class="desk-page">
+  <header class="desk-head">
+    <div>
+      <p class="eyebrow">Accueil du centre</p>
+      <h1>Caisse</h1>
+      <p class="lead">Bonjour {{ staffName() }} ! Encaissez une formule et activez l’abonnement du client en quelques clics.</p>
+    </div>
+    @if (isManager()) {
+      <div class="tabs" role="tablist">
+        <button role="tab" type="button" [attr.aria-selected]="tab() === 'sale'" [class.on]="tab() === 'sale'" (click)="tab.set('sale')">Nouvelle vente</button>
+        <button role="tab" type="button" [attr.aria-selected]="tab() === 'summary'" [class.on]="tab() === 'summary'" (click)="showSummary()">Caisse du jour</button>
+      </div>
+    }
+  </header>
+
+  @if (tab() === 'sale') {
+    <ol class="stepper" aria-label="Étapes">
+      @for (label of ['Client', 'Formule', 'Paiement', 'Activé']; track label; let i = $index) {
+        <li [class.done]="step() > i + 1" [class.current]="step() === i + 1"><span>{{ step() > i + 1 ? '✓' : i + 1 }}</span>{{ label }}</li>
+      }
+    </ol>
+
+    @if (receipt(); as r) {
+      <!-- ───── 4. Reçu ───── -->
+      <section class="receipt" aria-live="polite">
+        <div class="receipt-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="46" height="46"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h2>Abonnement activé</h2>
+        <p class="receipt-lead">{{ client()?.client?.firstName }} {{ client()?.client?.lastName }} peut réserver ses séances dès maintenant.</p>
+
+        @if (r.changeDueCents) {
+          <div class="change">À rendre au client : <strong>{{ money(r.changeDueCents) }}</strong></div>
+        }
+
+        <dl class="receipt-lines">
+          <div><dt>Formule</dt><dd>{{ r.subscription.activityName }} · {{ r.subscription.planName }}</dd></div>
+          <div><dt>Séances</dt><dd>{{ r.subscription.creditsRemaining }}</dd></div>
+          <div><dt>Valable jusqu’au</dt><dd>{{ formatDate(r.subscription.expiresAtUtc) }}</dd></div>
+          <div><dt>Payé</dt><dd>{{ money(r.amountCents) }} · {{ methodLabels[r.method] }}</dd></div>
+          <div><dt>Le</dt><dd>{{ formatDateTime(r.paidAtUtc) }}</dd></div>
+        </dl>
+
+        <div class="receipt-actions">
+          @if (activitySlug(r.subscription.activityId); as slug) {
+            <a class="btn btn-primary btn-lg" [routerLink]="['/activites', slug, 'calendrier']">Inscrire à une séance</a>
+          }
+          <button class="btn btn-outline btn-lg" type="button" (click)="sameClientAgain()">Autre achat pour ce client</button>
+          <button class="btn btn-ghost btn-lg" type="button" (click)="newSale()">Client suivant</button>
+        </div>
+      </section>
+    } @else {
+      <div class="desk-grid">
+        <!-- ───── 1. Client ───── -->
+        <section class="panel client-panel" aria-labelledby="client-title">
+          <h2 id="client-title"><span class="num">1</span> Client</h2>
+
+          @if (client(); as c) {
+            <div class="client-card">
+              <div class="avatar" aria-hidden="true">{{ c.client.firstName[0] }}{{ c.client.lastName[0] }}</div>
+              <div>
+                <strong>{{ c.client.firstName }} {{ c.client.lastName }}</strong>
+                <span>{{ c.client.email }}</span>
+              </div>
+              <button class="link" type="button" (click)="changeClient()">Changer</button>
+            </div>
+
+            @if (credentials(); as cred) {
+              <div class="credentials" role="status">
+                <strong>✓ Compte créé</strong>
+                <p>Identifiants à remettre au client pour réserver sur le site :</p>
+                <dl><div><dt>E-mail</dt><dd>{{ cred.login }}</dd></div><div><dt>Mot de passe provisoire</dt><dd class="pwd">{{ cred.password }}</dd></div></dl>
+                <small>Affiché une seule fois. Le client pourra le changer dans « Mon compte ».</small>
+              </div>
+            }
+
+            <h3>Abonnements</h3>
+            <ul class="status-list">
+              @for (activity of activities(); track activity.id) {
+                @if (activeByActivity().get(activity.id); as sub) {
+                  <li class="ok">
+                    @let part = sub.parts?.find(item => item.activityId === activity.id);
+                    @let left = part ? part.creditsRemaining : sub.creditsRemaining;
+                    <strong>{{ activity.name }}</strong>
+                    <span>{{ left }} séance{{ left > 1 ? 's' : '' }}{{ part ? ' (combiné)' : '' }} · jusqu’au {{ formatDate(sub.expiresAtUtc) }}</span>
+                  </li>
+                } @else {
+                  <li class="none"><strong>{{ activity.name }}</strong><span>Aucun abonnement valide</span></li>
+                }
+              }
+            </ul>
+          } @else if (creating()) {
+            <form class="new-client" (ngSubmit)="createClient()" #f="ngForm">
+              <p class="new-client-intro">Nouveau compte client. Un mot de passe provisoire sera créé : remettez-le au client avec son e-mail.</p>
+              <div class="field-row">
+                <label><span>Prénom</span><input name="firstName" required maxlength="100" autocomplete="off" [(ngModel)]="newClient.firstName"></label>
+                <label><span>Nom</span><input name="lastName" required maxlength="100" autocomplete="off" [(ngModel)]="newClient.lastName"></label>
+              </div>
+              <div class="field-row">
+                <label><span>Date de naissance</span><input name="birthDate" type="date" required [max]="maxBirthDate" [(ngModel)]="newClient.birthDate"></label>
+                <label><span>Téléphone <em>facultatif</em></span><input name="phone" type="tel" maxlength="30" autocomplete="off" placeholder="0470 12 34 56" [(ngModel)]="newClient.phone"></label>
+              </div>
+              <label><span>Adresse</span><input name="address" required minlength="5" maxlength="300" autocomplete="off" placeholder="Rue, numéro, code postal, ville" [(ngModel)]="newClient.address"></label>
+              <label><span>E-mail</span><input name="email" type="email" required email maxlength="256" autocomplete="off" placeholder="prenom.nom@exemple.be" [(ngModel)]="newClient.email"></label>
+              @if (createError()) { <p class="alert">{{ createError() }}</p> }
+              <div class="new-client-actions">
+                <button class="btn btn-ghost" type="button" (click)="creating.set(false)">Annuler</button>
+                <button class="btn btn-primary" type="submit" [disabled]="f.invalid || saving()">{{ saving() ? 'Création…' : 'Créer le compte' }}</button>
+              </div>
+            </form>
+          } @else {
+            <label class="search">
+              <span>Nom, prénom ou e-mail</span>
+              <input type="search" autocomplete="off" placeholder="Ex. Dubois" [ngModel]="search()" (ngModelChange)="onSearch($event)" autofocus>
+            </label>
+            @if (searchError()) { <p class="alert">{{ searchError() }}</p> }
+            @if (searching()) { <p class="muted">Recherche…</p> }
+            <ul class="results">
+              @for (r of results(); track r.id) {
+                <li>
+                  <button type="button" (click)="selectClient(r)">
+                    <span class="avatar small" aria-hidden="true">{{ r.firstName[0] }}{{ r.lastName[0] }}</span>
+                    <span class="who"><strong>{{ r.lastName }} {{ r.firstName }}</strong><small>{{ r.email }}</small></span>
+                    @if (r.activeSubscriptions.length) {
+                      <span class="chip">{{ r.activeSubscriptions.length }} abonnement{{ r.activeSubscriptions.length > 1 ? 's' : '' }} actif{{ r.activeSubscriptions.length > 1 ? 's' : '' }}</span>
+                    }
+                  </button>
+                </li>
+              } @empty {
+                @if (search().trim().length >= 2 && !searching()) {
+                  <li class="muted">Aucun client trouvé.</li>
+                }
+              }
+            </ul>
+            <button class="new-client-btn" type="button" (click)="openCreate()">
+              <span aria-hidden="true">+</span> Nouveau client <small>Le client n’a pas encore de compte</small>
+            </button>
+          }
+        </section>
+
+        <!-- ───── 2. Formule & 3. Paiement ───── -->
+        <section class="panel sale-panel" [class.locked]="!client()" aria-labelledby="plan-title">
+          <h2 id="plan-title"><span class="num">2</span> Formule</h2>
+
+          <div class="activity-tabs" role="tablist">
+            @for (t of tabs(); track t.key) {
+              <button type="button" role="tab" [attr.aria-selected]="tabKey() === t.key" [class.on]="tabKey() === t.key"
+                      [disabled]="!client() || !!qr()" (click)="selectTab(t.key)">
+                {{ t.name }}
+                @if (!t.secondaryActivityId && activeByActivity().has(t.activityId)) { <span class="dot" aria-label="abonnement actif"></span> }
+              </button>
+            }
+          </div>
+
+          @if (blockingSubscription(); as b) {
+            <p class="blocked">{{ b.message }}</p>
+          } @else if (purchase()?.anticipated) {
+            <p class="blocked">
+              <strong>Achat anticipé</strong> : le nouvel abonnement commencera après la dernière séance de l’abonnement en cours.
+              Le client peut réserver ses séances dès maintenant ; les séances non utilisées de l’abonnement en cours seront perdues.
+            </p>
+          }
+
+          <div class="plan-grid">
+            @for (p of activityPlans(); track p.id) {
+              <button type="button" class="plan-tile" [class.on]="planId() === p.id"
+                      [disabled]="!client() || !!blockingSubscription() || !!qr()" (click)="selectPlan(p)">
+                <span class="plan-credits">{{ p.creditsGranted }}</span>
+                <span class="plan-name">{{ p.creditsGranted > 1 ? 'séances' : 'séance' }} · {{ validityLabel(p.validityDays) }}</span>
+                @if (p.secondaryActivityId) { <span class="plan-name">{{ p.creditsGranted / 2 }} + {{ p.creditsGranted / 2 }}</span> }
+                <strong class="plan-price">{{ money(p.priceCents) }}</strong>
+              </button>
+            }
+          </div>
+
+          <h2 class="pay-title"><span class="num">3</span> Paiement</h2>
+          <div class="method-grid" [class.locked]="!plan()">
+            <button type="button" class="method" [class.on]="method() === 'Cash'" [disabled]="!plan() || !!qr()" (click)="chooseMethod('Cash')">
+              <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              Espèces
+            </button>
+            <button type="button" class="method" [class.on]="method() === 'Card'" [disabled]="!plan() || !!qr()" (click)="chooseMethod('Card')">
+              <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h20" stroke="currentColor" stroke-width="2"/></svg>
+              Carte
+            </button>
+            <button type="button" class="method" [class.on]="method() === 'QrCode'" [disabled]="!plan() || !!qr()" (click)="chooseMethod('QrCode')">
+              <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm8-2h3v3h-3v-3Zm3 3h3v3h-3v-3Zm-3 3h3v2h-3v-2Zm5-6h3v3h-3v-3Zm0 6h3v2h-3v-2Z"/></svg>
+              QR code
+            </button>
+          </div>
+
+          @if (plan(); as p) {
+            @switch (method()) {
+              @case ('Cash') {
+                <div class="method-panel">
+                  <label class="amount-input">
+                    <span>Montant reçu (€)</span>
+                    <input type="number" min="0" step="0.5" inputmode="decimal" [ngModel]="cashReceived()" (ngModelChange)="cashReceived.set($event)" placeholder="{{ p.priceCents / 100 }}">
+                  </label>
+                  <div class="quick">
+                    @for (v of cashSuggestions(); track v) {
+                      <button type="button" (click)="cashReceived.set(v)" [class.on]="cashReceived() === v">{{ money(v * 100) }}</button>
+                    }
+                  </div>
+                  @if (changeDue() != null) {
+                    <p class="change-preview" [class.ko]="changeDue()! < 0">
+                      @if (changeDue()! >= 0) { À rendre : <strong>{{ money(changeDue()) }}</strong> } @else { Il manque <strong>{{ money(-changeDue()!) }}</strong> }
+                    </p>
+                  }
+                  <button class="btn btn-primary btn-xl" type="button" [disabled]="submitting() || (changeDue() != null && changeDue()! < 0)" (click)="confirmDeskPayment()">
+                    @if (submitting()) { <span class="spinner"></span> } Encaisser {{ money(p.priceCents) }} et activer
+                  </button>
+                </div>
+              }
+              @case ('Card') {
+                <div class="method-panel">
+                  <p class="instruction"><strong>1.</strong> Tapez <strong>{{ money(p.priceCents) }}</strong> sur le terminal de paiement.<br><strong>2.</strong> Quand le terminal affiche « accepté », confirmez ici.</p>
+                  <button class="btn btn-primary btn-xl" type="button" [disabled]="submitting()" (click)="confirmDeskPayment()">
+                    @if (submitting()) { <span class="spinner"></span> } Paiement accepté : activer
+                  </button>
+                </div>
+              }
+              @case ('QrCode') {
+                <div class="method-panel qr-panel">
+                  @if (qr(); as q) {
+                    <img [src]="q.image" width="240" height="240" alt="QR code de paiement">
+                    <div class="qr-side">
+                      <p class="instruction">Le client (ou un proche) scanne ce code avec son téléphone et paie <strong>{{ money(p.priceCents) }}</strong> par Bancontact ou carte.</p>
+                      @switch (qrStatus()) {
+                        @case ('waiting') { <p class="waiting"><span class="pulse"></span> En attente du paiement… l’écran se mettra à jour tout seul.</p> }
+                        @case ('failed') { <p class="alert">Paiement refusé. Vous pouvez choisir un autre moyen.</p> }
+                        @case ('expired') { <p class="alert">Ce QR code a expiré.</p> }
+                      }
+                      <div class="qr-actions">
+                        <button class="btn btn-outline" type="button" (click)="openQrLink()">Simuler le téléphone</button>
+                        <button class="btn btn-ghost" type="button" (click)="cancelQr()">{{ qrStatus() === 'waiting' ? 'Annuler' : 'Changer de moyen' }}</button>
+                      </div>
+                    </div>
+                  } @else {
+                    <p class="muted"><span class="spinner dark"></span> Préparation du QR code…</p>
+                  }
+                </div>
+              }
+            }
+          }
+
+          @if (error() && method() !== 'QrCode') { <p class="alert" role="alert">{{ error() }}</p> }
+        </section>
+      </div>
+    }
+  } @else {
+    <!-- ───── Caisse du jour ───── -->
+    <section class="summary">
+      <div class="summary-head">
+        <label>Jour <input type="date" [ngModel]="summaryDate()" (ngModelChange)="summaryDate.set($event); loadSummary()"></label>
+        <button class="btn btn-outline" type="button" (click)="loadSummary()">Actualiser</button>
+      </div>
+      @if (summaryError()) { <p class="alert">{{ summaryError() }}</p> }
+      @if (summary(); as s) {
+        <div class="kpis">
+          <div class="kpi main"><span>Total encaissé</span><strong>{{ money(s.totalCents) }}</strong><small>{{ s.count }} paiement{{ s.count > 1 ? 's' : '' }}</small></div>
+          @for (line of s.byMethod; track line.label) {
+            <div class="kpi"><span>{{ methodLabel(line.label) }}</span><strong>{{ money(line.totalCents) }}</strong><small>{{ line.count }} paiement{{ line.count > 1 ? 's' : '' }}</small></div>
+          }
+        </div>
+        @if (s.byStaff.length) {
+          <h3>Par membre de l’équipe</h3>
+          <ul class="staff-list">
+            @for (line of s.byStaff; track line.label) {
+              <li><span>{{ line.label }}</span><span>{{ line.count }} · <strong>{{ money(line.totalCents) }}</strong></span></li>
+            }
+          </ul>
+        }
+        <h3>Détail</h3>
+        @if (s.payments.length) {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Heure</th><th>Client</th><th>Formule</th><th>Moyen</th><th>Encaissé par</th><th class="num">Montant</th></tr></thead>
+              <tbody>
+                @for (p of s.payments; track p.id) {
+                  <tr>
+                    <td>{{ formatDateTime(p.paidAtUtc) }}</td>
+                    <td>{{ p.clientName }}</td>
+                    <td>{{ p.activityName }} · {{ p.planName }}</td>
+                    <td>{{ methodLabels[p.method] }}</td>
+                    <td>{{ p.recordedByName ?? 'Client (en ligne)' }}</td>
+                    <td class="num">{{ money(p.amountCents) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">Aucun paiement ce jour-là.</p>
+        }
+      }
+    </section>
+  }
+</main>

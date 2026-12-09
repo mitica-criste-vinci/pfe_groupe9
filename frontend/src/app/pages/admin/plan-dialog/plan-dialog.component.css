@@ -1,0 +1,12 @@
+.dialog-title { margin-bottom: 0; color: #123849; font-family: 'Manrope', sans-serif; }
+.dialog-content { display: grid; gap: 10px; min-width: min(520px, calc(100vw - 80px)); padding-top: 8px; line-height: 1.5; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.info { margin: 0 0 6px; padding: 12px 14px; border-radius: 10px; background: #fff6e0; color: #6d5300; font-size: 0.92rem; }
+.link { padding: 0; border: 0; background: none; color: #087490; font: inherit; text-decoration: underline; cursor: pointer; }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+.combo-field { display: grid; gap: 6px; margin-bottom: 16px; }
+.combo-field span { font-weight: 600; }
+.combo-field select { padding: 10px 12px; border: 1px solid #b9cfd2; border-radius: 8px; font: inherit; background: #fff; }
+.combo-field small { color: #4d6d72; line-height: 1.4; }
+.combo-field small.error { color: #b3261e; font-weight: 600; }

@@ -18,7 +18,7 @@ public sealed class SessionGenerationWorker(
                 var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, brussels);
                 var today = DateOnly.FromDateTime(localNow.DateTime);
                 var created = await sessions.GenerateSessions(
-                    today, today.AddDays(56), stoppingToken);
+                    today, SessionGenerationPolicy.EndExclusive(today), stoppingToken);
 
                 logger.LogInformation("Generated {SessionCount} sessions.", created);
             }

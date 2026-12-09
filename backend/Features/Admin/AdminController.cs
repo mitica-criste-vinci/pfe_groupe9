@@ -33,6 +33,61 @@ public class AdminController(IAdminService adminService) : ControllerBase
         {
             RemoveParticipantResult.NotFound => NotFound(),
             RemoveParticipantResult.AlreadyCancelled => Conflict(new { message = "Cette réservation est déjà annulée." }),
+            RemoveParticipantResult.NotGuestReservation => Conflict(new
+            {
+                message = "Utilisez l'action d'annulation pour une réservation client."
+            }),
+            _ => NoContent()
+        };
+    }
+
+    [HttpPost("reservations/{reservationId:int}/cancel")]
+    public async Task<IActionResult> CancelClientReservation(
+        int reservationId, CancellationToken ct)
+    {
+        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (managerId is null) return Unauthorized();
+
+        var result = await adminService.CancelClientReservation(reservationId, managerId, ct);
+        return result switch
+        {
+            CancelClientReservationResult.NotFound => NotFound(),
+            CancelClientReservationResult.NotClientReservation => Conflict(new
+            {
+                message = "Cette réservation ne correspond pas à un client avec compte."
+            }),
+            CancelClientReservationResult.AlreadyCancelled => Conflict(new
+            {
+                message = "Cette réservation est déjà annulée."
+            }),
+            CancelClientReservationResult.SessionCancelled => Conflict(new
+            {
+                message = "Cette séance est déjà annulée."
+            }),
+            CancelClientReservationResult.SessionAlreadyStarted => Conflict(new
+            {
+                message = "Cette séance a déjà commencé."
+            }),
+            _ => NoContent()
+        };
+    }
+
+    [HttpPost("sessions/{sessionId:int}/cancel")]
+    public async Task<IActionResult> CancelSession(
+        int sessionId, CancelSessionRequest request, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length < 3)
+            return BadRequest(new { message = "Indique un motif d’au moins 3 caractères." });
+
+        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (managerId is null) return Unauthorized();
+
+        var result = await adminService.CancelSession(sessionId, request, managerId, ct);
+        return result switch
+        {
+            CancelSessionResult.NotFound => NotFound(new { message = "Séance introuvable." }),
+            CancelSessionResult.AlreadyCancelled => Conflict(new { message = "Cette séance est déjà annulée." }),
+            CancelSessionResult.AlreadyStarted => Conflict(new { message = "Cette séance a déjà commencé." }),
             _ => NoContent()
         };
     }
@@ -63,6 +118,7 @@ public class AdminController(IAdminService adminService) : ControllerBase
                 new AddParticipantResponse(outcome.ReservationId!.Value)),
             AddParticipantResult.SessionNotFound => NotFound(new { message = "Séance introuvable." }),
             AddParticipantResult.ClientNotFound => NotFound(new { message = "Client introuvable." }),
+            AddParticipantResult.ClosurePeriod => Conflict(new { message = "Le centre est fermé à cette date." }),
             AddParticipantResult.SessionCancelled => Conflict(new { message = "Cette séance est annulée." }),
             AddParticipantResult.SessionFull => Conflict(new { message = "Cette séance est complète." }),
             AddParticipantResult.AlreadyRegistered => Conflict(new { message = "Ce client est déjà inscrit à cette séance." }),

@@ -1,0 +1,237 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import {
+  ActivityAdmin, Adjustment, BoardFilter, PlanAdmin, PlanRequest, SubscriptionBoard, SubscriptionRow
+} from '../../../models/manage.models';
+import { AdminService } from '../../../services/admin.service';
+import { ManageService } from '../../../services/manage.service';
+import {
+  adjustmentReasonLabels, apiError, daysLeft, formatDate, formatDateTime, methodLabels, money, validityLabel
+} from '../../../utils/billing-format';
+import {
+  AdjustCreditsDialogComponent, AdjustCreditsDialogData, AdjustCreditsDialogResult
+} from '../adjust-credits-dialog/adjust-credits-dialog.component';
+import {
+  ExtendSubscriptionDialogComponent, ExtendSubscriptionDialogData, ExtendSubscriptionDialogResult
+} from '../extend-subscription-dialog/extend-subscription-dialog.component';
+import { PlanDialogComponent, PlanDialogData } from '../plan-dialog/plan-dialog.component';
+
+type Tab = 'board' | 'catalog' | 'journal';
+
+@Component({
+  selector: 'app-subscriptions-admin',
+  standalone: true,
+  imports: [RouterLink, MatSlideToggleModule],
+  templateUrl: './subscriptions-admin.component.html',
+  styleUrl: './subscriptions-admin.component.css'
+})
+export class SubscriptionsAdminComponent {
+  private readonly manage = inject(ManageService);
+  private readonly admin = inject(AdminService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+
+  readonly money = money;
+  readonly formatDate = formatDate;
+  readonly formatDateTime = formatDateTime;
+  readonly validityLabel = validityLabel;
+  readonly daysLeft = daysLeft;
+  readonly reasonLabels = adjustmentReasonLabels;
+  readonly methodLabels = methodLabels as Record<string, string>;
+
+  readonly tab = signal<Tab>('board');
+
+  // ───── Abonnements ─────
+  readonly filters: { key: BoardFilter; label: string; hint: string }[] = [
+    { key: 'active', label: 'Actifs', hint: 'Valables avec des séances restantes' },
+    { key: 'expiring', label: 'Expirent bientôt', hint: 'Dans les 14 prochains jours' },
+    { key: 'lastCredit', label: 'Dernière séance', hint: 'Plus qu’une séance' },
+    { key: 'exhausted', label: 'Épuisés', hint: 'Plus de séance, encore valables' },
+    { key: 'expired', label: 'Expirés', hint: 'Date de fin dépassée' },
+    { key: 'all', label: 'Tous', hint: '' }
+  ];
+  readonly filter = signal<BoardFilter>('active');
+  readonly activityId = signal<number | null>(null);
+  readonly search = signal('');
+  readonly board = signal<SubscriptionBoard | null>(null);
+  readonly boardError = signal('');
+  readonly busy = signal(false);
+  private searchTimer?: ReturnType<typeof setTimeout>;
+
+  readonly followUp = computed(() => ['expiring', 'lastCredit', 'exhausted', 'expired'].includes(this.filter()));
+
+  // ───── Formules ─────
+  readonly catalog = signal<ActivityAdmin[]>([]);
+  readonly newActivityName = signal('');
+  readonly renaming = signal<number | null>(null);
+  readonly renameValue = signal('');
+
+  // ───── Journal ─────
+  readonly journal = signal<Adjustment[]>([]);
+
+  constructor() {
+    this.loadBoard();
+    this.loadCatalog();
+  }
+
+  setTab(tab: Tab): void {
+    this.tab.set(tab);
+    if (tab === 'journal') this.loadJournal();
+    if (tab === 'catalog') this.loadCatalog();
+  }
+
+  // ───── Abonnements ─────
+  setFilter(filter: BoardFilter): void { this.filter.set(filter); this.loadBoard(); }
+  setActivity(value: string): void { this.activityId.set(value ? Number(value) : null); this.loadBoard(); }
+  onSearch(value: string): void {
+    this.search.set(value);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.loadBoard(), 250);
+  }
+
+  count(key: BoardFilter): number {
+    const counts = this.board()?.counts;
+    return counts ? counts[key] : 0;
+  }
+
+  loadBoard(): void {
+    this.boardError.set('');
+    this.manage.getBoard(this.filter(), this.activityId(), this.search()).subscribe({
+      next: board => this.board.set(board),
+      error: error => this.boardError.set(apiError(error))
+    });
+  }
+
+  adjust(row: SubscriptionRow): void {
+    this.dialog.open<AdjustCreditsDialogComponent, AdjustCreditsDialogData, AdjustCreditsDialogResult>(AdjustCreditsDialogComponent, {
+      width: '480px',
+      data: { clientName: row.clientName, planName: `${row.activityName} · ${row.planName}`, creditsRemaining: row.creditsRemaining, creditsTotal: row.creditsTotal }
+    }).afterClosed().subscribe(result => {
+      if (!result) return;
+      this.busy.set(true);
+      this.manage.adjustCredits(row.id, result.delta, result.reason, result.comment).subscribe({
+        next: updated => { this.done(`${updated.clientName} : ${updated.creditsRemaining} séance(s) restante(s).`); },
+        error: (error: HttpErrorResponse) => this.fail(error)
+      });
+    });
+  }
+
+  extend(row: SubscriptionRow): void {
+    this.dialog.open<ExtendSubscriptionDialogComponent, ExtendSubscriptionDialogData, ExtendSubscriptionDialogResult>(ExtendSubscriptionDialogComponent, {
+      width: '480px',
+      data: { planName: `${row.activityName} · ${row.planName}`, expiresAtUtc: row.expiresAtUtc }
+    }).afterClosed().subscribe(result => {
+      if (!result) return;
+      this.busy.set(true);
+      this.admin.extendSubscription(row.id, result.days, result.reason, result.comment).subscribe({
+        next: response => this.done(`${row.clientName} : valable jusqu’au ${formatDate(response.expiresAtUtc)}.`),
+        error: (error: HttpErrorResponse) => this.fail(error)
+      });
+    });
+  }
+
+  /** Lien e-mail pré-rempli pour relancer un client (expiration proche, dernière séance…). */
+  mailto(row: SubscriptionRow): string {
+    const subject = `Kineline – votre abonnement ${row.activityName}`;
+    const situation = row.state === 'Expired'
+      ? `votre abonnement ${row.activityName} (${row.planName}) est arrivé à échéance le ${formatDate(row.expiresAtUtc)}`
+      : row.creditsRemaining <= 0
+        ? `vous avez utilisé toutes les séances de votre abonnement ${row.activityName}`
+        : row.creditsRemaining === 1
+          ? `il vous reste une dernière séance sur votre abonnement ${row.activityName}`
+          : `votre abonnement ${row.activityName} se termine le ${formatDate(row.expiresAtUtc)} (encore ${row.creditsRemaining} séances)`;
+    const body = `Bonjour ${row.clientName.split(' ')[0]},\n\nNous vous signalons que ${situation}.\n` +
+      `Pour continuer vos séances, vous pouvez renouveler votre formule en ligne sur notre site ou directement à l’accueil du centre.\n\n` +
+      `À bientôt dans l’eau !\nL’équipe Kineline Aqualine`;
+    return `mailto:${row.clientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  // ───── Formules & activités ─────
+  loadCatalog(): void {
+    this.manage.getCatalog().subscribe({ next: catalog => this.catalog.set(catalog), error: error => this.fail(error) });
+  }
+
+  addActivity(): void {
+    const name = this.newActivityName().trim();
+    if (name.length < 2) return;
+    this.manage.createActivity(name).subscribe({
+      next: activity => { this.newActivityName.set(''); this.loadCatalog(); this.snack.open(`Activité « ${activity.name} » créée. Ajoutez-lui ses formules.`, 'OK', { duration: 5000 }); },
+      error: error => this.fail(error)
+    });
+  }
+
+  activityNameOf(id: number | null | undefined): string {
+    return this.catalog().find(activity => activity.id === id)?.name ?? '';
+  }
+
+  startRename(activity: ActivityAdmin): void { this.renaming.set(activity.id); this.renameValue.set(activity.name); }
+
+  saveActivity(activity: ActivityAdmin, name: string, isActive: boolean): void {
+    this.manage.updateActivity(activity.id, name.trim(), isActive).subscribe({
+      next: () => { this.renaming.set(null); this.loadCatalog(); },
+      error: error => this.fail(error)
+    });
+  }
+
+  openPlan(activity: ActivityAdmin, plan?: PlanAdmin): void {
+    this.dialog.open<PlanDialogComponent, PlanDialogData, PlanRequest>(PlanDialogComponent, {
+      width: '600px',
+      data: {
+        activityId: activity.id,
+        activityName: activity.name,
+        plan,
+        otherActivities: this.catalog().filter(a => a.id !== activity.id).map(a => ({ id: a.id, name: a.name }))
+      }
+    }).afterClosed().subscribe(request => {
+      if (!request) return;
+      const call = plan ? this.manage.updatePlan(plan.id, request) : this.manage.createPlan(request);
+      call.subscribe({
+        next: () => { this.loadCatalog(); this.snack.open(plan ? 'Formule mise à jour.' : 'Formule créée.', 'OK', { duration: 4000 }); },
+        error: error => this.fail(error)
+      });
+    });
+  }
+
+  togglePlan(activity: ActivityAdmin, plan: PlanAdmin, isActive: boolean): void {
+    this.manage.updatePlan(plan.id, {
+      activityId: activity.id, secondaryActivityId: plan.secondaryActivityId ?? null, name: plan.name, creditsGranted: plan.creditsGranted,
+      validityDays: plan.validityDays, priceCents: plan.priceCents, isActive
+    }).subscribe({ next: () => this.loadCatalog(), error: error => { this.fail(error); this.loadCatalog(); } });
+  }
+
+  removePlan(plan: PlanAdmin): void {
+    const question = plan.soldCount > 0
+      ? `« ${plan.name} » a déjà été vendue : elle sera retirée de la vente mais restera dans l’historique. Continuer ?`
+      : `Supprimer définitivement « ${plan.name} » ?`;
+    if (!confirm(question)) return;
+    this.manage.removePlan(plan.id).subscribe({
+      next: result => { this.loadCatalog(); this.snack.open(result.message, 'OK', { duration: 5000 }); },
+      error: error => this.fail(error)
+    });
+  }
+
+  perSession(plan: PlanAdmin): string { return money(Math.round(plan.priceCents / plan.creditsGranted)); }
+
+  // ───── Journal ─────
+  loadJournal(): void {
+    this.manage.getJournal({ take: 200 }).subscribe({ next: entries => this.journal.set(entries), error: error => this.fail(error) });
+  }
+
+  // ───── Utilitaires ─────
+  private done(message: string): void {
+    this.busy.set(false);
+    this.snack.open(message, 'OK', { duration: 5000 });
+    this.loadBoard();
+  }
+
+  private fail(error: unknown): void {
+    this.busy.set(false);
+    this.snack.open(apiError(error), 'OK', { duration: 7000 });
+  }
+
+  value(event: Event): string { return (event.target as HTMLInputElement).value; }
+}

@@ -1,0 +1,70 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { PaymentMethod, PaymentStatus } from '../models/billing.models';
+import { activityPages } from '../config/activities';
+
+const euro = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR' });
+const euroRound = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const longDate = new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Brussels' });
+const dateTime = new Intl.DateTimeFormat('fr-BE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Brussels' });
+
+export function money(cents: number | null | undefined): string {
+  if (cents == null) return '—';
+  return cents % 100 === 0 ? euroRound.format(cents / 100) : euro.format(cents / 100);
+}
+
+export function formatDate(iso: string | null | undefined): string {
+  return iso ? longDate.format(new Date(iso)) : '—';
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+  return iso ? dateTime.format(new Date(iso)) : '—';
+}
+
+export function validityLabel(days: number): string {
+  if (days >= 360) return '1 an';
+  if (days % 7 === 0) return `${days / 7} semaines`;
+  return `${days} jours`;
+}
+
+export function daysLeft(iso: string): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
+}
+
+export const methodLabels: Record<PaymentMethod, string> = {
+  Online: 'En ligne',
+  QrCode: 'QR code',
+  Cash: 'Espèces',
+  Card: 'Carte (accueil)'
+};
+
+export const statusLabels: Record<PaymentStatus, string> = {
+  Pending: 'En attente',
+  Paid: 'Payé',
+  Failed: 'Refusé',
+  Cancelled: 'Annulé',
+  Expired: 'Expiré'
+};
+
+export function activitySlug(activityId: number): string | undefined {
+  return activityPages.find(activity => activity.id === activityId)?.slug;
+}
+
+export function apiError(error: unknown, fallback = 'Une erreur est survenue. Réessayez dans un instant.'): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 0) return 'Le serveur ne répond pas. Vérifiez votre connexion.';
+    const message = (error.error as { message?: string } | null)?.message;
+    if (message) return message;
+  }
+  return fallback;
+}
+
+export const adjustmentReasonLabels: Record<string, string> = {
+  KinelineCancellation: 'Séance annulée par Kineline',
+  MedicalCertificate: 'Certificat médical',
+  Goodwill: 'Geste commercial',
+  Correction: 'Correction',
+  Other: 'Autre',
+  ReservationCancelled: 'Désinscription (crédit rendu)'
+};
+
+export const manualReasons = ['KinelineCancellation', 'MedicalCertificate', 'Goodwill', 'Correction', 'Other'] as const;

@@ -11,7 +11,7 @@ public sealed class WaitlistEntryConfiguration : IEntityTypeConfiguration<Waitli
         builder.ToTable("WaitlistEntry");
         builder.HasKey(entry => entry.Id);
         builder.Property(entry => entry.UserId).IsRequired();
-        builder.Property(entry => entry.Status).IsRequired();
+        builder.Property(entry => entry.Status).HasConversion<string>().IsRequired();
         builder.HasIndex(entry => new { entry.SessionId, entry.UserId })
             .IsUnique()
             .HasDatabaseName("UX_WaitlistEntry_SessionId_UserId");

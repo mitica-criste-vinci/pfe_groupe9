@@ -1,0 +1,21 @@
+<h2 mat-dialog-title>Annuler cette réservation ?</h2>
+<mat-dialog-content>
+  <p>{{ data.activityName }} · {{ data.sessionLabel }}</p>
+  @if (data.late && data.usesSubscription) {
+    <p class="late-warning" role="alert" style="padding: 12px 14px; border-radius: 10px; background: #fff1f0; color: #a52e2e; font-weight: 600;">
+      Le délai d’annulation est dépassé (limite : {{ data.deadlineLabel }}).
+      Votre place sera libérée, mais cette séance restera décomptée de votre abonnement : vous perdez ce crédit.
+    </p>
+  } @else if (data.usesSubscription) {
+    <p>
+      La séance ({{ data.partySize }} place(s)) sera rendue à votre abonnement.
+    </p>
+  }
+  <p>Cette action est définitive.</p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Garder ma réservation</button>
+  <button mat-flat-button type="button" [mat-dialog-close]="true">
+    {{ data.late && data.usesSubscription ? 'Annuler et perdre la séance' : 'Annuler la réservation' }}
+  </button>
+</mat-dialog-actions>

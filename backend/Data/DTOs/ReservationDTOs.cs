@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 namespace Kineline.Api.Data.DTOs;
 
 public sealed record ReservationSubscriptionOption(
@@ -13,7 +14,7 @@ public sealed record ReservationOptionsResponse(
     int DurationMinutes,
     int Capacity,
     int ReservedCount,
-    string Status,
+    SessionStatus Status,
     string? CancellationReason,
     int OneShotPriceCents,
     IReadOnlyList<ReservationSubscriptionOption> ValidSubscriptions);
@@ -45,6 +46,13 @@ public sealed record MyReservationResponse(
     DateTimeOffset StartsAtUtc,
     int DurationMinutes,
     int PartySize,
+    bool UsesSubscription,
     string Status,
     DateTimeOffset? CancelledAtUtc,
-    string? AttendanceStatus);
+    string? AttendanceStatus,
+    DateTimeOffset CancellationDeadlineUtc,
+    bool CanCancel,
+    // Date limite dépassée : annuler libère la place mais la séance reste décomptée.
+    bool CancellationIsLate);
+
+public sealed record CancelMineResponse(bool CreditLost, string Message);

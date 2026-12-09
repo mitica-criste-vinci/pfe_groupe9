@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 using System.ComponentModel.DataAnnotations;
 
 namespace Kineline.Api.Data.DTOs;
@@ -29,7 +30,7 @@ public sealed record SessionResponse(
     int DurationMinutes,
     int Capacity,
     int ReservedCount,
-    string Status,
+    SessionStatus Status,
     string? CancellationReason);
 
 public sealed record SessionGenerationResponse(

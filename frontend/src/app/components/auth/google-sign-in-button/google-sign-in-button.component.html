@@ -1,0 +1,9 @@
+<div class="google-auth" [class.google-auth-busy]="busy" aria-live="polite">
+  @if (loading()) {
+    <span class="google-auth-status">Chargement de Google…</span>
+  }
+  <div #buttonHost class="google-button-host" [hidden]="loading() || !!errorMessage()"></div>
+  @if (errorMessage()) {
+    <p class="google-auth-error" role="alert">{{ errorMessage() }}</p>
+  }
+</div>

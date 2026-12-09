@@ -1,0 +1,107 @@
+<main class="closure-page">
+  <a class="back-link" mat-button routerLink="/admin">← Retour à l’administration</a>
+  <header>
+    <p class="eyebrow">Gestion du calendrier</p>
+    <h1>Fermetures &amp; jours fériés</h1>
+    <p>Indiquez les jours où le centre sera fermé. Les deux dates choisies sont incluses.</p>
+  </header>
+
+  <section class="closure-card" aria-labelledby="closure-form-title">
+    <div class="card-heading">
+      <h2 id="closure-form-title">Ajouter une période</h2>
+      <p>Les réservations ne seront pas proposées pendant cette fermeture.</p>
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="date-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Premier jour fermé</mat-label>
+          <input matInput type="date" [min]="today" formControlName="startsOn" required>
+          @if (form.controls.startsOn.hasError('required') && form.controls.startsOn.touched) {
+            <mat-error>Choisissez le premier jour.</mat-error>
+          } @else if (startDateInPast && form.controls.startsOn.touched) {
+            <mat-error>La date de début ne peut pas être dans le passé.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Dernier jour fermé</mat-label>
+          <input matInput type="date" [min]="today" formControlName="endsOn" required>
+          @if (form.controls.endsOn.hasError('required') && form.controls.endsOn.touched) {
+            <mat-error>Choisissez le dernier jour.</mat-error>
+          } @else if (endDateInPast && form.controls.endsOn.touched) {
+            <mat-error>La date de fin ne peut pas être dans le passé.</mat-error>
+          }
+          @if (dateRangeInvalid && form.controls.endsOn.touched && !endDateInPast) {
+            <mat-error>La date de fin doit être égale ou postérieure à la date de début.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+
+      <mat-form-field appearance="outline" class="reason-field">
+        <mat-label>Motif de la fermeture</mat-label>
+        <textarea matInput rows="3" maxlength="200" formControlName="reason"
+                  placeholder="Ex. Jour férié, congé annuel, entretien"></textarea>
+        <mat-hint align="end">{{ form.controls.reason.value.length }}/200</mat-hint>
+        @if (form.controls.reason.hasError('required') && form.controls.reason.touched) {
+          <mat-error>Indiquez un motif.</mat-error>
+        } @else if (form.controls.reason.hasError('pattern') && form.controls.reason.touched) {
+          <mat-error>Le motif ne peut pas contenir uniquement des espaces.</mat-error>
+        } @else if (form.controls.reason.hasError('minlength') && form.controls.reason.touched) {
+          <mat-error>Le motif doit contenir au moins 3 caractères.</mat-error>
+        }
+      </mat-form-field>
+
+      <p class="date-note">La fermeture couvre toute la journée du premier au dernier jour inclus.</p>
+      <div class="form-actions">
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Enregistrement…' : 'Ajouter la fermeture' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="periods-section" aria-labelledby="period-list-title">
+    <header class="periods-heading">
+      <div>
+        <h2 id="period-list-title">Périodes enregistrées</h2>
+        <p>Les jours fériés belges sont calculés automatiquement pour l’année choisie.</p>
+      </div>
+      <div class="period-actions">
+        <mat-form-field appearance="outline" class="year-field">
+          <mat-label>Année des jours fériés</mat-label>
+          <input matInput type="number" min="1900" max="9998" [value]="holidayYear()"
+                 (change)="changeHolidayYear($event)">
+        </mat-form-field>
+        <button mat-button type="button" [disabled]="loading()" (click)="load()">Actualiser</button>
+      </div>
+    </header>
+
+    @if (loadError()) {
+      <p class="error" role="alert">{{ loadError() }}</p>
+    } @else if (loading()) {
+      <p role="status">Chargement des périodes…</p>
+    } @else if (!periods().length) {
+      <p class="empty-state">Aucune période de fermeture n’est enregistrée.</p>
+    } @else {
+      <div class="period-list">
+        @for (period of periods(); track period.id) {
+          <article class="period-item" [class.period-item--past]="isPast(period)">
+            <div>
+              <h3>{{ formatPeriod(period) }}</h3>
+              <p>{{ period.reason }}</p>
+              @if (period.isPublicHoliday) {
+                <span class="holiday-label">Jour férié légal belge</span>
+              }
+            </div>
+            <span class="period-status">{{ isPast(period) ? 'Terminée' : 'À venir / en cours' }}</span>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</main>

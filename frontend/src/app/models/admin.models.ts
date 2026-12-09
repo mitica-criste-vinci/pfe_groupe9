@@ -1,3 +1,4 @@
+import { SessionStatus } from './session.model';
 export interface Participant {
   reservationId: number;
   userId: string | null;
@@ -17,7 +18,7 @@ export interface SessionParticipants {
   startsAtUtc: string;
   durationMinutes: number;
   capacity: number;
-  status: string;
+  status: SessionStatus;
   participantCount: number;
   participants: Participant[];
 }
@@ -45,4 +46,43 @@ export interface AddParticipantRequest {
 
 export interface AddParticipantResponse {
   reservationId: number;
+}
+
+export interface ClientSummary {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+export interface ClientSubscription {
+  id: number;
+  planName: string;
+  activityName: string | null;
+  purchasedAtUtc: string;
+  startsAtUtc: string;
+  expiresAtUtc: string;
+  creditsRemaining: number;
+  creditsGranted: number;
+}
+
+export interface ClientReservation {
+  reservationId: number;
+  sessionId: number;
+  activityName: string;
+  startsAtUtc: string;
+}
+
+export interface ClientDetail {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  subscriptions: ClientSubscription[];
+  upcomingReservations: ClientReservation[];
+}
+
+export interface ExtendSubscriptionResponse {
+  subscriptionId: number;
+  expiresAtUtc: string;
 }

@@ -1,0 +1,152 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { activityPages } from '../../../config/activities';
+import { Plan, PurchaseAvailability, Subscription, purchaseForPlan } from '../../../models/billing.models';
+import { AuthService } from '../../../services/auth.service';
+import { BillingService } from '../../../services/billing.service';
+import { apiError, formatDate, money, validityLabel } from '../../../utils/billing-format';
+
+interface PlanCard extends Plan {
+  savingsCents: number;
+  bestValue: boolean;
+}
+
+/** Une section de la page : une activité, ou les formules combinées. */
+interface PlanSection {
+  anchor: string;
+  title: string;
+  description: string;
+  packs: PlanCard[];
+  single: PlanCard | null;
+  purchase: PurchaseAvailability | null;
+  combo: boolean;
+}
+
+/**
+ * Toutes les formules sur une seule page : une section par activité, puis les combinés.
+ * Chaque section a son ancre (/abonnements#aquabike) pour y arriver directement.
+ */
+@Component({
+  selector: 'app-plans',
+  standalone: true,
+  imports: [RouterLink],
+  templateUrl: './plans.component.html',
+  styleUrl: './plans.component.css'
+})
+export class PlansComponent {
+  private readonly router = inject(Router);
+  private readonly billing = inject(BillingService);
+  readonly auth = inject(AuthService);
+
+  readonly plans = signal<Plan[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly subscriptions = signal<Subscription[]>([]);
+  readonly purchases = signal<PurchaseAvailability[]>([]);
+  readonly payingPlanId = signal<number | null>(null);
+
+  readonly money = money;
+  readonly formatDate = formatDate;
+  readonly validityLabel = validityLabel;
+
+  /** Abonnements en cours ou déjà achetés pour la suite. */
+  readonly current = computed(() => this.subscriptions()
+    .filter(sub => sub.state === 'Active' || sub.state === 'Upcoming')
+    .sort((a, b) => a.startsAtUtc.localeCompare(b.startsAtUtc)));
+
+  readonly sections = computed<PlanSection[]>(() => {
+    const plans = this.plans();
+    const sections: PlanSection[] = activityPages
+      .map(activity => {
+        const own = plans.filter(plan => plan.activityId === activity.id && !plan.secondaryActivityId);
+        const single = own.find(plan => plan.creditsGranted === 1) ?? null;
+        return {
+          anchor: activity.slug,
+          title: activity.name,
+          description: activity.summary,
+          packs: this.toCards(own.filter(plan => plan.creditsGranted > 1), single),
+          single: single ? this.toCards([single], null)[0] : null,
+          purchase: purchaseForPlan(this.purchases(), { activityId: activity.id }),
+          combo: false
+        };
+      })
+      .filter(section => section.packs.length || section.single);
+
+    const combos = plans.filter(plan => !!plan.secondaryActivityId);
+    if (combos.length) {
+      sections.push({
+        anchor: 'combine',
+        title: `Combiné ${combos[0].activityName}`,
+        description: `Les séances sont partagées moitié-moitié entre les deux activités. Un combiné remplace les abonnements `
+          + `${combos[0].activityName.split(' + ').join(' et ')} : ils ne peuvent pas être en cours en même temps.`,
+        packs: this.toCards(combos, null),
+        single: null,
+        purchase: purchaseForPlan(this.purchases(), combos[0]),
+        combo: true
+      });
+    }
+    return sections;
+  });
+
+  constructor() {
+    this.billing.getPlans().subscribe({
+      next: plans => { this.plans.set(plans); this.loading.set(false); this.scrollToFragment(); },
+      error: error => { this.error.set(apiError(error)); this.loading.set(false); }
+    });
+
+    if (this.auth.accessToken) {
+      this.billing.getMine().subscribe({
+        next: overview => {
+          this.subscriptions.set(overview.subscriptions);
+          this.purchases.set(overview.purchase);
+        },
+        error: () => undefined
+      });
+    }
+  }
+
+  /** « 5 Aquabike + 5 Aquapower » */
+  comboLabel(plan: Plan): string {
+    const [first, second] = plan.activityName.split(' + ');
+    const half = plan.creditsGranted / 2;
+    return `${half} ${first} + ${half} ${second}`;
+  }
+
+  remainingLabel(sub: Subscription): string {
+    if (sub.parts?.length) return sub.parts.map(part => `${part.creditsRemaining} ${part.activityName}`).join(' · ');
+    return `${sub.creditsRemaining} séance${sub.creditsRemaining > 1 ? 's' : ''} libre${sub.creditsRemaining > 1 ? 's' : ''}`;
+  }
+
+  pay(plan: Plan): void {
+    if (!this.auth.accessToken) {
+      void this.router.navigate(['/connexion'], { queryParams: { redirectTo: this.router.url } });
+      return;
+    }
+    this.error.set('');
+    this.payingPlanId.set(plan.id);
+    this.billing.startCheckout(plan.id).subscribe({
+      next: checkout => void this.router.navigate(['/paiement', checkout.sessionId]),
+      error: error => { this.error.set(apiError(error)); this.payingPlanId.set(null); }
+    });
+  }
+
+  private toCards(plans: Plan[], single: Plan | null): PlanCard[] {
+    const best = plans.reduce<Plan | null>(
+      (acc, plan) => !acc || plan.pricePerSessionCents < acc.pricePerSessionCents ? plan : acc, null);
+    return plans.map(plan => ({
+      ...plan,
+      bestValue: plans.length > 1 && plan.id === best?.id,
+      savingsCents: single ? single.priceCents * plan.creditsGranted - plan.priceCents : 0
+    }));
+  }
+
+  scrollTo(anchor: string): void {
+    document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Les sections n’existent qu’une fois les formules chargées : on défile alors vers l’ancre demandée. */
+  private scrollToFragment(): void {
+    const fragment = this.router.parseUrl(this.router.url).fragment;
+    if (fragment) setTimeout(() => this.scrollTo(fragment));
+  }
+}

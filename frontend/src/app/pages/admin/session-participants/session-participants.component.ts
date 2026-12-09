@@ -20,6 +20,10 @@ import {
   RemoveParticipantDialogData,
   RemoveParticipantDialogResult
 } from '../remove-participant-dialog/remove-participant-dialog.component';
+import {
+  CancelClientReservationDialogComponent,
+  CancelClientReservationDialogData
+} from '../cancel-client-reservation-dialog/cancel-client-reservation-dialog.component';
 
 @Component({
   selector: 'app-session-participants',
@@ -111,6 +115,40 @@ export class SessionParticipantsComponent {
             alreadyRemoved ? 'Ce participant a déjà été retiré.' : 'Impossible de retirer ce participant.',
             'OK', { duration: 6000 });
           if (alreadyRemoved) this.refresh.update(value => value + 1);
+        }
+      });
+    });
+  }
+
+  cancelReservation(session: SessionParticipants, participant: Participant): void {
+    if (!participant.userId) return;
+
+    const dialogRef = this.dialog.open<
+      CancelClientReservationDialogComponent, CancelClientReservationDialogData, boolean
+    >(CancelClientReservationDialogComponent, {
+      data: {
+        participantName: `${participant.firstName} ${participant.lastName}`,
+        sessionLabel: this.date(session.startsAtUtc),
+        usesSubscription: participant.paymentMethod?.toLowerCase() === 'subscription',
+        partySize: participant.partySize
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(confirmed => {
+      if (confirmed !== true) return;
+      this.busy.set(true);
+      this.adminService.cancelClientReservation(participant.reservationId).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.snackBar.open('Réservation annulée.', 'OK', { duration: 4000 });
+          this.refresh.update(value => value + 1);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.busy.set(false);
+          const message = (error.error as { message?: string } | null)?.message
+            ?? 'Impossible d’annuler cette réservation.';
+          this.snackBar.open(message, 'OK', { duration: 6000 });
+          if (error.status === 409) this.refresh.update(value => value + 1);
         }
       });
     });

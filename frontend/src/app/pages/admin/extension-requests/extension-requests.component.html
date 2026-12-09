@@ -1,0 +1,61 @@
+<main class="extension-requests-page">
+  <a class="back-link" mat-button routerLink="/admin">← Retour à l’administration</a>
+  <header>
+    <p class="eyebrow">Gestion des abonnements</p>
+    <h1>Demandes de prolongation</h1>
+    <p>Consultez les périodes demandées et les certificats médicaux, puis acceptez ou refusez chaque demande.</p>
+  </header>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="load()">Réessayer</button>
+  } @else if (loading()) {
+    <p role="status">Chargement des demandes…</p>
+  } @else if (!requests().length) {
+    <section class="empty">
+      <h2>Aucune demande en attente</h2>
+      <p>Les nouvelles demandes des clients apparaîtront ici.</p>
+    </section>
+  } @else {
+    <section class="request-list" aria-label="Demandes en attente">
+      @for (request of requests(); track request.id) {
+        <article class="request-card">
+          <header class="request-heading">
+            <div>
+              <p class="eyebrow">{{ categoryLabel(request.category) }}</p>
+              <h2>{{ request.clientName }}</h2>
+              <a [routerLink]="['/admin/clients', request.clientUserId]">{{ request.clientEmail }}</a>
+            </div>
+            <span class="days-badge">+{{ request.daysRequested }} jours</span>
+          </header>
+
+          <dl>
+            <div><dt>Abonnement</dt><dd>{{ request.activityName }} · {{ request.planName }}</dd></div>
+            <div><dt>Période demandée</dt><dd>{{ formatDate(request.startsOn) }} – {{ formatDate(request.endsOn) }}</dd></div>
+            <div><dt>Expiration actuelle</dt><dd>{{ formatDate(request.currentExpiresAtUtc) }}</dd></div>
+            <div><dt>Demande reçue</dt><dd>{{ formatDateTime(request.createdAtUtc) }}</dd></div>
+          </dl>
+
+          @if (request.comment) {
+            <p class="comment"><strong>Motif du client :</strong> {{ request.comment }}</p>
+          }
+          @if (request.certificateFileName) {
+            <button mat-button type="button" [disabled]="busyRequestId() !== null"
+                    (click)="downloadCertificate(request)">
+              Télécharger le certificat PDF
+            </button>
+          }
+
+          <footer>
+            <button mat-button type="button" [disabled]="busyRequestId() !== null" (click)="reject(request)">
+              Refuser
+            </button>
+            <button mat-flat-button type="button" [disabled]="busyRequestId() !== null" (click)="approve(request)">
+              Accepter et prolonger
+            </button>
+          </footer>
+        </article>
+      }
+    </section>
+  }
+</main>

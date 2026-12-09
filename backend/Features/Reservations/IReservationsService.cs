@@ -8,9 +8,23 @@ public interface IReservationsService
 
     Task<IReadOnlyList<MyReservationResponse>> GetMine(string userId, CancellationToken ct);
 
+    Task<CancelMineResult> CancelMine(int reservationId, string userId, CancellationToken ct);
+
     Task<CreateReservationResult> Create(
         CreateReservationRequest request, string? userId, CancellationToken ct);
 }
+
+public enum CancelMineError
+{
+    Cancelled,
+    NotFound,
+    AlreadyCancelled,
+    SessionCancelled,
+    SessionAlreadyStarted
+}
+
+public sealed record CancelMineResult(
+    CancelMineError Error, DateTimeOffset? DeadlineUtc = null, bool CreditLost = false);
 
 public enum CreateReservationError
 {
@@ -23,6 +37,7 @@ public enum CreateReservationError
     AccountInactive,
     InvalidPaymentMethod,
     NoValidSubscription,
+    ClosurePeriod,
     GuestDetailsRequired,
     InvalidPartySize
 }

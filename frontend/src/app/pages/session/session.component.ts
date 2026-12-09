@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { isCancelled, remainingPlaces, sessionDate } from '../../models/session.model';
+import { unavailableSessionLabel, remainingPlaces, sessionDate } from '../../models/session.model';
 import { SessionsService } from '../../services/sessions.service';
 
 @Component({
@@ -19,14 +19,14 @@ import { SessionsService } from '../../services/sessions.service';
           <dt>Horaire</dt><dd>{{ date(session.startsAtUtc) }}</dd>
           <dt>Durée</dt><dd>{{ session.durationMinutes }} min</dd>
           @if (session.coachName) { <dt>Coach</dt><dd>{{ session.coachName }}</dd> }
-          @if (isCancelled(session)) {
-            <dt>Statut</dt><dd>Annulée @if (session.cancellationReason) { · {{ session.cancellationReason }} }</dd>
+          @if (unavailableSessionLabel(session); as label) {
+            <dt>Statut</dt><dd>{{ label }}</dd>
           } @else {
             <dt>Places restantes</dt><dd>{{ remainingPlaces(session) }} sur {{ session.capacity }}</dd>
             @if (remainingPlaces(session) > 0) {
               <a class="reserve-button" [routerLink]="['reserver']">Réserver cette séance</a>
             } @else {
-              <p class="full-message" role="status">Cette séance est complète.</p>
+              <a class="reserve-button" [routerLink]="['reserver']">Rejoindre la liste d’attente</a>
             }
           }
         </dl>
@@ -54,7 +54,7 @@ import { SessionsService } from '../../services/sessions.service';
 export class SessionComponent {
   private readonly sessionsService = inject(SessionsService);
   readonly date = sessionDate;
-  readonly isCancelled = isCancelled;
+  readonly unavailableSessionLabel = unavailableSessionLabel;
   readonly remainingPlaces = remainingPlaces;
   readonly state = toSignal(inject(ActivatedRoute).paramMap.pipe(
     switchMap(params => {

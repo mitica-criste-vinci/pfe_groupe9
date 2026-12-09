@@ -25,6 +25,7 @@ button:hover { background: var(--accent-soft); }
 button.arrow { min-width: 44px; font-size: 1.5rem; }
 .feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 12px; }
 .feedback p { margin: 0; }
+.closure-load-error { color: #8d352b; }
 .scroll-hint { display: none; }
 .calendar-scroll {
   overflow-x: auto;
@@ -58,6 +59,9 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
   font-weight: 700;
 }
 .today .day-number { border-radius: 50%; background: var(--accent); color: white; }
+.closure-markers { display: grid; gap: 3px; list-style: none; margin: 4px 0; padding: 0; }
+.closure-markers li { display: grid; gap: 2px; padding: 5px 6px; border-radius: 5px; background: #fff0ed; color: #723b2a; font-size: .73rem; overflow-wrap: anywhere; }
+.closure-markers span { color: #7d594d; }
 .day-sessions { display: grid; gap: 5px; list-style: none; margin: 3px 0 0; padding: 0; }
 .calendar-session {
   display: grid;
@@ -80,6 +84,9 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
   border-radius: var(--corner-control); background: var(--accent); color: #fff; text-align: center;
   font-size: .8rem; font-weight: 700; text-decoration: none; }
 .reserve-link:hover { background: #075f75; text-decoration: underline; }
+.attendance-link { display: flex; min-height: 34px; align-items: center; justify-content: center; padding: 4px 8px;
+  border: 1px solid var(--accent, #0b6075); border-radius: 6px; color: var(--accent, #0b6075); font-weight: 700; text-align: center; }
+.attendance-link:hover { background: var(--accent-soft); text-decoration: underline; }
 @media (max-width: 770px) {
   .calendar-page { padding: 24px 16px 40px; }
   .scroll-hint { display: block; margin: 0 0 8px; color: #496368; font-size: .85rem; }
@@ -96,6 +103,10 @@ button.arrow { min-width: 44px; font-size: 1.5rem; }
 .agenda .availability { font-size: .9rem; }
 .agenda .session-actions { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
 .agenda .reserve-link { padding-inline: .8rem; font-size: .9rem; }
+.agenda .attendance-link { grid-column: 2; padding-inline: .8rem; font-size: .9rem; }
+.agenda-closures { grid-column: 2; display: grid; gap: 4px; }
+.agenda-closures p { padding: 8px 10px; border-radius: 7px; background: #fff0ed; color: #723b2a; }
 @media (max-width: 640px) {
   .agenda > li { grid-template-columns: 1fr; gap: .5rem; }
+  .agenda-closures { grid-column: 1; }
 }

@@ -1,0 +1,42 @@
+<section class="google-profile-completion" aria-labelledby="google-profile-title">
+  <h2 id="google-profile-title">Complétez votre profil</h2>
+  <p>Pour créer votre compte Kineline, complétez les informations manquantes.</p>
+  <p class="google-profile-email">Compte Google : <strong>{{ profile.email }}</strong></p>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="form-grid">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Prénom</mat-label>
+        <input matInput autocomplete="given-name" formControlName="firstName" required>
+        @if (form.controls.firstName.touched && form.controls.firstName.hasError('required')) { <mat-error>Le prénom est obligatoire.</mat-error> }
+        @if (form.controls.firstName.touched && form.controls.firstName.hasError('maxlength')) { <mat-error>Le prénom est trop long.</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Nom</mat-label>
+        <input matInput autocomplete="family-name" formControlName="lastName" required>
+        @if (form.controls.lastName.touched && form.controls.lastName.hasError('required')) { <mat-error>Le nom est obligatoire.</mat-error> }
+        @if (form.controls.lastName.touched && form.controls.lastName.hasError('maxlength')) { <mat-error>Le nom est trop long.</mat-error> }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Date de naissance</mat-label>
+      <input matInput type="date" autocomplete="bday" formControlName="birthDate" required>
+      @if (form.controls.birthDate.touched && form.controls.birthDate.hasError('required')) { <mat-error>La date de naissance est obligatoire.</mat-error> }
+      @if (form.controls.birthDate.touched && form.controls.birthDate.hasError('futureDate')) { <mat-error>La date ne peut pas être dans le futur.</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Adresse</mat-label>
+      <input matInput autocomplete="street-address" formControlName="address" required>
+      @if (form.controls.address.touched && form.controls.address.hasError('required')) { <mat-error>L’adresse est obligatoire.</mat-error> }
+      @if (form.controls.address.touched && (form.controls.address.hasError('minlength') || form.controls.address.hasError('maxlength'))) { <mat-error>L’adresse doit contenir entre 5 et 300 caractères.</mat-error> }
+    </mat-form-field>
+
+    @if (errorMessage) { <p class="form-error" role="alert">{{ errorMessage }}</p> }
+    <button mat-flat-button class="submit-button" type="submit" [disabled]="loading">
+      @if (loading) { Création du compte… } @else { Continuer }
+    </button>
+    <button mat-button type="button" [disabled]="loading" (click)="cancelled.emit()">Annuler</button>
+  </form>
+</section>

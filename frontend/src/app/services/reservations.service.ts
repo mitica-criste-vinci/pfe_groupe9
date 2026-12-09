@@ -1,3 +1,4 @@
+import { SessionStatus } from '../models/session.model';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../config/api-url';
@@ -16,7 +17,7 @@ export interface ReservationOptions {
   durationMinutes: number;
   capacity: number;
   reservedCount: number;
-  status: string;
+  status: SessionStatus;
   cancellationReason: string | null;
   oneShotPriceCents: number;
   validSubscriptions: ReservationSubscriptionOption[];
@@ -51,9 +52,19 @@ export interface MyReservation {
   startsAtUtc: string;
   durationMinutes: number;
   partySize: number;
+  usesSubscription: boolean;
   status: string;
   cancelledAtUtc: string | null;
   attendanceStatus: string | null;
+  cancellationDeadlineUtc: string;
+  canCancel: boolean;
+  /** Date limite dépassée : annuler libère la place mais la séance reste décomptée. */
+  cancellationIsLate: boolean;
+}
+
+export interface CancelReservationResponse {
+  creditLost: boolean;
+  message: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -67,6 +78,10 @@ export class ReservationsService {
 
   getMine() {
     return this.http.get<MyReservation[]>(`${this.url}/mine`);
+  }
+
+  cancel(reservationId: number) {
+    return this.http.delete<CancelReservationResponse>(`${this.url}/${reservationId}`);
   }
 
   create(request: CreateReservationRequest) {

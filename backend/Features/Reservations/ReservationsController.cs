@@ -20,6 +20,28 @@ public sealed class ReservationsController(IReservationsService reservationsServ
         return Ok(await reservationsService.GetMine(userId, ct));
     }
 
+    [Authorize]
+    [HttpDelete("{reservationId:int}")]
+    public async Task<IActionResult> CancelMine(int reservationId, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized();
+
+        var result = await reservationsService.CancelMine(reservationId, userId, ct);
+        return result.Error switch
+        {
+            CancelMineError.NotFound => NotFound(new { message = "Réservation introuvable." }),
+            CancelMineError.AlreadyCancelled => Conflict(new { message = "Cette réservation est déjà annulée." }),
+            CancelMineError.SessionCancelled => Conflict(new { message = "Cette séance a déjà été annulée." }),
+            CancelMineError.SessionAlreadyStarted => Conflict(new { message = "Cette séance a déjà commencé." }),
+            _ => Ok(new CancelMineResponse(
+                result.CreditLost,
+                result.CreditLost
+                    ? $"Réservation annulée hors délai (limite : {CancellationPolicy.FormatLocal(result.DeadlineUtc!.Value)}) : la séance reste décomptée de votre abonnement."
+                    : "Réservation annulée."))
+        };
+    }
+
     [AllowAnonymous]
     [HttpGet("sessions/{sessionId:int}/options")]
     public async Task<IActionResult> GetOptions(int sessionId, CancellationToken ct)
@@ -45,7 +67,8 @@ public sealed class ReservationsController(IReservationsService reservationsServ
             CreateReservationError.SessionNotFound => NotFound(new { message = "Cette séance est introuvable." }),
             CreateReservationError.SessionUnavailable => Conflict(new { message = "Cette séance a été annulée." }),
             CreateReservationError.BookingClosed => Conflict(new { message = "Les réservations ferment 30 minutes avant le début de la séance." }),
-            CreateReservationError.SessionFull => Conflict(new { message = "Cette séance est complète." }),
+            CreateReservationError.ClosurePeriod => Conflict(new { message = "Le centre est fermé à cette date, les réservations ne sont pas disponibles." }),
+            CreateReservationError.SessionFull => Conflict(new { code = "session_full", message = "Les places demandées ne sont plus disponibles." }),
             CreateReservationError.AlreadyReserved => Conflict(new { message = "Vous avez déjà réservé cette séance." }),
             CreateReservationError.AccountInactive => Forbid(),
             CreateReservationError.NoValidSubscription => BadRequest(new { message = "Aucun abonnement valide avec crédit disponible ne correspond à cette séance." }),

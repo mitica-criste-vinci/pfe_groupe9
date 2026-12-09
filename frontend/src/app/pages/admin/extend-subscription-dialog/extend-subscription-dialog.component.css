@@ -1,0 +1,87 @@
+.dialog-title {
+  margin-bottom: 0;
+  color: #123849;
+  font-family: 'Manrope', sans-serif;
+}
+
+.dialog-content {
+  display: grid;
+  gap: 16px;
+  min-width: min(400px, calc(100vw - 80px));
+  padding-top: 8px;
+}
+
+.dialog-intro {
+  margin: 0;
+  color: #526b70;
+}
+
+.expiry-summary,
+.new-expiry {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid #d7e5e5;
+  border-radius: 10px;
+  background: #f7fbfa;
+}
+
+.expiry-summary span,
+.new-expiry span {
+  color: #526b70;
+  font-size: 0.82rem;
+}
+
+.expiry-summary strong,
+.new-expiry strong {
+  color: #123849;
+}
+
+.expiry-summary strong + span {
+  margin-top: 6px;
+}
+
+.days-field {
+  width: 100%;
+}
+
+.new-expiry {
+  border-color: #b7ddd5;
+  background: #edf8f5;
+}
+
+.new-expiry strong {
+  color: #17684f;
+}
+
+.expiry-warning {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff3e8;
+  color: #9c4425;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  .dialog-content {
+    min-width: 0;
+  }
+}
+
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset, .reason {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid #cfdfe1;
+  border-radius: 999px;
+  background: #fff;
+  color: #123849;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.preset.on, .reason.on { border-color: #087490; background: #087490; color: #fff; }
+.preset:focus-visible, .reason:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.reasons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.reasons legend { width: 100%; margin-bottom: 8px; padding: 0; color: #526b70; font-size: 0.85rem; font-weight: 600; }

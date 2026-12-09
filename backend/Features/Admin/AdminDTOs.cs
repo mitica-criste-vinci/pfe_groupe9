@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 using System.ComponentModel.DataAnnotations;
 
 namespace Kineline.Api.Data.DTOs;
@@ -20,7 +21,7 @@ public sealed record SessionParticipantsResponse(
     DateTimeOffset StartsAtUtc,
     int DurationMinutes,
     int Capacity,
-    string Status,
+    SessionStatus Status,
     int ParticipantCount,
     IReadOnlyList<ParticipantResponse> Participants);
 
@@ -49,3 +50,10 @@ public sealed class AddParticipantRequest
 }
 
 public sealed record AddParticipantResponse(int ReservationId);
+
+public sealed class CancelSessionRequest
+{
+    [Required]
+    [StringLength(500, MinimumLength = 3)]
+    public string Reason { get; init; } = "";
+}

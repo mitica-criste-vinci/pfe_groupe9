@@ -52,7 +52,13 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>Actions</th>
           <td mat-cell *matCellDef="let p">
-            <button mat-button type="button" [disabled]="busy()" (click)="remove(session, p)">Retirer</button>
+            @if (p.userId) {
+              <button mat-button type="button" [disabled]="busy()" (click)="cancelReservation(session, p)">
+                Annuler la réservation
+              </button>
+            } @else {
+              <button mat-button type="button" [disabled]="busy()" (click)="remove(session, p)">Retirer</button>
+            }
           </td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="columns"></tr>
