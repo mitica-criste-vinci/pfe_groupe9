@@ -87,8 +87,7 @@ public sealed class AdminClosurePeriodsController(
                 && session.StartsAtUtc < endsAtUtc
                 && session.StartsAtUtc > DateTimeOffset.UtcNow
                 && session.CancellationReason == null
-                && session.Status != "Cancelled"
-                && session.Status != "Canceled")
+                && session.Status != SessionStatus.Cancelled)
             .OrderBy(session => session.StartsAtUtc)
             .Select(session => session.Id)
             .ToListAsync(ct);

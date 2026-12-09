@@ -49,8 +49,7 @@ public sealed class ReservationsService(
         {
             var deadline = CancellationPolicy.DeadlineFor(reservation.StartsAtUtc);
             var sessionCancelled = reservation.CancellationReason is not null
-                || reservation.SessionStatus.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-                || reservation.SessionStatus.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
+                || reservation.SessionStatus == SessionStatus.Cancelled;
             var reservationCancelled = reservation.CancelledAtUtc is not null
                 || reservation.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
                 || reservation.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
@@ -95,8 +94,7 @@ public sealed class ReservationsService(
 
         var session = reservation.Session;
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return new(CancelMineError.SessionCancelled);
 
         var now = DateTimeOffset.UtcNow;
@@ -249,8 +247,7 @@ public sealed class ReservationsService(
             return new(CreateReservationError.ClosurePeriod);
 
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return new(CreateReservationError.SessionUnavailable);
 
         if (session.StartsAtUtc <= DateTimeOffset.UtcNow.Add(BookingCutoff))

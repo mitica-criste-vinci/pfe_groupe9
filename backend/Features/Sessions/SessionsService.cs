@@ -129,7 +129,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                     DurationMinutes = slot.DurationMinutes,
                     Capacity = slot.Capacity,
                     CoachName = slot.CoachName,
-                    Status = "Scheduled"
+                    Status = SessionStatus.Scheduled
                 };
                 sessions.Add(session);
                 db.Sessions.Add(session);
@@ -140,7 +140,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
         foreach (var session in sessions)
         {
             ct.ThrowIfCancellationRequested();
-            if (session.Status != "Closed" && !(session.Status == "Scheduled" && session.CancellationReason is null))
+            if (session.Status != SessionStatus.Closed && !(session.Status == SessionStatus.Scheduled && session.CancellationReason is null))
                 continue;
 
             var endsAtUtc = session.StartsAtUtc.AddMinutes(session.DurationMinutes);
@@ -151,7 +151,7 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
                 .Distinct()
                 .ToArray();
 
-            session.Status = reasons.Length == 0 ? "Scheduled" : "Closed";
+            session.Status = reasons.Length == 0 ? SessionStatus.Scheduled : SessionStatus.Closed;
             session.CancellationReason = reasons.Length == 0 ? null : string.Join(" · ", reasons);
         }
 

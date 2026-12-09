@@ -1,3 +1,9 @@
+export enum SessionStatus {
+  Scheduled = 'Scheduled',
+  Closed = 'Closed',
+  Cancelled = 'Cancelled'
+}
+
 export interface Session {
   id: number;
   activityName: string;
@@ -6,7 +12,7 @@ export interface Session {
   durationMinutes: number;
   capacity: number;
   reservedCount: number;
-  status: string;
+  status: SessionStatus;
   cancellationReason: string | null;
 }
 
@@ -19,13 +25,13 @@ const dateFormatter = new Intl.DateTimeFormat('fr-BE', {
 type SessionState = Pick<Session, 'status' | 'cancellationReason'>;
 
 export function isCancelled(session: SessionState): boolean {
-  return ['canceled', 'cancelled', 'closed'].includes(session.status.toLowerCase()) ||
+  return session.status === SessionStatus.Cancelled || session.status === SessionStatus.Closed ||
     session.cancellationReason !== null;
 }
 
 export function unavailableSessionLabel(session: SessionState): string | null {
   if (!isCancelled(session)) return null;
-  const label = session.status.toLowerCase() === 'closed' ? 'Fermée' : 'Annulée';
+  const label = session.status === SessionStatus.Closed ? 'Fermée' : 'Annulée';
   return session.cancellationReason ? `${label} · ${session.cancellationReason}` : label;
 }
 

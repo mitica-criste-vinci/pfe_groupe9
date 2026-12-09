@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Services;
@@ -22,8 +23,7 @@ public sealed class PublicHolidayCancellationWorker(
                     .AsNoTracking()
                     .Where(session => session.StartsAtUtc > DateTimeOffset.UtcNow
                         && session.CancellationReason == null
-                        && session.Status != "Cancelled"
-                        && session.Status != "Canceled")
+                        && session.Status != SessionStatus.Cancelled)
                     .Select(session => new { session.Id, session.StartsAtUtc })
                     .ToListAsync(stoppingToken);
 

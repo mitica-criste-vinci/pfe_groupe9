@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Features.SubscriptionExtensions;
@@ -226,8 +227,7 @@ public sealed class AdminStatisticsService(ApplicationDbContext db) : IAdminStat
 
     private static bool IsCancelled(SessionRow session) =>
         session.CancellationReason is not null
-        || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-        || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase);
+        || session.Status == SessionStatus.Cancelled;
 
     private static DateTimeOffset ToUtcMidnight(DateOnly date)
     {
@@ -242,7 +242,7 @@ public sealed class AdminStatisticsService(ApplicationDbContext db) : IAdminStat
         DateTimeOffset StartsAtUtc,
         int DurationMinutes,
         int Capacity,
-        string Status,
+        SessionStatus Status,
         string? CancellationReason);
 
     private sealed record ReservationRow(

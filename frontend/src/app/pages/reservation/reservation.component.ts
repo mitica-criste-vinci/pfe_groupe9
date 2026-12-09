@@ -1,3 +1,4 @@
+import { SessionStatus } from '../../models/session.model';
 import { unavailableSessionLabel } from '../../models/session.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -99,7 +100,7 @@ export class ReservationComponent {
     if (state.kind !== 'ready') return null;
     if (state.options.cancellationReason)
       return `Cette séance est annulée. Motif : ${state.options.cancellationReason}`;
-    if (['cancelled', 'canceled'].includes(state.options.status.toLowerCase()))
+    if (state.options.status === SessionStatus.Cancelled)
       return 'Cette séance est annulée et ne peut plus être réservée.';
     return null;
   });

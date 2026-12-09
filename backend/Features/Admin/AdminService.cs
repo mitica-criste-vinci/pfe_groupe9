@@ -108,8 +108,7 @@ public class AdminService(
 
         var session = reservation.Session;
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return CancelClientReservationResult.SessionCancelled;
 
         if (session.StartsAtUtc <= DateTimeOffset.UtcNow)
@@ -144,8 +143,7 @@ public class AdminService(
             .SingleOrDefaultAsync(item => item.Id == sessionId, ct);
         if (session is null) return CancelSessionResult.NotFound;
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return CancelSessionResult.AlreadyCancelled;
         if (session.StartsAtUtc <= DateTimeOffset.UtcNow) return CancelSessionResult.AlreadyStarted;
 
@@ -160,7 +158,7 @@ public class AdminService(
             .ToListAsync(ct);
 
         var reason = request.Reason.Trim();
-        session.Status = "Cancelled";
+        session.Status = SessionStatus.Cancelled;
         session.CancellationReason = reason;
 
         // Annulation par Kinéline : chaque réservation est annulée et le crédit rendu ;
@@ -383,8 +381,7 @@ public class AdminService(
         if (BelgianPublicHolidays.IsHoliday(session.StartsAtUtc))
             return new(AddParticipantResult.ClosurePeriod);
         if (session.CancellationReason is not null
-            || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
-            || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))
+            || session.Status == SessionStatus.Cancelled)
             return new(AddParticipantResult.SessionCancelled);
 
         var client = await db.Users

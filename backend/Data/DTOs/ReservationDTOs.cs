@@ -1,3 +1,4 @@
+using Kineline.Api.Data.Entities;
 namespace Kineline.Api.Data.DTOs;
 
 public sealed record ReservationSubscriptionOption(
@@ -13,7 +14,7 @@ public sealed record ReservationOptionsResponse(
     int DurationMinutes,
     int Capacity,
     int ReservedCount,
-    string Status,
+    SessionStatus Status,
     string? CancellationReason,
     int OneShotPriceCents,
     IReadOnlyList<ReservationSubscriptionOption> ValidSubscriptions);
