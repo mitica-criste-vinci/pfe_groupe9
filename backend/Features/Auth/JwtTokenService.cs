@@ -12,10 +12,10 @@ public sealed class JwtTokenService(IConfiguration configuration, UserManager<Ap
     public async Task<AuthResponse> CreateAsync(ApplicationUser user)
     {
         var key = configuration["Jwt:Key"]
-            ?? throw new InvalidOperationException("La clé JWT n’est pas configurée.");
+                  ?? throw new InvalidOperationException("La clé JWT n’est pas configurée.");
         var issuer = configuration["Jwt:Issuer"] ?? "Kineline.Api";
         var audience = configuration["Jwt:Audience"] ?? "Kineline.Web";
-        var lifetime = configuration.GetValue<int>("Jwt:ExpiryMinutes", 20);
+        var lifetime = configuration.GetValue("Jwt:ExpiryMinutes", 120);
         var expiresAt = DateTime.UtcNow.AddMinutes(lifetime);
         var roles = await userManager.GetRolesAsync(user);
         var claims = new List<Claim>
