@@ -66,10 +66,21 @@
   .current-actions { flex-direction: row; flex-wrap: wrap; }
 }
 
-/* Formules combinées */
-.combo { margin-top: 40px; padding: 26px; border: 1px solid var(--panel-border); border-radius: 20px; background: #f8fcfc; }
-.combo-head h2 { margin: 0 0 6px; font-size: 22px; }
-.combo-head p { margin: 0; color: #4d6d72; line-height: 1.5; }
-.combo-head .combo-note { margin-top: 10px; color: #35585f; font-weight: 600; }
-.combo-grid { margin-top: 22px; }
+/* Raccourcis vers chaque activité */
+.jump { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.jump button { padding: 8px 16px; border: 1px solid var(--panel-border); border-radius: 999px; background: #fff; color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.jump button:hover, .jump button:focus-visible { border-color: var(--accent); background: #f0fafb; }
+
+/* Abonnements en cours */
+.current-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: #35585f; }
+.current-list span { margin-left: 6px; }
+
+/* Une section par activité */
+.activity-section { margin-top: 48px; scroll-margin-top: 90px; }
+.activity-section .grid { margin-top: 20px; }
+.section-head h2 { margin: 0 0 6px; font-size: 26px; }
+.section-head p { margin: 0; color: #4d6d72; line-height: 1.5; }
+.section-head .section-note { margin-top: 10px; color: #35585f; font-weight: 600; }
+.activity-section.combo { padding: 26px; border: 1px solid var(--panel-border); border-radius: 20px; background: #f8fcfc; }
 .combo-split { margin: 8px 0 0; color: var(--accent-ink); font-weight: 700; }
+.single h3 { margin: 0 0 4px; font-size: 21px; }

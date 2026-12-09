@@ -6,6 +6,7 @@
     <strong>Aqualine</strong>
   </a>
   <nav class="account-nav" aria-label="Navigation du compte">
+    <a mat-button routerLink="/abonnements" routerLinkActive="current">Abonnements</a>
     @if (auth.user()) {
       @if (isStaff()) {
         <a mat-button routerLink="/caisse" routerLinkActive="current">Caisse</a>
