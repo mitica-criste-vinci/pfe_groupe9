@@ -1,9 +1,9 @@
-<main class="page discovery">
+<main class="page discovery" [class.space-first]="spaceFirst()">
   <header class="welcome">
     <h1>Bienvenue chez <img class="kineline-wordmark" src="/assets/kineline-wordmark.png" alt="Kineline"></h1>
-    <p>Les cours en piscine du centre Kineline à Tubize.<br> Découvrez les activités et consultez les horaires des séances.</p>
+    <p>Les cours en piscine du centre Kineline à Tubize.<span class="long-intro"><br> Découvrez les activités et consultez les horaires des séances.</span></p>
   </header>
-  <section aria-labelledby="activities">
+  <section class="activities" aria-labelledby="activities">
     <h2 id="activities">Nos activités</h2>
     <div class="activity-grid">
       @for (activity of activities; track activity.slug) {
@@ -15,21 +15,21 @@
       }
     </div>
   </section>
-  <section aria-labelledby="space">
+  <section class="space" aria-labelledby="space">
     <h2 id="space">Mon espace</h2>
     <div class="activity-grid">
       <article>
-        <h3>Planning des cours</h3>
+        <h3><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>Planning des cours</h3>
         <p>Consultez les horaires et les places disponibles pour chaque séance.</p>
         <a class="primary" routerLink="/calendrier">Voir le planning</a>
       </article>
       <article>
-        <h3>Abonnements</h3>
+        <h3><span class="material-symbols-outlined" aria-hidden="true">card_membership</span>Abonnements</h3>
         <p>Toutes les formules et leurs tarifs, sur une seule page.</p>
         <a class="primary" routerLink="/abonnements">Voir les abonnements</a>
       </article>
       <article>
-        <h3>Mes réservations</h3>
+        <h3><span class="material-symbols-outlined" aria-hidden="true">event_available</span>Mes réservations</h3>
         <p>Retrouvez vos séances et vos listes d’attente pour toutes les activités.</p>
         <a class="primary" routerLink="/compte/reservations">Voir mes réservations</a>
       </article>

@@ -5,10 +5,62 @@
     </span>
     <strong>Kineline</strong>
   </a>
+  <!-- Téléphone : cloche et bouton menu ; les deux navigations se replient dans #site-menu. -->
+  <div class="mobile-bar">
+    @if (auth.user()) {
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Notifications"
+        [matMenuTriggerFor]="notificationsMenu"
+        [matBadge]="
+          notifications.unreadCount() > 99 ? '99+' : notifications.unreadCount()
+        "
+        [matBadgeHidden]="notifications.unreadCount() === 0"
+        matBadgeColor="warn"
+      >
+        <mat-icon fontSet="material-symbols-outlined">notifications</mat-icon>
+      </button>
+    }
+    <button
+      mat-icon-button
+      type="button"
+      class="menu-toggle"
+      aria-controls="site-menu"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="menuOpen() ? 'Fermer le menu' : 'Ouvrir le menu'"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <mat-icon fontSet="material-symbols-outlined">{{
+        menuOpen() ? "close" : "menu"
+      }}</mat-icon>
+    </button>
+  </div>
+  <div
+    id="site-menu"
+    class="menu-panel"
+    [class.open]="menuOpen()"
+    (click)="menuOpen.set(false)"
+  >
   <nav class="primary-nav" aria-label="Navigation principale">
-    <button mat-button type="button" [matMenuTriggerFor]="activitiesMenu">
+    <button
+      mat-button
+      type="button"
+      class="activities-trigger"
+      [matMenuTriggerFor]="activitiesMenu"
+    >
       Activités <span aria-hidden="true">▾</span>
     </button>
+    @for (activity of activities; track activity.slug) {
+      <a
+        mat-button
+        class="activity-link"
+        [routerLink]="['/activites', activity.slug]"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="location"
+        >{{ activity.name }}</a
+      >
+    }
     <mat-menu #activitiesMenu="matMenu" class="activities-menu">
       @for (activity of activities; track activity.slug) {
         <a
@@ -59,6 +111,7 @@
       >
       <button
         mat-icon-button
+        class="notifications-button"
         type="button"
         aria-label="Notifications"
         [matMenuTriggerFor]="notificationsMenu"
@@ -70,44 +123,6 @@
       >
         <mat-icon fontSet="material-symbols-outlined">notifications</mat-icon>
       </button>
-      <mat-menu #notificationsMenu="matMenu">
-        @if (notifications.unavailable()) {
-          <button mat-menu-item disabled>Notifications indisponibles</button>
-        } @else if (notifications.notifications().length === 0) {
-          <button mat-menu-item disabled>Aucune notification récente</button>
-        } @else {
-          @for (
-            notification of notifications.notifications();
-            track notification.id
-          ) {
-            <button
-              mat-menu-item
-              type="button"
-              (click)="notifications.markAsRead(notification)"
-            >
-              <mat-icon
-                fontSet="material-symbols-outlined"
-                [color]="notification.readAtUtc === null ? 'warn' : undefined"
-                aria-hidden="true"
-              >
-                {{
-                  notification.readAtUtc === null
-                    ? "notifications_active"
-                    : "notifications_none"
-                }}
-              </mat-icon>
-              <span>
-                <strong>{{ notification.title }}</strong
-                ><br />
-                {{ notification.message }}<br />
-                <small>{{
-                  notification.createdAtUtc | date: "dd/MM/yyyy HH:mm"
-                }}</small>
-              </span>
-            </button>
-          }
-        }
-      </mat-menu>
       <a
         mat-flat-button
         class="account-button"
@@ -145,4 +160,43 @@
       >
     }
   </nav>
+  </div>
+  <mat-menu #notificationsMenu="matMenu">
+    @if (notifications.unavailable()) {
+      <button mat-menu-item disabled>Notifications indisponibles</button>
+    } @else if (notifications.notifications().length === 0) {
+      <button mat-menu-item disabled>Aucune notification récente</button>
+    } @else {
+      @for (
+        notification of notifications.notifications();
+        track notification.id
+      ) {
+        <button
+          mat-menu-item
+          type="button"
+          (click)="notifications.markAsRead(notification)"
+        >
+          <mat-icon
+            fontSet="material-symbols-outlined"
+            [color]="notification.readAtUtc === null ? 'warn' : undefined"
+            aria-hidden="true"
+          >
+            {{
+              notification.readAtUtc === null
+                ? "notifications_active"
+                : "notifications_none"
+            }}
+          </mat-icon>
+          <span>
+            <strong>{{ notification.title }}</strong
+            ><br />
+            {{ notification.message }}<br />
+            <small>{{
+              notification.createdAtUtc | date: "dd/MM/yyyy HH:mm"
+            }}</small>
+          </span>
+        </button>
+      }
+    }
+  </mat-menu>
 </mat-toolbar>

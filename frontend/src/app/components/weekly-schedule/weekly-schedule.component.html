@@ -10,7 +10,8 @@
     <tbody>
       <tr>
         @for (day of days(); track day.name) {
-          <td>
+          <td [class.empty]="!day.slots.length">
+            <strong class="day-label">{{ day.name }}</strong>
             @if (day.slots.length) {
               <ul>
                 @for (slot of day.slots; track slot.id) {

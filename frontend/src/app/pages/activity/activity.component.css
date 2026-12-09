@@ -4,3 +4,9 @@
 nav { display: flex; flex-wrap: wrap; gap: .45rem; }
 nav a { padding: .8rem 1rem; border-bottom: 2px solid transparent; }
 nav a.current { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+/* Mobile : les rubriques restent sur une ligne, qui défile au doigt. */
+@media (max-width: 640px) {
+  nav { flex-wrap: nowrap; gap: .25rem; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
+  nav a { flex: none; padding: .7rem .8rem; white-space: nowrap; }
+}

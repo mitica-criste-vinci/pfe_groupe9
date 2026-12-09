@@ -29,6 +29,8 @@ export class MySubscriptionsComponent {
 
   readonly overview = signal<ClientBillingOverview | null>(null);
   readonly error = signal('');
+  /** Cartes dont les détails sont dépliés (sur téléphone, ils sont repliés par défaut). */
+  private readonly openDetails = signal<ReadonlySet<number>>(new Set());
   readonly extensionRequests = signal<ClientExtensionRequest[]>([]);
   readonly extensionRequestsError = signal('');
   readonly requestingSubscriptionId = signal<number | null>(null);
@@ -167,5 +169,17 @@ export class MySubscriptionsComponent {
 
   percent(total: number, remaining: number): number {
     return total > 0 ? Math.round((remaining / total) * 100) : 0;
+  }
+
+  detailsOpen(subscriptionId: number): boolean {
+    return this.openDetails().has(subscriptionId);
+  }
+
+  toggleDetails(subscriptionId: number): void {
+    this.openDetails.update(open => {
+      const next = new Set(open);
+      if (!next.delete(subscriptionId)) next.add(subscriptionId);
+      return next;
+    });
   }
 }

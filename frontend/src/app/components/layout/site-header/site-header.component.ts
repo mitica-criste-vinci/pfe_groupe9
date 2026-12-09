@@ -1,5 +1,5 @@
 ﻿import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +23,8 @@ export class SiteHeaderComponent {
   readonly notifications = inject(NotificationService);
   readonly isManager = computed(() => this.auth.user()?.roles.includes('Gestionnaire') ?? false);
   readonly isStaff = computed(() => this.auth.user()?.roles.some(role => role === 'Etudiant' || role === 'Gestionnaire') ?? false);
+  /** Menu replié des petits écrans. */
+  readonly menuOpen = signal(false);
   private readonly router = inject(Router);
 
   constructor() {

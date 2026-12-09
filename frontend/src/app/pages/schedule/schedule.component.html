@@ -19,10 +19,18 @@
       </div>
       <div class="calendar-controls">
         <button type="button" class="arrow" aria-label="Mois précédent" (click)="moveMonth(-1)">‹</button>
-        <button type="button" (click)="showCurrentMonth()">Aujourd’hui</button>
+        <button type="button" (click)="showToday()">Aujourd’hui</button>
         <button type="button" class="arrow" aria-label="Mois suivant" (click)="moveMonth(1)">›</button>
       </div>
     </div>
+    @if (!activity) {
+      <div class="activity-filter" role="group" aria-label="Filtrer par activité">
+        <button type="button" [attr.aria-pressed]="activityFilter() === null" (click)="filterBy(null)">Toutes</button>
+        @for (item of activities; track item.id) {
+          <button type="button" [attr.aria-pressed]="activityFilter() === item.id" (click)="filterBy(item.id)">{{ item.name }}</button>
+        }
+      </div>
+    }
   </header>
 
   @let result = state();
@@ -78,8 +86,16 @@
       </table>
     </div>
   } @else if (result.kind === 'ready') {
-    <ul class="agenda" aria-labelledby="calendar-month">
-      @for (day of daysOfMonth(); track day.key) {
+    @if (hiddenPastDays()) {
+      <button type="button" class="show-past" (click)="showPast.set(true)">
+        Voir les jours passés de ce mois ({{ hiddenPastDays() }})
+      </button>
+    }
+    @if (!agendaDays().length && result.sessions.length) {
+      <p class="feedback" role="status">Plus aucune séance à venir ce mois-ci.</p>
+    }
+    <ul class="agenda" aria-labelledby="calendar-month" [hidden]="!agendaDays().length">
+      @for (day of agendaDays(); track day.key) {
         <li>
           <h3><time [attr.datetime]="day.key" [attr.aria-current]="day.key === today ? 'date' : null">{{ day.label }}</time></h3>
           @if (day.closures.length) {

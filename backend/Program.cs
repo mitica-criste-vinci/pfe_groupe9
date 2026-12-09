@@ -102,6 +102,7 @@ builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionEx
 builder.Services.AddHostedService<SessionGenerationWorker>();
 builder.Services.AddHostedService<PublicHolidayCancellationWorker>();
 builder.Services.AddHostedService<InactiveClientEmailWorker>();
+builder.Services.AddHostedService<LowAttendanceCancellationWorker>();
 
 var app = builder.Build();
 app.UseCors(angularDev);

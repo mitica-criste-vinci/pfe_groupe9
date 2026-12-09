@@ -241,7 +241,7 @@ public class AdminService(
         }
 
         logger.LogInformation("Session {SessionId} was cancelled by {Actor}.",
-            sessionId, managerId ?? "automatic holiday closure");
+            sessionId, managerId ?? "an automatic process (holiday closure or low attendance)");
         return CancelSessionResult.Cancelled;
     }
 
