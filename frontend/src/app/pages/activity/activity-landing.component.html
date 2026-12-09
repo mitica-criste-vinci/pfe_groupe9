@@ -2,6 +2,9 @@
   @let result = state();
   <header class="introduction">
     <h1>Découvrir {{ withArticle('le', result.kind === 'ready' ? result.activity.name : activity.name) }}</h1>
+    @if (futureDate(activity.startsOn); as launch) {
+      <p class="soon">Nouveau : à partir du {{ formatDate(launch) }}. Les abonnements sont déjà en vente et commenceront ce jour-là.</p>
+    }
     <p>{{ activity.description }}</p>
   </header>
 

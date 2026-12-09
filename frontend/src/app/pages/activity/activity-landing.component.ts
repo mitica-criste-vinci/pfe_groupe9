@@ -5,6 +5,7 @@ import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { WeeklyScheduleComponent } from '../../components/weekly-schedule/weekly-schedule.component';
 import { ActivityPage, withArticle } from '../../config/activities';
 import { ActivitiesService } from '../../services/activities.service';
+import { formatDate, futureDate } from '../../utils/billing-format';
 
 @Component({
   imports: [RouterLink, WeeklyScheduleComponent],
@@ -14,6 +15,8 @@ import { ActivitiesService } from '../../services/activities.service';
 export class ActivityLandingComponent {
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage;
   readonly withArticle = withArticle;
+  readonly futureDate = futureDate;
+  readonly formatDate = formatDate;
   private readonly service = inject(ActivitiesService);
   readonly retry = new Subject<void>();
   readonly state = toSignal(this.retry.pipe(

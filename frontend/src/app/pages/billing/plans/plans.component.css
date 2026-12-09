@@ -147,3 +147,4 @@
   .desk p { font-size: 14px; line-height: 1.45; }
   .footnote { font-size: 12px; }
 }
+.section-head .section-note.launch { padding: 8px 12px; border-radius: 10px; background: #fff4d6; color: #6b4900; }

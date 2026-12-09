@@ -32,7 +32,8 @@ export class ActivitiesService {
           name: activity.name,
           slug: activity.slug,
           summary: activity.summary,
-          description: activity.description
+          description: activity.description,
+          startsOn: activity.startsOn ?? null
         })));
     } catch {
       // API injoignable : l'application démarre quand même, les pages affichent leurs propres erreurs.

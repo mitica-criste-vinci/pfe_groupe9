@@ -15,6 +15,8 @@ export interface ActivityDto {
   summary: string;
   description: string;
   isActive: boolean;
+  /** Lancement (AAAA-MM-JJ) : avant cette date, l'activité est annoncée. */
+  startsOn?: string | null;
 }
 
 export interface ActivityFullDto {

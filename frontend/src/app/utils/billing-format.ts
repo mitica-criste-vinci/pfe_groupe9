@@ -16,6 +16,12 @@ export function formatDate(iso: string | null | undefined): string {
   return iso ? longDate.format(new Date(iso)) : '—';
 }
 
+/** Date (AAAA-MM-JJ) encore à venir, sinon null : lancement d'une activité, mise en vente d'une formule. */
+export function futureDate(date: string | null | undefined): string | null {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  return date && date > today ? date : null;
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   return iso ? dateTime.format(new Date(iso)) : '—';
 }

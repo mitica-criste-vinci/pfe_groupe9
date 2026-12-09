@@ -103,6 +103,10 @@
             } @else {
               <h2>{{ activity.name }} <button type="button" class="icon" (click)="startRename(activity)" aria-label="Renommer {{ activity.name }}">✎</button></h2>
             }
+            <label class="launch" [class.soon]="futureDate(activity.startsOn)">
+              <span>{{ futureDate(activity.startsOn) ? 'Annoncée, lancement le' : 'Lancement' }}</span>
+              <input type="date" [value]="activity.startsOn ?? ''" (change)="setLaunch(activity, value($event))" [attr.aria-label]="'Date de lancement de ' + activity.name">
+            </label>
             <mat-slide-toggle [checked]="activity.isActive" (change)="saveActivity(activity, activity.name, $event.checked)">
               {{ activity.isActive ? 'Activité ouverte' : 'Activité fermée' }}
             </mat-slide-toggle>
@@ -158,6 +162,7 @@
                   <tr [class.off]="!plan.isActive">
                     <td>
                       <strong>{{ plan.name }}</strong>
+                      @if (futureDate(plan.availableFrom); as from) { <small class="soon">En vente à partir du {{ formatDate(from) }}</small> }
                       @if (plan.secondaryActivityId) {
                         <small>{{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.activityId) }} + {{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.secondaryActivityId) }}</small>
                       }

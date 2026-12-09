@@ -46,3 +46,4 @@ article h3 .material-symbols-outlined { display: none; }
   .space article::after { margin-inline-start: auto; color: var(--accent); font-size: 1.3rem; content: '›'; }
   .space article { min-height: 56px; }
 }
+.soon { display: inline-block; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px; background: #fff4d6; color: #7a5300; font-size: 13px; font-weight: 600; }

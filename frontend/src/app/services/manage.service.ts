@@ -13,8 +13,8 @@ export class ManageService {
 
   getCatalog() { return this.http.get<ActivityAdmin[]>(`${this.url}/catalog`); }
   createActivity(request: CreateActivityRequest) { return this.http.post<ActivityAdmin>(`${this.url}/activities`, request); }
-  updateActivity(id: number, name: string, isActive: boolean, summary = '', description = '') {
-    return this.http.put<ActivityAdmin>(`${this.url}/activities/${id}`, { name, isActive, summary, description });
+  updateActivity(id: number, name: string, isActive: boolean, startsOn: string | null, summary = '', description = '') {
+    return this.http.put<ActivityAdmin>(`${this.url}/activities/${id}`, { name, isActive, startsOn, summary, description });
   }
   createSchedule(request: ScheduleRequest) { return this.http.post<ScheduleChange>(`${this.url}/schedules`, request); }
   updateSchedule(id: number, request: ScheduleRequest) { return this.http.put<ScheduleChange>(`${this.url}/schedules/${id}`, request); }

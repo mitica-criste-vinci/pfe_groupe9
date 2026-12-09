@@ -12,7 +12,9 @@ public sealed record PlanDto(
     int PriceCents,
     int PricePerSessionCents,
     // Formule combinée : seconde activité (ActivityName vaut alors « Aquabike + Aquapower »).
-    int? SecondaryActivityId = null);
+    int? SecondaryActivityId = null,
+    // Prévente : l’activité est lancée à cette date, l’abonnement commencera alors.
+    DateOnly? StartsOn = null);
 
 public sealed record SubscriptionDto(
     int Id,

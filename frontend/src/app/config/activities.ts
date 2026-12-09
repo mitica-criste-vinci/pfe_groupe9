@@ -8,6 +8,8 @@ export interface ActivityPage {
   slug: string;
   summary: string;
   description: string;
+  /** Lancement (AAAA-MM-JJ) ; avant cette date, l'activité est annoncée « à partir du … ». */
+  startsOn?: string | null;
   photo?: { src: string; alt: string };
 }
 

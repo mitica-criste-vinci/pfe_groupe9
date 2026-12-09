@@ -97,3 +97,7 @@ mat-slide-toggle { --mat-slide-toggle-selected-track-color: var(--accent); --mat
 @media (max-width: 560px) { .subs-admin { width: calc(100% - 24px); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .combos-intro { margin-top: 40px; }
 .activity.combo { border-color: #c9dcf0; background: #fbfdff; }
+.activity header .launch { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: #4d6d72; font-size: 14px; }
+.activity header .launch input { padding: 6px 8px; border: 1px solid #cfdcde; border-radius: 8px; font: inherit; }
+.activity header .launch.soon span { color: #7a5300; font-weight: 700; }
+.plans small.soon { color: #7a5300; font-weight: 600; }

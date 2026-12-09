@@ -13,7 +13,7 @@ import { ActivitiesService } from '../../../services/activities.service';
 import { AdminService } from '../../../services/admin.service';
 import { ManageService } from '../../../services/manage.service';
 import {
-  adjustmentReasonLabels, apiError, daysLeft, formatDate, formatDateTime, methodLabels, money, validityLabel
+  adjustmentReasonLabels, apiError, daysLeft, formatDate, formatDateTime, futureDate, methodLabels, money, validityLabel
 } from '../../../utils/billing-format';
 import {
   AdjustCreditsDialogComponent, AdjustCreditsDialogData, AdjustCreditsDialogResult
@@ -47,6 +47,7 @@ export class SubscriptionsAdminComponent {
 
   readonly money = money;
   readonly formatDate = formatDate;
+  readonly futureDate = futureDate;
   readonly formatDateTime = formatDateTime;
   readonly validityLabel = validityLabel;
   readonly daysLeft = daysLeft;
@@ -230,8 +231,21 @@ export class SubscriptionsAdminComponent {
 
   startRename(activity: ActivityAdmin): void { this.renaming.set(activity.id); this.renameValue.set(activity.name); }
 
+  /** Date de lancement modifiée : vide = disponible tout de suite. */
+  setLaunch(activity: ActivityAdmin, date: string): void {
+    this.manage.updateActivity(activity.id, activity.name, activity.isActive, date || null).subscribe({
+      next: () => {
+        this.catalogChanged();
+        this.snack.open(date && futureDate(date)
+          ? `${activity.name} sera lancée le ${formatDate(date)} : annoncée aux clients, abonnements en prévente.`
+          : `${activity.name} est disponible tout de suite.`, 'OK', { duration: 5000 });
+      },
+      error: error => { this.fail(error); this.loadCatalog(); }
+    });
+  }
+
   saveActivity(activity: ActivityAdmin, name: string, isActive: boolean): void {
-    this.manage.updateActivity(activity.id, name.trim(), isActive).subscribe({
+    this.manage.updateActivity(activity.id, name.trim(), isActive, activity.startsOn ?? null).subscribe({
       next: () => { this.renaming.set(null); this.catalogChanged(); },
       error: error => this.fail(error)
     });
@@ -282,7 +296,7 @@ export class SubscriptionsAdminComponent {
   togglePlan(plan: PlanAdmin, isActive: boolean): void {
     this.manage.updatePlan(plan.id, {
       activityId: plan.activityId, secondaryActivityId: plan.secondaryActivityId ?? null, name: plan.name, creditsGranted: plan.creditsGranted,
-      validityDays: plan.validityDays, priceCents: plan.priceCents, isActive
+      validityDays: plan.validityDays, priceCents: plan.priceCents, isActive, availableFrom: plan.availableFrom ?? null
     }).subscribe({ next: () => this.loadCatalog(), error: error => { this.fail(error); this.loadCatalog(); } });
   }
 

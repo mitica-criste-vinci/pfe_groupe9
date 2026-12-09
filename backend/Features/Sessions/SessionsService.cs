@@ -83,6 +83,10 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
             .ToListAsync(ct);
 
         var slotsByDay = slots.ToLookup(slot => slot.DayOfWeek);
+        // Une activité annoncée n’a pas de séance avant son lancement.
+        var launches = await db.Activities
+            .Where(activity => activity.StartsOn != null)
+            .ToDictionaryAsync(activity => activity.Id, activity => activity.StartsOn!.Value, ct);
         var sessions = await db.Sessions
             .Where(session => session.StartsAtUtc >= startUtc && session.StartsAtUtc < endUtc)
             .ToListAsync(ct);
@@ -107,6 +111,8 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
 
             foreach (var slot in slotsByDay[date.DayOfWeek])
             {
+                if (launches.TryGetValue(slot.ActivityId, out var launch) && date < launch)
+                    continue;
                 var localStart = date.ToDateTime(slot.LocalStartTime, DateTimeKind.Unspecified);
                 if (brussels.IsInvalidTime(localStart))
                     continue;

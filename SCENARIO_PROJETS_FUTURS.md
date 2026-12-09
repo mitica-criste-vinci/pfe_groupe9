@@ -50,6 +50,7 @@ Toujours en gestionnaire, dans le même onglet :
    | Nom | Pilates Reformer |
    | Accroche | Renforcement profond sur machine, en petit groupe. |
    | Description | Sur un reformer (chariot coulissant et ressorts), vous travaillez la posture, la sangle abdominale et la souplesse. |
+   | Lancement | 01/02/2027 |
 
 3. **Formules (au moins une) :** 10 séances, 12 semaines, 150 €. La fenêtre propose le nom « 10 séances · 12 semaines » et calcule le prix par séance (15 €).
 4. **Horaire de la semaine (au moins un créneau) :** mardi, 18:30, 50 minutes, 8 places, coach Julie.
@@ -66,7 +67,14 @@ Toujours en gestionnaire, dans le même onglet :
 - le menu **Activités** de l'en-tête propose **Pilates Reformer**, avec sa propre page et son horaire de la semaine ;
 - le **calendrier des séances** affiche les séances du mardi à 18h30 pour les trois prochains mois, et le filtre « Pilates Reformer » apparaît ;
 - la page **Abonnements** contient la section Pilates Reformer avec la formule à 150 € ;
-- connectée en tant que Marie, la cliente peut acheter la formule puis réserver une séance.
+- avant le lancement, l'activité est **annoncée** : un badge « À partir du 1er février 2027 » apparaît sur l'accueil et sur sa page, et ses séances ne sont au calendrier qu'à partir de cette date ;
+- connectée en tant que Marie, la cliente peut déjà acheter la formule (**prévente**) : son abonnement est « à venir » et ne commence que le 1er février, sa validité ne court qu'à partir de là. Elle peut réserver ses premières séances dès maintenant.
+
+**Variante : décaler le lancement.** Dans l'en-tête du bloc Pilates Reformer, changer la date de lancement (par ex. au 08/02/2027) :
+- les séances vides d'avant la nouvelle date sont retirées ;
+- les abonnements achetés en prévente sont décalés au nouveau lancement, avec la même durée.
+
+**Une formule peut aussi avoir sa propre date de mise en vente.** Dans « + Ajouter une formule », le champ « En vente à partir du » permet de préparer par exemple un nouveau tarif au 01/03/2027. Avant cette date, la formule n'est visible que par le gestionnaire (« En vente à partir du 1er mars 2027 ») : ni le site ni la caisse ne la proposent.
 
 ## Partie 3 : faire évoluer l'horaire
 

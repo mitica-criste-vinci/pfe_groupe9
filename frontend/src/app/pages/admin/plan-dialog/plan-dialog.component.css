@@ -13,3 +13,6 @@
 .combo-field select { padding: 10px 12px; border: 1px solid #b9cfd2; border-radius: 8px; font: inherit; background: #fff; }
 .combo-field small { color: #4d6d72; line-height: 1.4; }
 .combo-field small.error { color: #b3261e; font-weight: 600; }
+.sale-date { display: grid; gap: 6px; margin: 4px 0 16px; }
+.sale-date span { font-weight: 600; }
+.sale-date input { width: max-content; padding: 10px 12px; border: 1px solid #b9cfd2; border-radius: 8px; font: inherit; }

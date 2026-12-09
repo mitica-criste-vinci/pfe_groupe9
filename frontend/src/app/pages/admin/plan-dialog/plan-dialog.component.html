@@ -61,6 +61,11 @@
     }
   </mat-form-field>
 
+  <label class="sale-date">
+    <span>En vente à partir du (laisser vide : tout de suite)</span>
+    <input type="date" [min]="today" [value]="availableFrom()" (input)="availableFrom.set(text($event))">
+  </label>
+
   <mat-slide-toggle [checked]="isActive()" (change)="isActive.set($event.checked)">
     {{ isActive() ? 'En vente (visible sur le site et à la caisse)' : 'Retirée de la vente' }}
   </mat-slide-toggle>

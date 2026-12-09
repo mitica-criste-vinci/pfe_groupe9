@@ -2,6 +2,7 @@
 <mat-dialog-content class="dialog-content">
   <p class="info">
     Une activité est proposée aux clients dès sa création : elle apparaît dans le menu, le calendrier, la page des abonnements et à la caisse.
+    Avec une date de lancement, elle est d’abord annoncée : ses abonnements sont déjà en vente et commencent ce jour-là.
     Elle doit donc avoir <strong>au moins une formule</strong> et <strong>au moins une séance par semaine</strong>.
   </p>
 
@@ -20,6 +21,10 @@
       <span>Description (page de l’activité)</span>
       <textarea rows="3" maxlength="1000" [value]="description()" (input)="description.set(text($event))"
                 placeholder="Déroulement d’une séance, public visé, matériel…"></textarea>
+    </label>
+    <label>
+      <span>Lancement (laisser vide : disponible tout de suite)</span>
+      <input type="date" [min]="today" [value]="startsOn()" (input)="startsOn.set(text($event))">
     </label>
   </section>
 

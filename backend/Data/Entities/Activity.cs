@@ -11,6 +11,11 @@ public sealed class Activity
     /// <summary>Présentation détaillée affichée sur la page de l'activité.</summary>
     public string Description { get; set; } = "";
     public bool IsActive { get; set; } = true;
+    /// <summary>
+    /// Lancement de l’activité (heure de Bruxelles) : avant cette date, elle est annoncée aux clients,
+    /// ses formules sont en prévente et aucune séance n’est planifiée. Null : disponible tout de suite.
+    /// </summary>
+    public DateOnly? StartsOn { get; set; }
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
     public ICollection<ActivitySchedule> Schedules { get; set; } = new List<ActivitySchedule>();
     public ICollection<SubscriptionPlan> SubscriptionPlans { get; set; } = new List<SubscriptionPlan>();

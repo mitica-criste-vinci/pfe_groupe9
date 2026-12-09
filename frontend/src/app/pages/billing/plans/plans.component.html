@@ -53,6 +53,12 @@
         <div class="section-head">
           <h2 [id]="section.anchor + '-title'">{{ section.title }}</h2>
           <p>{{ section.description }}</p>
+          @if (section.launch; as launch) {
+            <p class="section-note launch">
+              Nouveau, à partir du {{ formatDate(launch) }}. Vous pouvez déjà acheter votre abonnement :
+              il commencera le {{ formatDate(launch) }}, et vous pourrez réserver vos séances dès qu’elles sont au calendrier.
+            </p>
+          }
           @if (section.purchase?.canBuy && section.purchase?.anticipated) {
             <p class="section-note">
               Vous pouvez déjà acheter la suite de votre abonnement en cours : elle commencera juste après,

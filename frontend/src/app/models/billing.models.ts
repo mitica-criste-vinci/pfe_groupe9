@@ -13,6 +13,8 @@ export interface Plan {
   pricePerSessionCents: number;
   /** Formule combinée (ex. 5 Aquabike + 5 Aquapower) : seconde activité. */
   secondaryActivityId?: number | null;
+  /** Prévente : l'activité est lancée à cette date (AAAA-MM-JJ), l'abonnement commencera alors. */
+  startsOn?: string | null;
 }
 
 export interface Subscription {

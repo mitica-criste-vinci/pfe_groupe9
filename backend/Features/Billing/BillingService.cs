@@ -24,8 +24,10 @@ public sealed class BillingService(
 
     public async Task<IReadOnlyList<PlanDto>> GetPlans(int? activityId, CancellationToken ct)
     {
-        return await db.SubscriptionPlans
+        var today = ActivityLaunch.Today(DateTimeOffset.UtcNow);
+        var plans = await db.SubscriptionPlans
             .Where(plan => plan.IsActive && plan.Activity.IsActive
+                && (plan.AvailableFrom == null || plan.AvailableFrom <= today)
                 && (plan.SecondaryActivity == null || plan.SecondaryActivity.IsActive)
                 && (activityId == null || plan.ActivityId == activityId || plan.SecondaryActivityId == activityId))
             .OrderBy(plan => plan.ActivityId)
@@ -43,6 +45,16 @@ public sealed class BillingService(
                 plan.CreditsGranted > 0 ? plan.PriceCents / plan.CreditsGranted : plan.PriceCents,
                 plan.SecondaryActivityId))
             .ToListAsync(ct);
+
+        var launches = await db.Activities.Where(activity => activity.StartsOn != null)
+            .ToDictionaryAsync(activity => activity.Id, activity => activity.StartsOn, ct);
+        return plans
+            .Select(plan => plan with
+            {
+                StartsOn = ActivityLaunch.Pending(today, launches.GetValueOrDefault(plan.ActivityId),
+                    plan.SecondaryActivityId is int secondary ? launches.GetValueOrDefault(secondary) : null)
+            })
+            .ToList();
     }
 
     // ───────────────────────────── Lecture client ─────────────────────────────
@@ -150,7 +162,7 @@ public sealed class BillingService(
 
         var plan = await db.SubscriptionPlans.Include(p => p.Activity).Include(p => p.SecondaryActivity)
             .SingleOrDefaultAsync(p => p.Id == planId && p.IsActive && p.Activity.IsActive, ct);
-        if (plan is null)
+        if (plan is null || !ActivityLaunch.IsOnSale(plan, ActivityLaunch.Today(DateTimeOffset.UtcNow)))
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.NotFound, "Cette formule n’est pas disponible.");
 
         if (!await db.Users.AnyAsync(user => user.Id == userId && user.IsActive, ct))
@@ -293,7 +305,7 @@ public sealed class BillingService(
 
         var plan = await db.SubscriptionPlans.Include(p => p.Activity).Include(p => p.SecondaryActivity)
             .SingleOrDefaultAsync(p => p.Id == request.PlanId && p.IsActive && p.Activity.IsActive, ct);
-        if (plan is null)
+        if (plan is null || !ActivityLaunch.IsOnSale(plan, ActivityLaunch.Today(DateTimeOffset.UtcNow)))
             return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.NotFound, "Cette formule n’est pas disponible.");
 
         if (request.Method == PaymentMethods.Cash && request.CashReceivedCents is { } received && received < plan.PriceCents)
@@ -374,19 +386,26 @@ public sealed class BillingService(
     /// <summary>
     /// Nouvel abonnement. S’il est acheté par anticipation (<paramref name="previousSubscriptionId"/>),
     /// ses dates provisoires sont aussitôt recalculées par <see cref="SubscriptionChain"/>.
+    /// En prévente (activité pas encore lancée), il commence le jour du lancement.
     /// </summary>
     private static ClientSubscription NewSubscription(
-        string userId, SubscriptionPlan plan, DateTimeOffset now, int? previousSubscriptionId) => new()
+        string userId, SubscriptionPlan plan, DateTimeOffset now, int? previousSubscriptionId)
     {
-        UserId = userId,
-        SubscriptionPlanId = plan.Id,
-        PurchasedAtUtc = now,
-        StartsAtUtc = now,
-        ExpiresAtUtc = now.AddDays(plan.ValidityDays),
-        CreditsRemaining = plan.CreditsGranted,
-        Status = SubscriptionStatuses.Active,
-        PreviousSubscriptionId = previousSubscriptionId
-    };
+        var start = previousSubscriptionId is null && ActivityLaunch.Pending(plan, ActivityLaunch.Today(now)) is DateOnly launch
+            ? ActivityLaunch.StartUtc(launch)
+            : now;
+        return new()
+        {
+            UserId = userId,
+            SubscriptionPlanId = plan.Id,
+            PurchasedAtUtc = now,
+            StartsAtUtc = start,
+            ExpiresAtUtc = start.AddDays(plan.ValidityDays),
+            CreditsRemaining = plan.CreditsGranted,
+            Status = SubscriptionStatuses.Active,
+            PreviousSubscriptionId = previousSubscriptionId
+        };
+    }
 
     /// <summary>
     /// Règle un paiement en ligne/QR : crée l’abonnement puis passe le paiement à « Paid »,

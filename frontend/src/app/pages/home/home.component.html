@@ -9,6 +9,7 @@
       @for (activity of activities(); track activity.slug) {
         <article>
           <h3>{{ activity.name }}</h3>
+          @if (futureDate(activity.startsOn); as launch) { <span class="soon">À partir du {{ formatDate(launch) }}</span> }
           <p>{{ activity.summary }}</p>
           <a [routerLink]="['/activites', activity.slug]">Découvrir {{ withArticle('le', activity.name) }}</a>
         </article>

@@ -4,7 +4,7 @@ import { activityById, activityPages } from '../../../config/activities';
 import { Plan, PurchaseAvailability, Subscription, purchaseForPlan } from '../../../models/billing.models';
 import { AuthService } from '../../../services/auth.service';
 import { BillingService } from '../../../services/billing.service';
-import { apiError, comboAnchor, formatDate, money, validityLabel } from '../../../utils/billing-format';
+import { apiError, comboAnchor, formatDate, futureDate, money, validityLabel } from '../../../utils/billing-format';
 
 interface PlanCard extends Plan {
   savingsCents: number;
@@ -20,6 +20,8 @@ interface PlanSection {
   single: PlanCard | null;
   purchase: PurchaseAvailability | null;
   combo: boolean;
+  /** Prévente : lancement à venir de l'activité (ou de l'une des deux pour un combiné). */
+  launch: string | null;
 }
 
 /**
@@ -67,7 +69,8 @@ export class PlansComponent {
           packs: this.toCards(own.filter(plan => plan.creditsGranted > 1), single),
           single: single ? this.toCards([single], null)[0] : null,
           purchase: purchaseForPlan(this.purchases(), { activityId: activity.id }),
-          combo: false
+          combo: false,
+          launch: futureDate(activity.startsOn)
         };
       })
       .filter(section => section.packs.length || section.single);
@@ -89,7 +92,8 @@ export class PlansComponent {
         packs: this.toCards(combos, null),
         single: null,
         purchase: purchaseForPlan(this.purchases(), combos[0]),
-        combo: true
+        combo: true,
+        launch: futureDate(combos[0].startsOn)
       });
     }
     return sections;

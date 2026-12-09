@@ -39,6 +39,9 @@ export class PlanDialogComponent {
   readonly weeks = signal(this.data.plan ? Math.round(this.data.plan.validityDays / 7 * 10) / 10 : 12);
   readonly price = signal(this.data.plan ? this.data.plan.priceCents / 100 : 100);
   readonly isActive = signal(this.data.plan?.isActive ?? true);
+  /** Mise en vente à partir de cette date (AAAA-MM-JJ) ; vide : tout de suite. */
+  readonly availableFrom = signal(this.data.plan?.availableFrom ?? '');
+  readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
   /** Formule combinée : les deux activités (séances partagées moitié-moitié). */
   readonly primaryActivityId = signal<number | null>(this.data.plan?.activityId ?? this.data.combo?.primaryId ?? this.data.activityId ?? null);
   readonly secondaryActivityId = signal<number | null>(this.data.plan?.secondaryActivityId ?? this.data.combo?.secondaryId ?? null);
@@ -86,7 +89,8 @@ export class PlanDialogComponent {
       creditsGranted: this.credits(),
       validityDays: this.validityDays(),
       priceCents: Math.round(this.price() * 100),
-      isActive: this.isActive()
+      isActive: this.isActive(),
+      availableFrom: this.availableFrom() > this.today ? this.availableFrom() : null
     });
   }
 }

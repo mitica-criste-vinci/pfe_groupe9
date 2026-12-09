@@ -22,3 +22,4 @@ button { margin-bottom: 1rem; border: 0; font: inherit; cursor: pointer; }
   .widgets { grid-template-columns: 1fr; }
   .water-pattern { display: none; }
 }
+.soon { display: inline-block; margin: 4px 0 12px; padding: 8px 14px; border-radius: 12px; background: #fff4d6; color: #6b4900; font-weight: 600; }

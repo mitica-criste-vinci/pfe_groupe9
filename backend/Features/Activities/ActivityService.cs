@@ -11,7 +11,7 @@ public class ActivityService(ApplicationDbContext db) : IActivityService
     {
         return await db.Activities
             .OrderBy(activity => activity.Name)
-            .Select(activity => new ActivityDto(activity.Id, activity.Name, activity.Slug, activity.Summary, activity.Description, activity.IsActive))
+            .Select(activity => new ActivityDto(activity.Id, activity.Name, activity.Slug, activity.Summary, activity.Description, activity.IsActive, activity.StartsOn))
             .ToListAsync(ct);
     }
 
@@ -37,7 +37,8 @@ public class ActivityService(ApplicationDbContext db) : IActivityService
                         schedule.DurationMinutes,
                         schedule.Capacity,
                         schedule.CoachName))
-                    .ToList()))
+                    .ToList(),
+                activity.StartsOn))
             .SingleOrDefaultAsync(ct);
     }
 

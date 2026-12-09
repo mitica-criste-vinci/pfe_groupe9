@@ -143,6 +143,9 @@ namespace Kineline.Api.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<DateOnly?>("StartsOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("Summary")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -637,6 +640,9 @@ namespace Kineline.Api.Migrations
 
                     b.Property<int>("ActivityId")
                         .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("AvailableFrom")
+                        .HasColumnType("date");
 
                     b.Property<int>("CreditsGranted")
                         .HasColumnType("integer");

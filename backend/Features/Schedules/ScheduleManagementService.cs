@@ -112,6 +112,31 @@ public sealed class ScheduleManagementService(ApplicationDbContext db, ISessions
         return Math.Max(0, await sessions.GenerateSessions(today, SessionGenerationPolicy.EndExclusive(today), ct));
     }
 
+    /// <summary>
+    /// Lancement repoussé : les séances à venir d’avant la nouvelle date sont retirées (supprimées,
+    /// ou annulées si quelqu’un y a déjà été inscrit) ; celles qui ont des inscrits restent.
+    /// </summary>
+    internal async Task<(int Removed, int Kept)> RetireBefore(int activityId, DateOnly launch, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var launchUtc = ActivityLaunch.StartUtc(launch);
+        var upcoming = await db.Sessions
+            .Where(session => session.ActivityId == activityId
+                && session.StartsAtUtc > now
+                && session.StartsAtUtc < launchUtc
+                && session.Status != SessionStatus.Cancelled)
+            .Select(session => new
+            {
+                Session = session,
+                Reserved = session.Reservations.Where(r => r.CancelledAtUtc == null).Sum(r => (int?)r.PartySize) ?? 0,
+                HasHistory = session.Reservations.Any() || session.WaitlistEntries.Any()
+            })
+            .ToListAsync(ct);
+        var result = Retire(upcoming.Select(item => new UpcomingSession(item.Session, item.Reserved, item.HasHistory)));
+        await db.SaveChangesAsync(ct);
+        return result;
+    }
+
     internal static ActivitySchedule NewSlot(int activityId, ScheduleRequest request) => new()
     {
         ActivityId = activityId,

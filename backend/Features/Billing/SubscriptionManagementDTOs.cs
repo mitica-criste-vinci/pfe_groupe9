@@ -6,12 +6,14 @@ public sealed record PlanAdminDto(
     int Id, int ActivityId, string Name, int CreditsGranted, int ValidityDays, int PriceCents,
     bool IsActive, int SoldCount, int ActiveCount,
     // Formule combinée : seconde activité (les séances sont partagées moitié-moitié).
-    int? SecondaryActivityId = null);
+    int? SecondaryActivityId = null,
+    DateOnly? AvailableFrom = null);
 
 public sealed record ActivityAdminDto(
     int Id, string Name, bool IsActive, IReadOnlyList<PlanAdminDto> Plans,
     string Slug = "", string Summary = "", string Description = "",
-    IReadOnlyList<ScheduleAdminDto>? Schedules = null);
+    IReadOnlyList<ScheduleAdminDto>? Schedules = null,
+    DateOnly? StartsOn = null);
 
 /// <summary>Créneau hebdomadaire : les séances sont générées chaque semaine à partir de lui.</summary>
 public sealed record ScheduleAdminDto(
@@ -26,6 +28,8 @@ public sealed class ActivityRequest
     [StringLength(1000)]
     public string Description { get; init; } = "";
     public bool IsActive { get; init; } = true;
+    /// <summary>Lancement de l’activité ; null : disponible tout de suite.</summary>
+    public DateOnly? StartsOn { get; init; }
 }
 
 public sealed class PlanRequest
@@ -42,6 +46,8 @@ public sealed class PlanRequest
     [Range(100, 1_000_000)]
     public int PriceCents { get; init; }
     public bool IsActive { get; init; } = true;
+    /// <summary>Mise en vente à partir de cette date ; null : tout de suite.</summary>
+    public DateOnly? AvailableFrom { get; init; }
 }
 
 /// <summary>
@@ -56,6 +62,8 @@ public sealed class CreateActivityRequest
     public string Summary { get; init; } = "";
     [StringLength(1000)]
     public string Description { get; init; } = "";
+    /// <summary>Lancement de l’activité ; null : disponible tout de suite.</summary>
+    public DateOnly? StartsOn { get; init; }
     public List<NewActivityPlanRequest> Plans { get; init; } = [];
     public List<ScheduleRequest> Schedules { get; init; } = [];
 }

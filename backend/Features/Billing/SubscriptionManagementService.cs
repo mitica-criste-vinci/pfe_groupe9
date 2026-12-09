@@ -17,7 +17,7 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
     {
         var now = DateTimeOffset.UtcNow;
         var activities = await db.Activities.OrderBy(a => a.Id)
-            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description }).ToListAsync(ct);
+            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description, a.StartsOn }).ToListAsync(ct);
         var slots = await schedules.GetSchedules(null, ct);
         var plans = await db.SubscriptionPlans
             .OrderBy(p => p.CreditsGranted).ThenBy(p => p.ValidityDays).ThenBy(p => p.Id)
@@ -25,12 +25,13 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
                 p.Id, p.ActivityId, p.Name, p.CreditsGranted, p.ValidityDays, p.PriceCents, p.IsActive,
                 p.ClientSubscriptions.Count(),
                 p.ClientSubscriptions.Count(cs => cs.ExpiresAtUtc > now && cs.CreditsRemaining > 0),
-                p.SecondaryActivityId))
+                p.SecondaryActivityId,
+                p.AvailableFrom))
             .ToListAsync(ct);
 
         return activities
             .Select(a => new ActivityAdminDto(a.Id, a.Name, a.IsActive, plans.Where(p => p.ActivityId == a.Id).ToList(),
-                a.Slug, a.Summary, a.Description, slots.Where(s => s.ActivityId == a.Id).ToList()))
+                a.Slug, a.Summary, a.Description, slots.Where(s => s.ActivityId == a.Id).ToList(), a.StartsOn))
             .ToList();
     }
 
@@ -62,7 +63,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
             Slug = slug,
             Summary = request.Summary.Trim(),
             Description = request.Description.Trim(),
-            IsActive = true
+            IsActive = true,
+            StartsOn = request.StartsOn
         };
         foreach (var plan in request.Plans)
             activity.SubscriptionPlans.Add(new SubscriptionPlan
@@ -108,9 +110,42 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
         if (request.Summary.Length > 0) activity.Summary = request.Summary.Trim();
         if (request.Description.Length > 0) activity.Description = request.Description.Trim();
         activity.IsActive = request.IsActive;
+        var launchChanged = activity.StartsOn != request.StartsOn;
+        activity.StartsOn = request.StartsOn;
         await db.SaveChangesAsync(ct);
+        if (launchChanged)
+        {
+            if (request.StartsOn is DateOnly launch) await schedules.RetireBefore(id, launch, ct);
+            await ShiftPresales(id, ct);
+        }
         if (activity.IsActive) await schedules.GenerateUpcoming(ct);
         return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
+    }
+
+    /// <summary>
+    /// Date de lancement modifiée : les abonnements achetés en prévente (pas encore commencés, sans
+    /// abonnement précédent) commencent au nouveau lancement, en gardant leur durée.
+    /// </summary>
+    private async Task ShiftPresales(int activityId, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var today = ActivityLaunch.Today(now);
+        var presales = await db.ClientSubscriptions
+            .Include(cs => cs.SubscriptionPlan).ThenInclude(p => p.Activity)
+            .Include(cs => cs.SubscriptionPlan).ThenInclude(p => p.SecondaryActivity)
+            .Where(cs => cs.PreviousSubscriptionId == null && cs.StartsAtUtc > now
+                && (cs.SubscriptionPlan.ActivityId == activityId || cs.SubscriptionPlan.SecondaryActivityId == activityId))
+            .ToListAsync(ct);
+        foreach (var subscription in presales)
+        {
+            var length = subscription.ExpiresAtUtc - subscription.StartsAtUtc;
+            var start = ActivityLaunch.Pending(subscription.SubscriptionPlan, today) is DateOnly launch
+                ? ActivityLaunch.StartUtc(launch)
+                : subscription.PurchasedAtUtc;
+            subscription.StartsAtUtc = start;
+            subscription.ExpiresAtUtc = start + length;
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>Une formule en vente qui donne accès à l’activité (seule ou en combiné).</summary>
@@ -147,7 +182,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
             CreditsGranted = request.CreditsGranted,
             ValidityDays = request.ValidityDays,
             PriceCents = request.PriceCents,
-            IsActive = request.IsActive
+            IsActive = request.IsActive,
+            AvailableFrom = request.AvailableFrom
         };
         db.SubscriptionPlans.Add(plan);
         await db.SaveChangesAsync(ct);
@@ -181,6 +217,7 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
         plan.ValidityDays = request.ValidityDays;
         plan.PriceCents = request.PriceCents;
         plan.IsActive = request.IsActive;
+        plan.AvailableFrom = request.AvailableFrom;
         await db.SaveChangesAsync(ct);
 
         return BillingResult<PlanAdminDto>.Ok((await GetCatalog(ct)).SelectMany(a => a.Plans).Single(p => p.Id == id));
@@ -211,7 +248,7 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
 
     private static PlanAdminDto ToDto(SubscriptionPlan plan, int sold, int active) =>
         new(plan.Id, plan.ActivityId, plan.Name, plan.CreditsGranted, plan.ValidityDays, plan.PriceCents, plan.IsActive, sold, active,
-            plan.SecondaryActivityId);
+            plan.SecondaryActivityId, plan.AvailableFrom);
 
     /// <summary>Formule combinée : deux activités différentes, séances partagées moitié-moitié.</summary>
     private async Task<string?> ValidateCombo(PlanRequest request, CancellationToken ct)

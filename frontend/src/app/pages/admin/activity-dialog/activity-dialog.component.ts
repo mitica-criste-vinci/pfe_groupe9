@@ -25,6 +25,9 @@ export class ActivityDialogComponent {
   readonly name = signal('');
   readonly summary = signal('');
   readonly description = signal('');
+  /** Lancement (AAAA-MM-JJ) ; vide : disponible tout de suite. */
+  readonly startsOn = signal('');
+  readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
   readonly plans = signal<PlanDraft[]>([{ credits: 10, weeks: 12, price: 150 }]);
   readonly slots = signal<SlotDraft[]>([{ day: 2, time: '18:30', duration: 50, capacity: 8, coach: '' }]);
 
@@ -77,6 +80,7 @@ export class ActivityDialogComponent {
       name: this.name().trim(),
       summary: this.summary().trim(),
       description: this.description().trim(),
+      startsOn: this.startsOn() > this.today ? this.startsOn() : null,
       plans: this.plans().map(plan => ({
         name: this.planName(plan),
         creditsGranted: plan.credits,

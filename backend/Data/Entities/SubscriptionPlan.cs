@@ -12,6 +12,8 @@ public sealed class SubscriptionPlan
     public int ValidityDays { get; set; }
     public int PriceCents { get; set; }
     public bool IsActive { get; set; } = true;
+    /// <summary>Mise en vente à partir de cette date (ex. nouveau tarif). Null : en vente tout de suite.</summary>
+    public DateOnly? AvailableFrom { get; set; }
     public Activity Activity { get; set; } = null!;
     public Activity? SecondaryActivity { get; set; }
     public ICollection<ClientSubscription> ClientSubscriptions { get; set; } = new List<ClientSubscription>();

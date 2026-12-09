@@ -13,6 +13,8 @@ export interface PlanAdmin {
   activeCount: number;
   /** Formule combinée : seconde activité (séances partagées moitié-moitié). */
   secondaryActivityId?: number | null;
+  /** En vente à partir de cette date (AAAA-MM-JJ) ; null : tout de suite. */
+  availableFrom?: string | null;
 }
 
 export interface ActivityAdmin {
@@ -24,6 +26,8 @@ export interface ActivityAdmin {
   summary: string;
   description: string;
   schedules: ScheduleAdmin[];
+  /** Lancement (AAAA-MM-JJ) : avant cette date, l'activité est annoncée et en prévente. */
+  startsOn?: string | null;
 }
 
 /** Créneau hebdomadaire : dayOfWeek suit JavaScript/.NET (0 = dimanche, 1 = lundi…). */
@@ -61,6 +65,7 @@ export interface CreateActivityRequest {
   name: string;
   summary: string;
   description: string;
+  startsOn: string | null;
   plans: NewActivityPlan[];
   schedules: ScheduleRequest[];
 }
@@ -78,6 +83,7 @@ export interface PlanRequest {
   validityDays: number;
   priceCents: number;
   isActive: boolean;
+  availableFrom?: string | null;
 }
 
 export interface PlanRemoval { planId: number; outcome: 'Deleted' | 'Archived'; message: string; }
