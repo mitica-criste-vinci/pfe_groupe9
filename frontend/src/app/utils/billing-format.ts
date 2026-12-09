@@ -51,7 +51,9 @@ export function activitySlug(activityId: number): string | undefined {
 
 /** Ancre de la section d’un combiné sur la page Abonnements, ex. « combine-aquabike-aquapower ». */
 export function comboAnchor(activityId: number, secondaryActivityId: number): string {
-  return `combine-${activitySlug(activityId) ?? activityId}-${activitySlug(secondaryActivityId) ?? secondaryActivityId}`;
+  // Même ancre quel que soit l'ordre des deux activités : un combiné A + B est aussi B + A.
+  const [first, second] = [activityId, secondaryActivityId].sort((a, b) => a - b);
+  return `combine-${activitySlug(first) ?? first}-${activitySlug(second) ?? second}`;
 }
 
 export function apiError(error: unknown, fallback = 'Une erreur est survenue. Réessayez dans un instant.'): string {

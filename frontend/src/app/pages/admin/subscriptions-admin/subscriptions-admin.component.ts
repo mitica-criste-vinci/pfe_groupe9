@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -26,10 +27,13 @@ import { ScheduleDialogComponent, ScheduleDialogData } from '../schedule-dialog/
 
 type Tab = 'board' | 'catalog' | 'journal';
 
+/** Un combiné : une paire d'activités et ses formules. */
+interface ComboGroup { key: string; primaryId: number; secondaryId: number; name: string; plans: PlanAdmin[]; }
+
 @Component({
   selector: 'app-subscriptions-admin',
   standalone: true,
-  imports: [RouterLink, MatSlideToggleModule],
+  imports: [RouterLink, NgTemplateOutlet, MatSlideToggleModule],
   templateUrl: './subscriptions-admin.component.html',
   styleUrl: './subscriptions-admin.component.css'
 })
@@ -72,6 +76,22 @@ export class SubscriptionsAdminComponent {
 
   // ───── Formules ─────
   readonly catalog = signal<ActivityAdmin[]>([]);
+  /** Les combinés, regroupés par paire d'activités : chacun a sa propre section. */
+  readonly combos = computed<ComboGroup[]>(() => {
+    const groups = new Map<string, ComboGroup>();
+    for (const plan of this.catalog().flatMap(activity => activity.plans)) {
+      if (!plan.secondaryActivityId) continue;
+      const key = [plan.activityId, plan.secondaryActivityId].sort((a, b) => a - b).join('|');
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key, primaryId: plan.activityId, secondaryId: plan.secondaryActivityId,
+          name: `${this.activityNameOf(plan.activityId)} + ${this.activityNameOf(plan.secondaryActivityId)}`, plans: []
+        });
+      }
+      groups.get(key)!.plans.push(plan);
+    }
+    return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  });
   readonly renaming = signal<number | null>(null);
   readonly renameValue = signal('');
 
@@ -217,15 +237,38 @@ export class SubscriptionsAdminComponent {
     });
   }
 
+  /** Formules d'une seule activité (les combinés ont leur propre section). */
+  singlePlans(activity: ActivityAdmin): PlanAdmin[] { return activity.plans.filter(plan => !plan.secondaryActivityId); }
+
   openPlan(activity: ActivityAdmin, plan?: PlanAdmin): void {
+    this.openPlanDialog({ activityId: activity.id, activityName: activity.name, plan }, plan);
+  }
+
+  /** Sans paire : nouveau combiné, le gestionnaire choisit les deux activités. */
+  openCombo(combo: ComboGroup | null, plan?: PlanAdmin): void {
+    this.openPlanDialog({
+      plan,
+      combo: {
+        activities: this.catalog().map(activity => ({ id: activity.id, name: activity.name })),
+        primaryId: combo?.primaryId ?? null, secondaryId: combo?.secondaryId ?? null
+      }
+    }, plan);
+  }
+
+  editPlan(plan: PlanAdmin): void {
+    if (plan.secondaryActivityId) {
+      const key = [plan.activityId, plan.secondaryActivityId].sort((a, b) => a - b).join('|');
+      this.openCombo(this.combos().find(combo => combo.key === key) ?? null, plan);
+      return;
+    }
+    const activity = this.catalog().find(a => a.id === plan.activityId);
+    if (activity) this.openPlan(activity, plan);
+  }
+
+  private openPlanDialog(data: PlanDialogData, plan?: PlanAdmin): void {
     this.dialog.open<PlanDialogComponent, PlanDialogData, PlanRequest>(PlanDialogComponent, {
       width: '600px',
-      data: {
-        activityId: activity.id,
-        activityName: activity.name,
-        plan,
-        otherActivities: this.catalog().filter(a => a.id !== activity.id).map(a => ({ id: a.id, name: a.name }))
-      }
+      data
     }).afterClosed().subscribe(request => {
       if (!request) return;
       const call = plan ? this.manage.updatePlan(plan.id, request) : this.manage.createPlan(request);
@@ -236,9 +279,9 @@ export class SubscriptionsAdminComponent {
     });
   }
 
-  togglePlan(activity: ActivityAdmin, plan: PlanAdmin, isActive: boolean): void {
+  togglePlan(plan: PlanAdmin, isActive: boolean): void {
     this.manage.updatePlan(plan.id, {
-      activityId: activity.id, secondaryActivityId: plan.secondaryActivityId ?? null, name: plan.name, creditsGranted: plan.creditsGranted,
+      activityId: plan.activityId, secondaryActivityId: plan.secondaryActivityId ?? null, name: plan.name, creditsGranted: plan.creditsGranted,
       validityDays: plan.validityDays, priceCents: plan.priceCents, isActive
     }).subscribe({ next: () => this.loadCatalog(), error: error => { this.fail(error); this.loadCatalog(); } });
   }

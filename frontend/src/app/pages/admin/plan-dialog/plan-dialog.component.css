@@ -7,6 +7,9 @@
 
 .combo-field { display: grid; gap: 6px; margin-bottom: 16px; }
 .combo-field span { font-weight: 600; }
+.combo-field .pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: end; }
+.combo-field .pair label { display: grid; gap: 6px; }
+.combo-field .plus { font-size: 1.3rem; font-weight: 700; padding-bottom: 8px; color: #4d6d72; }
 .combo-field select { padding: 10px 12px; border: 1px solid #b9cfd2; border-radius: 8px; font: inherit; background: #fff; }
 .combo-field small { color: #4d6d72; line-height: 1.4; }
 .combo-field small.error { color: #b3261e; font-weight: 600; }

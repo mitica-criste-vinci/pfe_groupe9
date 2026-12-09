@@ -21,18 +21,20 @@ Le scénario se joue **en direct** : rien n'est créé à l'avance par le script
 Connecté en gestionnaire :
 
 1. **Administration → Gérer les abonnements**, onglet **« Activités, formules & horaires »**.
-2. Dans le bloc **Aquapower**, cliquer sur **« + Ajouter une formule »**.
+2. En bas de l'onglet, sous **« Abonnements combinés »**, cliquer sur **« + Créer un combiné »**.
 3. Remplir la fenêtre :
 
    | Champ | Valeur |
    |---|---|
-   | Combiner avec | Aquagym |
+   | Première activité | Aquapower |
+   | Seconde activité | Aquagym |
    | Nombre de séances | 10 |
    | Validité (semaines) | 15 |
    | Prix (€) | 120 |
+   | Nom affiché aux clients | cliquer sur « Utiliser « Combiné 5 + 5 · 15 semaines » » |
 
-   La fenêtre affiche « Formule combinée : 5 séances Aquapower + 5 séances Aquagym ».
-4. Enregistrer. Le combiné apparaît dans la liste des formules d'Aquapower.
+   La fenêtre affiche « 5 séances Aquapower + 5 séances Aquagym ».
+4. Créer la formule. Une nouvelle section **« Combiné Aquapower + Aquagym »** apparaît, sous celle du combiné Aquabike + Aquapower. Chaque combiné a sa propre section, avec ses formules et un bouton « + Ajouter une formule à ce combiné ».
 
 **Ce qu'on montre côté client :** sur la page **Abonnements**, une nouvelle section « Combiné Aquapower + Aquagym » est apparue. Elle s'ajoute au combiné Aquabike + Aquapower qui existait déjà.
 

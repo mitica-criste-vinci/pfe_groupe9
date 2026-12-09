@@ -108,36 +108,7 @@
             </mat-slide-toggle>
           </header>
 
-          @if (activity.plans.length) {
-            <div class="table-wrap">
-              <table class="plans">
-                <thead><tr><th>Formule</th><th>Séances</th><th>Validité</th><th>Prix</th><th>Ventes</th><th>En vente</th><th class="actions-col"></th></tr></thead>
-                <tbody>
-                  @for (plan of activity.plans; track plan.id) {
-                    <tr [class.off]="!plan.isActive">
-                      <td>
-                        <strong>{{ plan.name }}</strong>
-                        @if (plan.secondaryActivityId) {
-                          <small>Combiné {{ plan.creditsGranted / 2 }} {{ activity.name }} + {{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.secondaryActivityId) }}</small>
-                        }
-                      </td>
-                      <td>{{ plan.creditsGranted }}</td>
-                      <td>{{ validityLabel(plan.validityDays) }}</td>
-                      <td><strong>{{ money(plan.priceCents) }}</strong><small>{{ perSession(plan) }} / séance</small></td>
-                      <td>{{ plan.soldCount }}@if (plan.activeCount) { <small>{{ plan.activeCount }} en cours</small> }</td>
-                      <td><mat-slide-toggle [checked]="plan.isActive" (change)="togglePlan(activity, plan, $event.checked)" [attr.aria-label]="'En vente : ' + plan.name"></mat-slide-toggle></td>
-                      <td class="actions">
-                        <button type="button" class="mini" (click)="openPlan(activity, plan)">Modifier</button>
-                        <button type="button" class="mini danger" (click)="removePlan(plan)">Retirer</button>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <p class="empty">Aucune formule pour cette activité.</p>
-          }
+          <ng-container *ngTemplateOutlet="planTable; context: { $implicit: singlePlans(activity), empty: 'Aucune formule pour cette activité.' }" />
           <button type="button" class="add-plan" (click)="openPlan(activity)">+ Ajouter une formule</button>
 
           <h3 class="schedule-title">Horaire de la semaine</h3>
@@ -160,6 +131,55 @@
           <button type="button" class="add-plan" (click)="openSchedule(activity)">+ Ajouter un créneau</button>
         </section>
       }
+
+      <section class="new-activity combos-intro">
+        <div>
+          <h2>Abonnements combinés</h2>
+          <p>Un combiné partage ses séances moitié-moitié entre deux activités, par exemple 5 Aquabike + 5 Aquapower.</p>
+        </div>
+        <button type="button" class="btn" (click)="openCombo(null)">+ Créer un combiné</button>
+      </section>
+
+      @for (combo of combos(); track combo.key) {
+        <section class="activity combo">
+          <header><h2>Combiné {{ combo.name }}</h2></header>
+          <ng-container *ngTemplateOutlet="planTable; context: { $implicit: combo.plans, empty: 'Aucune formule pour ce combiné.' }" />
+          <button type="button" class="add-plan" (click)="openCombo(combo)">+ Ajouter une formule à ce combiné</button>
+        </section>
+      }
+
+      <ng-template #planTable let-plans let-empty="empty">
+        @if (plans.length) {
+          <div class="table-wrap">
+            <table class="plans">
+              <thead><tr><th>Formule</th><th>Séances</th><th>Validité</th><th>Prix</th><th>Ventes</th><th>En vente</th><th class="actions-col"></th></tr></thead>
+              <tbody>
+                @for (plan of plans; track plan.id) {
+                  <tr [class.off]="!plan.isActive">
+                    <td>
+                      <strong>{{ plan.name }}</strong>
+                      @if (plan.secondaryActivityId) {
+                        <small>{{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.activityId) }} + {{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.secondaryActivityId) }}</small>
+                      }
+                    </td>
+                    <td>{{ plan.creditsGranted }}</td>
+                    <td>{{ validityLabel(plan.validityDays) }}</td>
+                    <td><strong>{{ money(plan.priceCents) }}</strong><small>{{ perSession(plan) }} / séance</small></td>
+                    <td>{{ plan.soldCount }}@if (plan.activeCount) { <small>{{ plan.activeCount }} en cours</small> }</td>
+                    <td><mat-slide-toggle [checked]="plan.isActive" (change)="togglePlan(plan, $event.checked)" [attr.aria-label]="'En vente : ' + plan.name"></mat-slide-toggle></td>
+                    <td class="actions">
+                      <button type="button" class="mini" (click)="editPlan(plan)">Modifier</button>
+                      <button type="button" class="mini danger" (click)="removePlan(plan)">Retirer</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">{{ empty }}</p>
+        }
+      </ng-template>
     }
 
     @case ('journal') {
