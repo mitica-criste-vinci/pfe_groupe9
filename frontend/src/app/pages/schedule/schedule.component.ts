@@ -6,7 +6,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ActivityPage } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
-import { Session, isCancelled, remainingPlaces } from '../../models/session.model';
+import { Session, unavailableSessionLabel, isCancelled, remainingPlaces } from '../../models/session.model';
 import { AuthService } from '../../services/auth.service';
 
 const venueTimeZone = 'Europe/Brussels';
@@ -129,7 +129,8 @@ export class ScheduleComponent {
   }
 
   availability(session: Session): string {
-    if (isCancelled(session)) return 'Annulée';
+    const label = unavailableSessionLabel(session);
+    if (label) return label;
     const places = remainingPlaces(session);
     if (places === 0) return 'Complet';
     return places === 1 ? '1 place' : `${places} places`;
