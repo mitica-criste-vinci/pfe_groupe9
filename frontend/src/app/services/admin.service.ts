@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../config/api-url';
 import { PendingExtensionRequest } from '../models/billing.models';
 import {
+  ClosurePeriod, CreateClosurePeriodRequest, CreateClosurePeriodResponse
+} from '../models/closure-period.models';
+import {
   AddParticipantRequest,
   AddParticipantResponse,
   ClientDetail,
@@ -72,5 +75,13 @@ export class AdminService {
 
   getExtensionCertificate(requestId: number) {
     return this.http.get(`${this.url}/extension-requests/${requestId}/certificate`, { responseType: 'blob' });
+  }
+
+  getClosurePeriods() {
+    return this.http.get<ClosurePeriod[]>(`${this.url}/closure-periods`);
+  }
+
+  createClosurePeriod(request: CreateClosurePeriodRequest) {
+    return this.http.post<CreateClosurePeriodResponse>(`${this.url}/closure-periods`, request);
   }
 }

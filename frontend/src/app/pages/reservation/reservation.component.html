@@ -20,6 +20,13 @@
       </strong>
     </section>
 
+    @if (unavailableMessage(); as message) {
+      <section class="closed-notice" role="status">
+        <h2>Réservation indisponible</h2>
+        <p>{{ message }}</p>
+        <a class="confirm-button return-button" [routerLink]="backUrl">Retour au planning</a>
+      </section>
+    } @else {
     <section class="booking-panel">
       <h2>Combien de personnes ?</h2>
       <div class="party-picker">
@@ -95,6 +102,7 @@
         <p class="error" role="alert">{{ message }}</p>
       }
       <p class="booking-note">Vous pouvez réserver sans compte avec vos coordonnées ou réserver pour un groupe. Les inscriptions ferment 30 minutes avant le début du cours.</p>
+    }
     }
   }
 </main>

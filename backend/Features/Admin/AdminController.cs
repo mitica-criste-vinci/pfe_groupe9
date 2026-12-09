@@ -118,6 +118,7 @@ public class AdminController(IAdminService adminService) : ControllerBase
                 new AddParticipantResponse(outcome.ReservationId!.Value)),
             AddParticipantResult.SessionNotFound => NotFound(new { message = "Séance introuvable." }),
             AddParticipantResult.ClientNotFound => NotFound(new { message = "Client introuvable." }),
+            AddParticipantResult.ClosurePeriod => Conflict(new { message = "Le centre est fermé à cette date." }),
             AddParticipantResult.SessionCancelled => Conflict(new { message = "Cette séance est annulée." }),
             AddParticipantResult.SessionFull => Conflict(new { message = "Cette séance est complète." }),
             AddParticipantResult.AlreadyRegistered => Conflict(new { message = "Ce client est déjà inscrit à cette séance." }),

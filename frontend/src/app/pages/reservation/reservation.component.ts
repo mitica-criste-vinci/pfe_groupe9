@@ -92,6 +92,16 @@ export class ReservationComponent {
     return Math.max(0, state.options.capacity - state.options.reservedCount);
   });
 
+  readonly unavailableMessage = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready') return null;
+    if (state.options.cancellationReason)
+      return `Cette séance est annulée. Motif : ${state.options.cancellationReason}`;
+    if (['cancelled', 'canceled'].includes(state.options.status.toLowerCase()))
+      return 'Cette séance est annulée et ne peut plus être réservée.';
+    return null;
+  });
+
   selectSubscription(id: number): void {
     this.selectedSubscriptionId.set(id);
     this.selection.set('Subscription');

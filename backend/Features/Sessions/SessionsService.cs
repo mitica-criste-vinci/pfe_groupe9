@@ -80,6 +80,10 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
             .Where(slot => db.Activities.Any(activity => activity.Id == slot.ActivityId && activity.IsActive))
             .ToListAsync(ct);
         var slotsByDay = slots.ToLookup(slot => slot.DayOfWeek);
+        var closurePeriods = await db.ClosurePeriods
+            .Where(period => period.StartsAtUtc < endUtc && period.EndsAtUtc > startUtc)
+            .Select(period => new { period.StartsAtUtc, period.EndsAtUtc })
+            .ToListAsync(ct);
 
         var existingKeys = (await db.Sessions
                 .Where(session => session.StartsAtUtc >= startUtc &&
@@ -102,6 +106,9 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
 
                 var startsAtUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, brussels));
                 if (!existingKeys.Add((slot.ActivityId, startsAtUtc)))
+                    continue;
+                if (closurePeriods.Any(period =>
+                    startsAtUtc >= period.StartsAtUtc && startsAtUtc < period.EndsAtUtc))
                     continue;
 
                 db.Sessions.Add(new Session

@@ -374,6 +374,10 @@ public class AdminService(
             .Include(item => item.Activity)
             .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
         if (session is null) return new(AddParticipantResult.SessionNotFound);
+        if (await db.ClosurePeriods.AnyAsync(period =>
+                session.StartsAtUtc >= period.StartsAtUtc
+                && session.StartsAtUtc < period.EndsAtUtc, ct))
+            return new(AddParticipantResult.ClosurePeriod);
         if (session.CancellationReason is not null
             || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
             || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))

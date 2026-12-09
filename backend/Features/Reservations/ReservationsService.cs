@@ -240,6 +240,11 @@ public sealed class ReservationsService(
             .SingleOrDefaultAsync(s => s.Id == request.SessionId, ct);
         if (session is null) return new(CreateReservationError.SessionNotFound);
 
+        if (await db.ClosurePeriods.AnyAsync(period =>
+                session.StartsAtUtc >= period.StartsAtUtc
+                && session.StartsAtUtc < period.EndsAtUtc, ct))
+            return new(CreateReservationError.ClosurePeriod);
+
         if (session.CancellationReason is not null
             || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)
             || session.Status.Equals("Canceled", StringComparison.OrdinalIgnoreCase))

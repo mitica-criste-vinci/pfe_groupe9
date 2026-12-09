@@ -7,7 +7,9 @@ import { ActivityPage } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
 import { Session, isCancelled, remainingPlaces } from '../../models/session.model';
+import { ClosurePeriod } from '../../models/closure-period.models';
 import { AuthService } from '../../services/auth.service';
+import { ClosurePeriodsService } from '../../services/closure-periods.service';
 
 const venueTimeZone = 'Europe/Brussels';
 const localDate = new Intl.DateTimeFormat('sv-SE', {
@@ -35,11 +37,17 @@ interface CalendarDay {
   label: string;
   inMonth: boolean;
   sessions: Session[];
+  closures: ClosurePeriod[];
 }
 
 type ScheduleState =
   | { kind: 'loading' }
   | { kind: 'ready'; sessions: Session[] }
+  | { kind: 'error' };
+
+type ClosureState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; periods: ClosurePeriod[] }
   | { kind: 'error' };
 
 @Component({
@@ -50,6 +58,7 @@ type ScheduleState =
 })
 export class ScheduleComponent {
   private readonly sessionsService = inject(SessionsService);
+  private readonly closurePeriodsService = inject(ClosurePeriodsService);
   private readonly auth = inject(AuthService);
   private readonly refresh = signal(0);
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage | undefined;
@@ -72,6 +81,12 @@ export class ScheduleComponent {
       startWith<ScheduleState>({ kind: 'loading' })
     ))
   ), { initialValue: { kind: 'loading' } as ScheduleState });
+
+  readonly closureState = toSignal(this.closurePeriodsService.listUpcoming().pipe(
+    map((periods): ClosureState => ({ kind: 'ready', periods })),
+    catchError(() => of<ClosureState>({ kind: 'error' })),
+    startWith<ClosureState>({ kind: 'loading' })
+  ), { initialValue: { kind: 'loading' } as ClosureState });
 
   readonly weeks = computed(() => {
     const month = this.month();
@@ -100,7 +115,8 @@ export class ScheduleComponent {
           number: date.getUTCDate(),
           label: dayName.format(date),
           inMonth: date.getUTCMonth() === monthIndex,
-          sessions: sessionsByDate.get(key) ?? []
+          sessions: sessionsByDate.get(key) ?? [],
+          closures: this.closuresForDay(key)
         };
       })
     );
@@ -129,6 +145,8 @@ export class ScheduleComponent {
   }
 
   availability(session: Session): string {
+    const closure = this.closureForSession(session);
+    if (closure) return `Fermé · ${closure.reason}`;
     if (isCancelled(session)) return 'Annulée';
     const places = remainingPlaces(session);
     if (places === 0) return 'Complet';
@@ -136,12 +154,29 @@ export class ScheduleComponent {
   }
 
   unavailable(session: Session): boolean {
-    return isCancelled(session) || remainingPlaces(session) === 0;
+    return this.closureForSession(session) !== undefined
+      || isCancelled(session)
+      || remainingPlaces(session) === 0;
   }
 
   canTakeAttendance(session: Session): boolean {
     return this.isStudent()
+      && this.closureForSession(session) === undefined
       && !isCancelled(session)
       && localDate.format(new Date(session.startsAtUtc)) === this.today;
+  }
+
+  private closuresForDay(dayKey: string): ClosurePeriod[] {
+    const state = this.closureState();
+    if (state.kind !== 'ready') return [];
+    return state.periods.filter(period => {
+      const start = localDate.format(new Date(period.startsAtUtc));
+      const endExclusive = localDate.format(new Date(period.endsAtUtc));
+      return dayKey >= start && dayKey < endExclusive;
+    });
+  }
+
+  private closureForSession(session: Session): ClosurePeriod | undefined {
+    return this.closuresForDay(localDate.format(new Date(session.startsAtUtc)))[0];
   }
 }
