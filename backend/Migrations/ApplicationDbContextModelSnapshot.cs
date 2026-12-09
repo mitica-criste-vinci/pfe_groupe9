@@ -401,6 +401,9 @@ namespace Kineline.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("InvitedCount")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PartySize")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

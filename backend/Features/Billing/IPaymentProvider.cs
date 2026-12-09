@@ -12,5 +12,6 @@ public sealed record ProviderCheckout(string SessionId, string Url);
 public interface IPaymentProvider
 {
     string Name { get; }
-    ProviderCheckout CreateCheckout(Payment payment, SubscriptionPlan plan);
+    /// <summary>Page de paiement pour un abonnement (SubscriptionPlanId) ou des invités (ReservationId).</summary>
+    ProviderCheckout CreateCheckout(Payment payment);
 }

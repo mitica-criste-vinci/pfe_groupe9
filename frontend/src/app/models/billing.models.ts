@@ -130,6 +130,10 @@ export interface CheckoutInfo {
   clientDisplayName: string;
   expiresAtUtc: string | null;
   failureReason: string | null;
+  /** « Subscription » : achat d’un abonnement ; « Reservation » : paiement des invités d’une réservation. */
+  kind: 'Subscription' | 'Reservation';
+  sessionStartsAtUtc: string | null;
+  sessionDurationMinutes: number | null;
 }
 
 export interface PaymentStatusResult {

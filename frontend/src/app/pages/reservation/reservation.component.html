@@ -31,6 +31,45 @@
         <a class="confirm-button return-button" [routerLink]="backUrl">Retour au planning</a>
       </section>
     } @else {
+    @if (auth.user()) {
+      <section class="booking-panel" aria-labelledby="own-place-heading">
+        <h2 id="own-place-heading">Votre place</h2>
+        @if (selectedSubscription(); as subscription) {
+          <div class="payment-option selected static">
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span class="option-copy">
+              <strong>Avec mon abonnement · {{ subscription.planName }}</strong>
+              <small>{{ subscription.creditsRemaining }} {{ subscription.creditsRemaining === 1 ? 'séance restante' : 'séances restantes' }} · valable jusqu’au {{ subscriptionExpiry(subscription.expiresAtUtc) }}</small>
+            </span>
+          </div>
+          <p class="helper-text after-option">1 séance sera déduite de votre abonnement.</p>
+        } @else {
+          <div class="subscription-issue" role="status">
+            <strong>Vous ne pouvez pas réserver avec un abonnement</strong>
+            <p>{{ result.options.subscriptionIssue ?? 'Aucun abonnement valide ne couvre cette séance.' }}</p>
+            <a routerLink="/abonnements" [fragment]="plansFragment()">Voir les abonnements</a>
+          </div>
+        }
+      </section>
+
+      <section class="booking-panel invite-panel" aria-labelledby="invite-heading">
+        <h2 id="invite-heading">Inviter des personnes</h2>
+        <p class="helper-text">Ajoutez des proches à votre réservation. Pour que leur place soit validée, chaque personne invitée paie la formule à l’unité en ligne : {{ price(result.options.oneShotPriceCents) }}.</p>
+        <div class="party-picker">
+          <button type="button" aria-label="Retirer une personne invitée" [disabled]="invitedCount() <= 0" (click)="changeInvited(-1)">−</button>
+          <strong aria-live="polite">{{ invitedLabel(invitedCount()) }}</strong>
+          <button type="button" aria-label="Inviter une personne de plus" [disabled]="invitedCount() >= maxInvited()" (click)="changeInvited(1)">+</button>
+        </div>
+        @if (invitedCount() > 0) {
+          <p class="invite-total">
+            {{ invitedCount() }} × {{ price(result.options.oneShotPriceCents) }} =
+            <strong>{{ price(invitationTotalCents()) }}</strong> à payer en ligne
+          </p>
+        } @else if (availablePlaces() === 1) {
+          <p class="helper-text">Il ne reste qu’une place : vous ne pouvez pas inviter quelqu’un sur cette séance.</p>
+        }
+      </section>
+    } @else {
     <section class="booking-panel">
       <h2>Combien de personnes ?</h2>
       <div class="party-picker">
@@ -40,49 +79,26 @@
       </div>
       <p class="helper-text">Chaque personne prend une place.</p>
 
-      @if (!auth.user()) {
-        <h2>Vos coordonnées pour être prévenu</h2>
-        <div class="guest-fields">
-          <label>Prénom<input type="text" autocomplete="given-name" maxlength="100" [value]="guestFirstName()" (input)="guestFirstName.set($any($event.target).value)"></label>
-          <label>Nom<input type="text" autocomplete="family-name" maxlength="100" [value]="guestLastName()" (input)="guestLastName.set($any($event.target).value)"></label>
-          <label class="email-field">Adresse e-mail<input type="email" autocomplete="email" maxlength="254" [value]="guestEmail()" (input)="guestEmail.set($any($event.target).value)"></label>
-        </div>
-      }
+      <h2>Vos coordonnées pour être prévenu</h2>
+      <div class="guest-fields">
+        <label>Prénom<input type="text" autocomplete="given-name" maxlength="100" [value]="guestFirstName()" (input)="guestFirstName.set($any($event.target).value)"></label>
+        <label>Nom<input type="text" autocomplete="family-name" maxlength="100" [value]="guestLastName()" (input)="guestLastName.set($any($event.target).value)"></label>
+        <label class="email-field">Adresse e-mail<input type="email" autocomplete="email" maxlength="254" [value]="guestEmail()" (input)="guestEmail.set($any($event.target).value)"></label>
+      </div>
 
       <h2>Comment souhaitez-vous payer ?</h2>
-
-      @if (auth.user() && result.options.validSubscriptions.length) {
-        <div class="payment-options" aria-label="Abonnements disponibles">
-          @for (subscription of result.options.validSubscriptions; track subscription.id) {
-            <button type="button" class="payment-option"
-                    [class.selected]="selectedMethod() === 'Subscription' && selectedSubscriptionId() === subscription.id"
-                    [attr.aria-pressed]="selectedMethod() === 'Subscription' && selectedSubscriptionId() === subscription.id"
-                    (click)="selectSubscription(subscription.id)">
-              <span class="radio-dot" aria-hidden="true"></span>
-              <span class="option-copy">
-                <strong>Avec mon abonnement · {{ subscription.planName }}</strong>
-                <small>{{ subscription.creditsRemaining }} séances restantes · valable jusqu’au {{ subscriptionExpiry(subscription.expiresAtUtc) }}</small>
-              </span>
-            </button>
-          }
-        </div>
-      } @else if (auth.user()) {
-        <p class="no-subscription">Aucun abonnement valide avec crédit disponible ne couvre cette séance. Vous pouvez réserver à l’unité.</p>
-      }
-
       <div class="payment-options" aria-label="Paiement à l’unité">
-        <button type="button" class="payment-option"
-                [class.selected]="selectedMethod() === 'Cash'"
-                [attr.aria-pressed]="selectedMethod() === 'Cash'"
-                (click)="selectCash()">
+        <div class="payment-option selected static">
           <span class="radio-dot" aria-hidden="true"></span>
           <span class="option-copy">
             <strong>Réserver à l’unité</strong>
             <small>{{ price(result.options.oneShotPriceCents) }} par personne · total : {{ price(result.options.oneShotPriceCents * partySize()) }} · paiement en espèces à l’accueil</small>
           </span>
-        </button>
+        </div>
       </div>
+      <p class="helper-text after-option">Vous avez un abonnement ? <a routerLink="/connexion" [queryParams]="{ redirectTo: router.url }">Connectez-vous</a> pour réserver avec lui et inviter des proches.</p>
     </section>
+    }
 
     @if (confirmation(); as message) {
       <p class="confirmation" role="status">{{ message }}</p>
@@ -91,21 +107,34 @@
       <div class="confirmation-row" [class.waitlist-panel]="needsWaitlist()">
         @if (needsWaitlist()) {
           <h2>Inscription sur liste d’attente</h2>
-          <p class="waitlist-description">Les places disponibles ne suffisent pas pour votre demande. Lorsque vous serez en tête de liste et qu’il y aura assez de places pour votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
+          @if (auth.user()) {
+            <p class="waitlist-description">La séance est complète. Lorsque vous serez en tête de liste et qu’une place se libérera, votre réservation sera confirmée automatiquement avec votre abonnement.</p>
+          } @else {
+            <p class="waitlist-description">Les places disponibles ne suffisent pas pour votre demande. Lorsque vous serez en tête de liste et qu’il y aura assez de places pour votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
+          }
         }
         <p class="deduction">
-          @if (selectedMethod() === 'Subscription') {
-            {{ partySize() }} séance(s) seront déduites de votre abonnement
+          @if (auth.user()) {
+            @if (selectedSubscription()) {
+              1 séance déduite de votre abonnement
+              @if (invitedCount() > 0 && !needsWaitlist()) { <span class="deduction-extra">+ {{ price(invitationTotalCents()) }} à payer en ligne pour vos invités</span> }
+            }
           } @else {
             À régler à l’accueil : {{ price(result.options.oneShotPriceCents * partySize()) }}
           }
         </p>
         @if (needsWaitlist()) {
           @if (auth.user()) {
-            <button type="button" class="confirm-button" [disabled]="submitting()" (click)="joinWaitlist()">Rejoindre la liste d’attente</button>
+            <button type="button" class="confirm-button" [disabled]="submitting() || !selectedSubscription()" (click)="joinWaitlist()">Rejoindre la liste d’attente</button>
           } @else {
             <a class="confirm-button" routerLink="/connexion" [queryParams]="{ redirectTo: router.url }">Se connecter pour rejoindre la liste</a>
           }
+        } @else if (auth.user()) {
+          <button type="button" class="confirm-button" [disabled]="submitting() || redirecting() || !selectedSubscription()" (click)="confirmReservation()">
+            @if (redirecting()) { Ouverture du paiement… }
+            @else if (invitedCount() > 0) { Réserver et payer {{ price(invitationTotalCents()) }} }
+            @else { Confirmer la réservation }
+          </button>
         } @else {
           <button type="button" class="confirm-button" [disabled]="submitting()" (click)="confirmReservation()">Confirmer la réservation</button>
         }
@@ -113,7 +142,11 @@
       @if (errorMessage(); as message) {
         <p class="error" role="alert">{{ message }}</p>
       }
-      <p class="booking-note">Vous pouvez réserver sans compte avec vos coordonnées ou réserver pour un groupe. Les inscriptions ferment 30 minutes avant le début du cours.</p>
+      @if (auth.user()) {
+        <p class="booking-note">Vos invités sont validés dès que leur paiement en ligne est reçu. Sans paiement dans les 30 minutes, la réservation est annulée et les places sont libérées. Les inscriptions ferment 30 minutes avant le début du cours.</p>
+      } @else {
+        <p class="booking-note">Vous pouvez réserver sans compte avec vos coordonnées ou réserver pour un groupe. Les inscriptions ferment 30 minutes avant le début du cours.</p>
+      }
     }
     }
   }

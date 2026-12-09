@@ -38,6 +38,9 @@
               </div>
               <div class="reservation-actions">
                 <span class="cancellation-deadline">{{ cancellationAvailability(item) }}</span>
+                @if (checkoutSessionId(item); as checkout) {
+                  <a class="primary-action" [routerLink]="['/paiement', checkout]">Payer pour mes invités</a>
+                }
                 <button class="secondary-action" type="button"
                         [disabled]="!item.canCancel || cancellingReservationId() !== null"
                         (click)="cancelReservation(item)">

@@ -13,7 +13,7 @@ public sealed class FakePaymentProvider(IOptions<PaymentOptions> options) : IPay
 {
     public string Name => "Fake";
 
-    public ProviderCheckout CreateCheckout(Payment payment, SubscriptionPlan plan)
+    public ProviderCheckout CreateCheckout(Payment payment)
     {
         // Identifiant non devinable : il sert de « clé » à la page de paiement publique.
         var sessionId = "fake_cs_" + RandomNumberGenerator.GetHexString(40, lowercase: true);
