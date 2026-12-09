@@ -85,24 +85,65 @@
 .combo-split { margin: 8px 0 0; color: var(--accent-ink); font-weight: 700; }
 .single h3 { margin: 0 0 4px; font-size: 21px; }
 
-/* Téléphone : cartes compactes, séances à gauche et prix à droite, pour voir plusieurs formules d'un coup d'œil. */
-@media (max-width: 520px) {
-  .grid { gap: 16px; }
-  .card { display: grid; grid-template-columns: 1fr auto; grid-auto-flow: row dense; column-gap: 12px; align-items: start; padding: 22px 18px 18px; }
-  .card:hover { transform: none; }
-  .credits, .combo-split, .validity { grid-column: 1; }
-  .price, .per, .savings { grid-column: 2; justify-self: end; text-align: right; }
-  .credits { font-size: 17px; }
-  .credits strong { font-size: 40px; }
-  .validity { margin: 4px 0 0; font-size: 15px; }
-  .price { font-size: 30px; }
-  .per { font-size: 14px; }
-  .savings { margin-top: 6px; font-size: 13px; }
-  .card .btn-block { grid-column: 1 / -1; margin-top: 16px; min-height: 48px; }
-  .ribbon { left: 18px; }
-  .activity-section.combo { padding: 18px 14px; }
-  .activity-section { margin-top: 36px; }
-  .single { gap: 12px; padding: 18px; }
-  .single .btn { width: 100%; }
-  .desk { padding: 22px 20px; }
+/* Téléphone : chaque formule tient sur une ligne compacte (séances et validité à gauche, prix et bouton à droite). */
+@media (max-width: 600px) {
+  .plans-page { padding: 18px 0 40px; font-size: 16px; }
+  .hero h1 { font-size: 1.9rem; }
+  .lead { margin-top: 8px; font-size: 15px; line-height: 1.45; }
+  .jump { flex-wrap: nowrap; gap: 6px; margin: 14px -14px 0; padding-inline: 14px; overflow-x: auto; scrollbar-width: none; }
+  .jump button { flex: none; padding: 6px 12px; font-size: 14px; }
+
+  .current { grid-template-columns: 1fr; gap: 10px; margin-top: 18px; padding: 14px; border-width: 1px; border-radius: 14px; }
+  .current-icon { display: none; }
+  .current h2 { margin-bottom: 4px; font-size: 16px; }
+  .current-list { font-size: 14px; }
+  .current-actions { flex-direction: row; gap: 8px; }
+  .current-actions .btn { flex: 1; min-height: 40px; padding: 0 10px; font-size: 14px; }
+
+  .activity-section { margin-top: 28px; scroll-margin-top: 76px; }
+  .section-head h2 { margin-bottom: 2px; font-size: 21px; }
+  .section-head p { font-size: 14px; line-height: 1.4; }
+  .section-head .section-note { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #eefaf6; font-size: 13px; font-weight: 500; }
+
+  /* Les formules d'une activité forment une seule liste. */
+  .activity-section .grid { gap: 0; margin-top: 12px; overflow: hidden; border: 1px solid var(--panel-border); border-radius: 14px; background: #fff; }
+  .card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "ribbon ribbon" "credits price" "combo combo" "validity btn" "per btn";
+    align-items: center;
+    gap: 0 12px;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+  }
+  .card + .card { border-top: 1px solid #e6eff0; }
+  .card:hover { transform: none; box-shadow: none; }
+  .card.featured { border: 0; background: #f3fbfb; }
+  .ribbon { position: static; grid-area: ribbon; justify-self: start; margin: 2px 0 4px; padding: 2px 8px; font-size: 11px; }
+  .credits { grid-area: credits; font-size: 15px; }
+  .credits strong { display: inline; margin: 0 4px 0 0; font-size: 22px; }
+  .combo-split { grid-area: combo; margin: 2px 0 0; font-size: 13px; }
+  .validity { grid-area: validity; margin: 2px 0 0; font-size: 13px; }
+  .price { grid-area: price; justify-self: end; font-size: 22px; }
+  .per { grid-area: per; margin: 0; font-size: 12px; }
+  .savings { display: none; }
+  .card .btn-block { grid-area: btn; align-self: end; width: auto; min-height: 36px; margin: 6px 0 0; padding: 0 12px; border-radius: 9px; font-size: 14px; }
+  .skeleton { min-height: 70px; }
+
+  .activity-section.combo { padding: 14px 12px; border-radius: 14px; }
+  .single { grid-template-columns: 1fr auto; gap: 4px 12px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; }
+  .single h3 { margin: 0; font-size: 15px; }
+  .single p { font-size: 13px; line-height: 1.4; }
+  .single > div { grid-column: 1 / -1; }
+  .single .single-price { font-size: 20px; }
+  .single .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
+
+  .desk { grid-template-columns: 1fr; gap: 6px; margin-top: 28px; padding: 16px; border-radius: 14px; }
+  .desk-icon { display: none; }
+  .desk h2 { font-size: 17px; }
+  .desk p { font-size: 14px; line-height: 1.45; }
+  .footnote { font-size: 12px; }
 }
