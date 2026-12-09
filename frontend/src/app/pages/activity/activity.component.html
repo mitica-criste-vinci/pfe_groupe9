@@ -6,6 +6,7 @@
       <a [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
          ariaCurrentWhenActive="page">{{ link.label }}</a>
     }
+    <a routerLink="/abonnements" [fragment]="plansFragment">Abonnements</a>
   </nav>
 </header>
 <router-outlet />

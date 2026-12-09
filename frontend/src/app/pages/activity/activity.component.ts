@@ -13,6 +13,7 @@ export class ActivityComponent {
     { path: './', label: 'Présentation' },
     { path: 'calendrier', label: 'Calendrier des séances' },
     { path: 'reservation', label: 'Réservation' },
-    { path: 'abonnement', label: 'Abonnement' }
   ];
+  /** Toutes les formules sont sur une seule page, ouverte à la section de cette activité. */
+  readonly plansFragment = this.activity.slug;
 }

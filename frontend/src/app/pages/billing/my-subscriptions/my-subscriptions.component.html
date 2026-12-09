@@ -25,7 +25,10 @@
                 <h2>{{ sub.activityName }}</h2>
                 <p class="plan">{{ sub.planName }}</p>
               </div>
-              <span class="badge" [class.upcoming]="sub.state === 'Upcoming'">{{ sub.state === 'Upcoming' ? 'Anticipé' : 'Actif' }}</span>
+              <div class="badges">
+                @if (sub.parts?.length) { <span class="badge combo">Combiné</span> }
+                <span class="badge" [class.upcoming]="sub.state === 'Upcoming'">{{ sub.state === 'Upcoming' ? 'Anticipé' : 'Actif' }}</span>
+              </div>
             </header>
 
             @if (sub.state === 'Upcoming') {
@@ -40,7 +43,21 @@
               <span>séance{{ sub.creditsRemaining > 1 ? 's' : '' }} libre{{ sub.creditsRemaining > 1 ? 's' : '' }}<br>sur {{ sub.creditsGranted }}</span>
             </div>
 
-            @if (dots(sub).length) {
+            @if (sub.parts?.length) {
+              @for (part of sub.parts!; track part.activityId) {
+                <div class="part">
+                  <p class="part-name">{{ part.activityName }} <small>{{ part.creditsRemaining }} libre{{ part.creditsRemaining > 1 ? 's' : '' }} sur {{ part.creditsGranted }}</small></p>
+                  <div class="dots" [attr.aria-label]="part.activityName + ' : ' + part.creditsUsed + ' faites, ' + part.creditsReserved + ' réservées, ' + part.creditsRemaining + ' libres'">
+                    @for (dot of dots(part); track $index) { <span [class]="dot"></span> }
+                  </div>
+                </div>
+              }
+              <ul class="dots-legend">
+                <li><span class="used"></span>Faite</li>
+                <li><span class="reserved"></span>Réservée</li>
+                <li><span class="free"></span>Libre</li>
+              </ul>
+            } @else if (dots(sub).length) {
               <div class="dots" [attr.aria-label]="dotsLabel(sub)">
                 @for (dot of dots(sub); track $index) {
                   <span [class]="dot"></span>
@@ -68,8 +85,12 @@
                 @if (sub.paymentMethod) { <small>{{ methodLabels[sub.paymentMethod] }}</small> }</dd></div>
             </dl>
 
-            @if (activitySlug(sub.activityId); as slug) {
-              <a class="card-cta" [routerLink]="['/activites', slug, 'calendrier']">Réserver une séance →</a>
+            @for (activityId of activityIdsOf(sub); track activityId) {
+              @if (activitySlug(activityId); as slug) {
+                <a class="card-cta" [routerLink]="['/activites', slug, 'calendrier']">
+                  Réserver une séance{{ sub.parts?.length ? ' ' + activityName(activityId) : '' }} →
+                </a>
+              }
             }
             @if (extensionRequestFor(sub.id); as request) {
               <div class="extension-request" [attr.data-status]="request.status">
@@ -107,9 +128,25 @@
               </span>
             </div>
           } @else {
-            <a class="buy-tile" [routerLink]="['/activites', activity.slug, 'abonnement']">
+            <a class="buy-tile" routerLink="/abonnements" [fragment]="activity.slug">
               <strong>{{ activity.name }}</strong>
               <span>{{ availability?.anticipated ? 'Renouveler à l’avance →' : 'Voir les formules →' }}</span>
+            </a>
+          }
+        }
+        @for (combo of comboPurchases(); track combo.activityId + '-' + combo.secondaryActivityId) {
+          @if (!combo.canBuy) {
+            <div class="buy-tile disabled" [attr.title]="combo.message">
+              <strong>Combiné {{ comboName(combo) }}</strong>
+              <span>
+                @if (combo.availableFromUtc) { Disponible dès le {{ formatDate(combo.availableFromUtc) }} }
+                @else { Indisponible pour le moment }
+              </span>
+            </div>
+          } @else {
+            <a class="buy-tile" routerLink="/abonnements" fragment="combine">
+              <strong>Combiné {{ comboName(combo) }}</strong>
+              <span>{{ combo.anticipated ? 'Prendre à la suite →' : 'Voir les formules →' }}</span>
             </a>
           }
         }

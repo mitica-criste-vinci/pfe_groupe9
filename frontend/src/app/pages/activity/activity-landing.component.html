@@ -31,7 +31,7 @@
     <div class="side-widgets">
       <section class="subscription panel" aria-labelledby="subscription-heading">
         <h2 id="subscription-heading">Abonnements</h2>
-        <a routerLink="../abonnement">Les abonnements d’{{ activity.name }}</a>
+        <a routerLink="/abonnements" [fragment]="activity.slug">Les abonnements d’{{ activity.name }}</a>
       </section>
       @if (activity.photo; as photo) {
         <img class="activity-photo" [src]="photo.src" [alt]="photo.alt" loading="lazy" />

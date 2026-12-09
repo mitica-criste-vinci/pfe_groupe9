@@ -46,10 +46,9 @@ public class AdminClientsService(ApplicationDbContext db) : IAdminClientsService
             .Select(cs => new ClientSubscriptionResponse(
                 cs.Id,
                 cs.SubscriptionPlan.Name,
-                db.Activities
-                    .Where(a => a.Id == cs.SubscriptionPlan.ActivityId)
-                    .Select(a => a.Name)
-                    .FirstOrDefault(),
+                cs.SubscriptionPlan.SecondaryActivity != null
+                    ? cs.SubscriptionPlan.Activity.Name + " + " + cs.SubscriptionPlan.SecondaryActivity.Name
+                    : cs.SubscriptionPlan.Activity.Name,
                 cs.PurchasedAtUtc,
                 cs.StartsAtUtc,
                 cs.ExpiresAtUtc,

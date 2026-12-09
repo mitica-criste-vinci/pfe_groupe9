@@ -10,7 +10,9 @@ public sealed record PlanDto(
     int CreditsGranted,
     int ValidityDays,
     int PriceCents,
-    int PricePerSessionCents);
+    int PricePerSessionCents,
+    // Formule combinée : seconde activité (ActivityName vaut alors « Aquabike + Aquapower »).
+    int? SecondaryActivityId = null);
 
 public sealed record SubscriptionDto(
     int Id,
@@ -31,7 +33,19 @@ public sealed record SubscriptionDto(
     // Séances réservées à venir.
     int CreditsReserved,
     // Acheté par anticipation : son début dépend des réservations du précédent.
-    bool IsAnticipated);
+    bool IsAnticipated,
+    // Combiné : seconde activité et détail des séances par activité (null pour un abonnement simple).
+    int? SecondaryActivityId = null,
+    IReadOnlyList<ActivityCreditsDto>? Parts = null);
+
+// Séances d’un combiné pour une de ses activités.
+public sealed record ActivityCreditsDto(
+    int ActivityId,
+    string ActivityName,
+    int CreditsGranted,
+    int CreditsUsed,
+    int CreditsReserved,
+    int CreditsRemaining);
 
 /// <summary>Peut-on acheter une formule de cette activité maintenant ?</summary>
 public sealed record PurchaseAvailabilityDto(
@@ -40,7 +54,9 @@ public sealed record PurchaseAvailabilityDto(
     // L’achat prolongera l’abonnement en cours (abonnement anticipé).
     bool Anticipated,
     DateTimeOffset? AvailableFromUtc,
-    string? Message);
+    string? Message,
+    // Renseigné pour l’achat d’un combiné (ActivityId = activité principale).
+    int? SecondaryActivityId = null);
 
 public sealed record PaymentDto(
     int Id,

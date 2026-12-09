@@ -16,5 +16,9 @@ public sealed class SubscriptionPlanConfiguration : IEntityTypeConfiguration<Sub
             .WithMany(activity => activity.SubscriptionPlans)
             .HasForeignKey(plan => plan.ActivityId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(plan => plan.SecondaryActivity)
+            .WithMany()
+            .HasForeignKey(plan => plan.SecondaryActivityId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
