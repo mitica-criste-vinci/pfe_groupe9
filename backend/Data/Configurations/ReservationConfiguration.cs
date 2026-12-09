@@ -13,6 +13,7 @@ public sealed class ReservationConfiguration : IEntityTypeConfiguration<Reservat
             "CK_Reservation_PartySize_Positive", "\"PartySize\" > 0"));
         builder.HasKey(reservation => reservation.Id);
         builder.Property(reservation => reservation.PartySize).HasDefaultValue(1);
+        builder.Property(reservation => reservation.InvitedCount);
         builder.Property(reservation => reservation.GuestFirstName).HasMaxLength(100);
         builder.Property(reservation => reservation.GuestLastName).HasMaxLength(100);
         builder.Property(reservation => reservation.GuestEmail).HasMaxLength(254);

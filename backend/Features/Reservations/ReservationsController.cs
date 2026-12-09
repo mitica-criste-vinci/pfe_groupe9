@@ -69,11 +69,12 @@ public sealed class ReservationsController(IReservationsService reservationsServ
             CreateReservationError.BookingClosed => Conflict(new { message = "Les réservations ferment 30 minutes avant le début de la séance." }),
             CreateReservationError.ClosurePeriod => Conflict(new { message = "Le centre est fermé à cette date, les réservations ne sont pas disponibles." }),
             CreateReservationError.SessionFull => Conflict(new { code = "session_full", message = "Les places demandées ne sont plus disponibles." }),
-            CreateReservationError.AlreadyReserved => Conflict(new { message = "Vous avez déjà réservé cette séance." }),
+            CreateReservationError.AlreadyReserved => Conflict(new { message = "Vous avez déjà réservé cette séance. Retrouvez-la dans Mes réservations." }),
             CreateReservationError.AccountInactive => Forbid(),
-            CreateReservationError.NoValidSubscription => BadRequest(new { message = "Aucun abonnement valide avec crédit disponible ne correspond à cette séance." }),
+            CreateReservationError.NoValidSubscription => BadRequest(new { message = result.Message ?? "Aucun abonnement valide avec crédit disponible ne correspond à cette séance." }),
             CreateReservationError.GuestDetailsRequired => BadRequest(new { message = "Un prénom, un nom et une adresse e-mail sont nécessaires pour réserver sans compte." }),
             CreateReservationError.InvalidPartySize => BadRequest(new { message = "Le nombre de personnes doit être compris entre 1 et 16." }),
+            CreateReservationError.InvitationsRequireSubscription => BadRequest(new { message = "Pour inviter des personnes, connectez-vous et réservez votre place avec votre abonnement." }),
             _ => BadRequest(new { message = "Le mode de réservation demandé n’est pas valide." })
         };
     }

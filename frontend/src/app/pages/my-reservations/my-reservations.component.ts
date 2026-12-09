@@ -115,7 +115,16 @@ export class MyReservationsComponent implements OnInit {
     if (item.status === 'LateCancelled') return 'Annulée hors délai · séance décomptée';
     if (item.cancelledAtUtc || item.status.toLowerCase() === 'cancelled') return 'Annulée';
     if (item.attendanceStatus) return item.attendanceStatus === 'Present' ? 'Présent' : 'Absence enregistrée';
+    const guests = item.invitedCount === 1 ? '1 invité' : `${item.invitedCount} invités`;
+    if (item.status === 'PendingPayment') return `En attente du paiement de vos invités · vous + ${guests}`;
+    if (item.invitedCount > 0) return `Confirmée · vous + ${guests}`;
     return `Confirmée · ${item.partySize} ${item.partySize === 1 ? 'personne' : 'personnes'}`;
+  }
+
+  /** Identifiant de la page de paiement des invités, pour la rouvrir. */
+  checkoutSessionId(item: MyReservation): string | null {
+    if (item.status !== 'PendingPayment' || !item.checkoutUrl) return null;
+    return item.checkoutUrl.split('/').pop() ?? null;
   }
 
   cancellationDeadline(value: string): string {

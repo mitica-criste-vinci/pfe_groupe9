@@ -5,6 +5,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
+import { activityPages } from '../../config/activities';
 import { AuthService } from '../../services/auth.service';
 import {
   ReservationOptions,
@@ -28,6 +29,9 @@ const expiryDate = new Intl.DateTimeFormat('fr-BE', {
 });
 const euro = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR' });
 
+/** Une réservation compte au plus 16 personnes : le client et 15 invités. */
+const MAX_INVITED = 15;
+
 @Component({
   standalone: true,
   imports: [RouterLink],
@@ -47,9 +51,13 @@ export class ReservationComponent {
   readonly selectedMethod = this.selection.asReadonly();
   readonly selectedSubscriptionId = signal<number | null>(null);
   readonly submitting = signal(false);
+  readonly redirecting = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly confirmation = signal<string | null>(null);
+  /** Réservation sans compte : nombre de personnes, payées à l’accueil. */
   readonly partySize = signal(1);
+  /** Client connecté : personnes invitées en plus de lui, payées en ligne à l’unité. */
+  readonly invitedCount = signal(0);
   readonly guestFirstName = signal('');
   readonly guestLastName = signal('');
   readonly guestEmail = signal('');
@@ -65,11 +73,12 @@ export class ReservationComponent {
         tap(options => {
           const firstSubscription = options.validSubscriptions[0];
           this.selectedSubscriptionId.set(firstSubscription?.id ?? null);
-          this.selection.set(firstSubscription ? 'Subscription' : 'Cash');
+          this.selection.set(this.auth.user() ? 'Subscription' : 'Cash');
           this.errorMessage.set(null);
           this.confirmation.set(null);
           this.waitlistOffered.set(false);
           this.partySize.set(1);
+          this.invitedCount.set(0);
         }),
         map((options): ReservationPageState => ({ kind: 'ready', options })),
         catchError((error: HttpErrorResponse) => of<ReservationPageState>({
@@ -93,6 +102,13 @@ export class ReservationComponent {
     ) ?? null;
   });
 
+  /** Lien vers les formules de l’activité, quand le client n’a pas d’abonnement utilisable. */
+  readonly plansFragment = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready') return undefined;
+    return activityPages.find(activity => activity.name === state.options.activityName)?.slug;
+  });
+
   readonly availablePlaces = computed(() => {
     const state = this.state();
     if (state.kind !== 'ready') return 0;
@@ -103,15 +119,28 @@ export class ReservationComponent {
     const state = this.state();
     return state.kind === 'ready' ? Math.min(16, state.options.capacity) : 1;
   });
-  readonly needsWaitlist = computed(() => this.waitlistOffered() || this.partySize() > this.availablePlaces());
+
+  /** On ne peut inviter que dans les places libres restantes, la sienne comprise. */
+  readonly maxInvited = computed(() => Math.max(0, Math.min(MAX_INVITED, this.availablePlaces() - 1)));
+
+  /** Places demandées : sans compte, le groupe ; connecté, soi-même et ses invités. */
+  readonly requestedPlaces = computed(() => this.auth.user() ? 1 + this.invitedCount() : this.partySize());
+
+  readonly needsWaitlist = computed(() => this.waitlistOffered() || this.requestedPlaces() > this.availablePlaces());
+
+  readonly invitationTotalCents = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' ? state.options.oneShotPriceCents * this.invitedCount() : 0;
+  });
 
   joinWaitlist(): void {
     const state = this.state();
     if (state.kind !== 'ready' || this.submitting() || !this.auth.user()) return;
     this.errorMessage.set(null);
     this.submitting.set(true);
+    // Liste d’attente : le client seul, avec son abonnement (les invités se paient au moment de réserver).
     this.waitlists.join({
-      sessionId: state.options.sessionId, partySize: this.partySize(), paymentMethod: this.selectedMethod()
+      sessionId: state.options.sessionId, partySize: 1, paymentMethod: 'Subscription'
     }).pipe(finalize(() => this.submitting.set(false))).subscribe({
       next: () => this.confirmation.set('Votre inscription figure dans Mes réservations.'),
       error: (error: HttpErrorResponse) => this.errorMessage.set(this.readErrorMessage(error))
@@ -131,19 +160,13 @@ export class ReservationComponent {
     return null;
   });
 
-  selectSubscription(id: number): void {
-    this.selectedSubscriptionId.set(id);
-    this.selection.set('Subscription');
-    this.errorMessage.set(null);
-  }
-
-  selectCash(): void {
-    this.selection.set('Cash');
-    this.errorMessage.set(null);
-  }
-
   changePartySize(delta: number): void {
     this.partySize.update(size => Math.min(this.maxPartySize(), 16, Math.max(1, size + delta)));
+    this.errorMessage.set(null);
+  }
+
+  changeInvited(delta: number): void {
+    this.invitedCount.update(count => Math.min(this.maxInvited(), Math.max(0, count + delta)));
     this.errorMessage.set(null);
   }
 
@@ -161,29 +184,23 @@ export class ReservationComponent {
     return euro.format(amountCents / 100);
   }
 
+  invitedLabel(count: number): string {
+    return count === 0 ? 'Aucune personne invitée' : count === 1 ? '1 personne invitée' : `${count} personnes invitées`;
+  }
+
   confirmReservation(): void {
     const state = this.state();
-    if (state.kind !== 'ready' || this.submitting() || this.partySize() > this.availablePlaces()) return;
+    if (state.kind !== 'ready' || this.submitting() || this.requestedPlaces() > this.availablePlaces()) return;
 
-    const paymentMethod = this.selectedMethod();
-    const subscriptionId = this.selectedSubscriptionId();
-    if (paymentMethod === 'Subscription' && subscriptionId === null) {
-      this.errorMessage.set('Choisissez un abonnement valide pour cette activité.');
+    if (this.auth.user()) {
+      this.confirmMemberReservation(state.options);
       return;
     }
-    const account = this.auth.user();
-    if (!account && paymentMethod === 'Subscription') {
-      this.errorMessage.set('La réservation avec abonnement nécessite un compte connecté.');
-      return;
-    }
-    if (paymentMethod === 'Subscription' && (this.selectedSubscription()?.creditsRemaining ?? 0) < this.partySize()) {
-      this.errorMessage.set('Cet abonnement ne contient pas assez de séances pour tout le groupe.');
-      return;
-    }
+
     const firstName = this.guestFirstName().trim();
     const lastName = this.guestLastName().trim();
     const email = this.guestEmail().trim();
-    if (!account && (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    if (!firstName || !lastName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       this.errorMessage.set('Saisissez un prénom, un nom et une adresse e-mail valide pour recevoir les informations du cours.');
       return;
     }
@@ -192,25 +209,58 @@ export class ReservationComponent {
     this.submitting.set(true);
     this.reservations.create({
       sessionId: state.options.sessionId,
-      paymentMethod,
+      paymentMethod: 'Cash',
       partySize: this.partySize(),
-      ...(!account ? { guestFirstName: firstName, guestLastName: lastName, guestEmail: email } : {}),
-      ...(paymentMethod === 'Subscription' && subscriptionId !== null
-        ? { clientSubscriptionId: subscriptionId }
-        : {})
+      guestFirstName: firstName,
+      guestLastName: lastName,
+      guestEmail: email
+    }).pipe(
+      finalize(() => this.submitting.set(false))
+    ).subscribe({
+      next: response => this.confirmation.set(
+        `${response.partySize} place(s) réservée(s). Le paiement en espèces sera à régler à l’accueil.`),
+      error: (error: HttpErrorResponse) => this.handleCreateError(error)
+    });
+  }
+
+  /**
+   * Client connecté : sa place est déduite de son abonnement. S’il invite des personnes,
+   * la réservation est gardée et il est envoyé vers le paiement en ligne de leurs places.
+   */
+  private confirmMemberReservation(options: ReservationOptions): void {
+    const subscription = this.selectedSubscription();
+    if (!subscription) {
+      this.errorMessage.set(options.subscriptionIssue ?? 'Aucun abonnement valide ne couvre cette séance.');
+      return;
+    }
+
+    const invited = this.invitedCount();
+    this.errorMessage.set(null);
+    this.submitting.set(true);
+    this.reservations.create({
+      sessionId: options.sessionId,
+      paymentMethod: 'Subscription',
+      partySize: 1 + invited,
+      invitedCount: invited,
+      clientSubscriptionId: subscription.id
     }).pipe(
       finalize(() => this.submitting.set(false))
     ).subscribe({
       next: response => {
-        this.confirmation.set(response.paymentMethod === 'Subscription'
-          ? `${response.partySize} place(s) réservée(s). ${response.partySize} séance(s) ont été déduites de votre abonnement.`
-          : `${response.partySize} place(s) réservée(s). Le paiement en espèces sera à régler à l’accueil.`);
+        if (response.checkoutSessionId) {
+          this.redirecting.set(true);
+          void this.router.navigate(['/paiement', response.checkoutSessionId]);
+          return;
+        }
+        this.confirmation.set('Votre place est réservée. 1 séance a été déduite de votre abonnement.');
       },
-      error: (error: HttpErrorResponse) => {
-        if (error.error?.code === 'session_full') this.waitlistOffered.set(true);
-        this.errorMessage.set(this.readErrorMessage(error));
-      }
+      error: (error: HttpErrorResponse) => this.handleCreateError(error)
     });
+  }
+
+  private handleCreateError(error: HttpErrorResponse): void {
+    if (error.error?.code === 'session_full') this.waitlistOffered.set(true);
+    this.errorMessage.set(this.readErrorMessage(error));
   }
 
   private readErrorMessage(error: HttpErrorResponse): string {

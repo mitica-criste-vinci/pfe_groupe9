@@ -39,9 +39,11 @@ public enum CreateReservationError
     NoValidSubscription,
     ClosurePeriod,
     GuestDetailsRequired,
-    InvalidPartySize
+    InvalidPartySize,
+    InvitationsRequireSubscription
 }
 
 public sealed record CreateReservationResult(
     CreateReservationError Error,
-    CreateReservationResponse? Response = null);
+    CreateReservationResponse? Response = null,
+    string? Message = null);

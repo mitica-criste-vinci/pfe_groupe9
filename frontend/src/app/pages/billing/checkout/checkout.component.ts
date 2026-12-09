@@ -6,6 +6,10 @@ import { BillingService } from '../../../services/billing.service';
 import { activitySlug, apiError, formatDate, money, validityLabel } from '../../../utils/billing-format';
 
 type Instrument = 'bancontact' | 'card';
+
+const sessionFormat = new Intl.DateTimeFormat('fr-BE', {
+  timeZone: 'Europe/Brussels', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+});
 type View = 'loading' | 'form' | 'processing' | 'paid' | 'failed' | 'closed' | 'notfound';
 
 /**
@@ -35,6 +39,8 @@ export class CheckoutComponent {
   readonly validityLabel = validityLabel;
 
   readonly isQr = computed(() => this.info()?.method === 'QrCode');
+  /** Paiement des personnes invitées à une réservation (et non achat d’un abonnement). */
+  readonly isReservation = computed(() => this.info()?.kind === 'Reservation');
   readonly isOwner = computed(() => !!this.auth.accessToken && !this.isQr());
   readonly slug = computed(() => {
     const sub = this.subscription();
@@ -50,6 +56,10 @@ export class CheckoutComponent {
       },
       error: () => this.view.set('notfound')
     });
+  }
+
+  sessionLabel(info: CheckoutInfo): string {
+    return info.sessionStartsAtUtc ? sessionFormat.format(new Date(info.sessionStartsAtUtc)) : '';
   }
 
   pay(succeeded = true): void {

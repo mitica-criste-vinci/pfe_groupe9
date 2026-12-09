@@ -21,6 +21,8 @@ export interface ReservationOptions {
   cancellationReason: string | null;
   oneShotPriceCents: number;
   validSubscriptions: ReservationSubscriptionOption[];
+  /** Client connecté sans abonnement utilisable : pourquoi (aucun, expiré, plus de séance…). */
+  subscriptionIssue: string | null;
 }
 
 export type ReservationPaymentMethod = 'Subscription' | 'Cash';
@@ -30,6 +32,8 @@ export interface CreateReservationRequest {
   paymentMethod: ReservationPaymentMethod;
   clientSubscriptionId?: number;
   partySize: number;
+  /** Personnes invitées par le client connecté, payées en ligne à l’unité. */
+  invitedCount?: number;
   guestFirstName?: string;
   guestLastName?: string;
   guestEmail?: string;
@@ -43,6 +47,10 @@ export interface CreateReservationResponse {
   amountCents: number;
   creditsRemaining: number | null;
   partySize: number;
+  invitedCount: number;
+  /** Page de paiement des invités : la réservation n’est confirmée qu’une fois payée. */
+  checkoutUrl: string | null;
+  checkoutSessionId: string | null;
 }
 
 export interface MyReservation {
@@ -60,6 +68,9 @@ export interface MyReservation {
   canCancel: boolean;
   /** Date limite dépassée : annuler libère la place mais la séance reste décomptée. */
   cancellationIsLate: boolean;
+  invitedCount: number;
+  /** Réservation en attente du paiement des invités : lien vers la page de paiement. */
+  checkoutUrl: string | null;
 }
 
 export interface CancelReservationResponse {

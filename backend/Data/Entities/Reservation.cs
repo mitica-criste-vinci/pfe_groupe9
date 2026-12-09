@@ -8,6 +8,12 @@ public sealed class Reservation
     public int SessionId { get; set; }
     public string? UserId { get; set; }
     public int PartySize { get; set; } = 1;
+
+    /// <summary>
+    /// Personnes invitées par le client connecté, comprises dans <see cref="PartySize"/>.
+    /// Elles sont payées en ligne (formule à l’unité) et ne consomment pas de crédit d’abonnement.
+    /// </summary>
+    public int InvitedCount { get; set; }
     public string? GuestFirstName { get; set; }
     public string? GuestLastName { get; set; }
     public string? GuestEmail { get; set; }

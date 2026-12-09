@@ -1,4 +1,5 @@
 using System.Data;
+using Kineline.Api.Configuration;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
@@ -6,6 +7,7 @@ using Kineline.Api.Features.ClosurePeriods;
 using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Kineline.Api.Services;
 
@@ -13,8 +15,12 @@ public sealed class ReservationsService(
     ApplicationDbContext db,
     INotificationService notifications,
     IEmailService emailService,
+    IPaymentProvider paymentProvider,
+    IOptions<PaymentOptions> paymentOptions,
     ILogger<ReservationsService> logger) : IReservationsService
 {
+    private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
+
     // The prototype uses the one-shot price shown in the project mock-up: 17 €.
     private const int OneShotPriceCents = 1700;
     internal static readonly TimeSpan BookingCutoff = TimeSpan.FromMinutes(30);
@@ -22,6 +28,8 @@ public sealed class ReservationsService(
     public async Task<IReadOnlyList<MyReservationResponse>> GetMine(
         string userId, CancellationToken ct)
     {
+        await PendingInvitations.Release(db, ct, userId: userId);
+
         var now = DateTimeOffset.UtcNow;
         var rows = await db.Reservations
             .AsNoTracking()
@@ -36,6 +44,14 @@ public sealed class ReservationsService(
                 reservation.Session.StartsAtUtc,
                 reservation.Session.DurationMinutes,
                 reservation.PartySize,
+                reservation.InvitedCount,
+                CheckoutSessionId = reservation.Payments
+                    .Where(payment => payment.Status == PaymentStatuses.Pending
+                        && payment.ProviderSessionId != null
+                        && payment.ExpiresAtUtc > now)
+                    .OrderByDescending(payment => payment.Id)
+                    .Select(payment => payment.ProviderSessionId)
+                    .FirstOrDefault(),
                 UsesSubscription = reservation.ClientSubscriptionId != null,
                 reservation.Status,
                 reservation.CancelledAtUtc,
@@ -70,7 +86,9 @@ public sealed class ReservationsService(
                 !sessionCancelled
                     && !reservationCancelled
                     && reservation.StartsAtUtc > now,
-                now > deadline);
+                now > deadline,
+                reservation.InvitedCount,
+                reservation.CheckoutSessionId is null ? null : CheckoutUrl(reservation.CheckoutSessionId));
         }).ToList();
     }
 
@@ -160,6 +178,8 @@ public sealed class ReservationsService(
     public async Task<ReservationOptionsResponse?> GetOptions(
         int sessionId, string? userId, CancellationToken ct)
     {
+        await PendingInvitations.Release(db, ct, sessionId: sessionId);
+
         var session = await db.Sessions
             .Where(s => s.Id == sessionId)
             .Select(s => new
@@ -180,6 +200,7 @@ public sealed class ReservationsService(
 
         // Un seul abonnement possible : celui que la chaîne attribuerait (toujours le plus ancien).
         List<ReservationSubscriptionOption> subscriptions = [];
+        string? subscriptionIssue = null;
         if (userId is not null)
         {
             var existingId = await db.Reservations
@@ -191,6 +212,9 @@ public sealed class ReservationsService(
             if (probe is not null)
                 subscriptions.Add(new ReservationSubscriptionOption(
                     probe.SubscriptionId, probe.PlanName, probe.CreditsRemaining, probe.ExpiresAtUtc));
+            else
+                subscriptionIssue = await DescribeMissingSubscription(
+                    userId, session.ActivityId, session.ActivityName, session.StartsAtUtc, ct);
         }
 
         return new ReservationOptionsResponse(
@@ -203,8 +227,48 @@ public sealed class ReservationsService(
             session.Status,
             session.CancellationReason,
             OneShotPriceCents,
-            subscriptions);
+            subscriptions,
+            subscriptionIssue);
     }
+
+    /// <summary>
+    /// Pourquoi aucun abonnement du client ne peut payer cette séance : pas d’abonnement pour
+    /// l’activité, abonnement expiré (ou expiré à la date de la séance), pas encore commencé, ou
+    /// plus de séance disponible.
+    /// </summary>
+    private async Task<string> DescribeMissingSubscription(
+        string userId, int activityId, string activityName, DateTimeOffset sessionStart, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var covering = await db.ClientSubscriptions
+            .AsNoTracking()
+            .Where(subscription => subscription.UserId == userId
+                && subscription.Status == SubscriptionStatuses.Active
+                && (subscription.SubscriptionPlan.ActivityId == activityId
+                    || subscription.SubscriptionPlan.SecondaryActivityId == activityId))
+            .OrderByDescending(subscription => subscription.ExpiresAtUtc)
+            .Select(subscription => new { subscription.StartsAtUtc, subscription.ExpiresAtUtc })
+            .ToListAsync(ct);
+
+        if (covering.Count == 0)
+            return $"Vous n’avez pas d’abonnement {activityName}.";
+
+        var latest = covering[0];
+        if (latest.ExpiresAtUtc <= now)
+            return $"Votre abonnement {activityName} n’est plus valide : il a expiré le {FormatDate(latest.ExpiresAtUtc)}.";
+        if (latest.ExpiresAtUtc < sessionStart)
+            return $"Votre abonnement {activityName} ne sera plus valide à cette date : il expire le {FormatDate(latest.ExpiresAtUtc)}.";
+        if (covering.All(subscription => subscription.StartsAtUtc > sessionStart))
+            return $"Votre abonnement {activityName} ne commence que le {FormatDate(covering.Min(subscription => subscription.StartsAtUtc))}.";
+
+        return $"Votre abonnement {activityName} n’a plus de séance disponible.";
+    }
+
+    private static string FormatDate(DateTimeOffset utc) =>
+        TimeZoneInfo.ConvertTime(utc, Brussels).ToString("dd'/'MM'/'yyyy");
+
+    private string CheckoutUrl(string sessionId) =>
+        $"{paymentOptions.Value.PublicAppUrl.TrimEnd('/')}/paiement/{sessionId}";
 
     internal static async Task<CreateReservationError> CheckAvailability(ApplicationDbContext db, Session session, CancellationToken ct)
     {
@@ -269,7 +333,12 @@ public sealed class ReservationsService(
         var guestEmail = request.GuestEmail?.Trim();
         var recipientEmail = guestEmail;
         var recipientFirstName = guestFirstName;
-        if (request.PartySize is < 1 or > 16)
+        // Le client connecté réserve sa place avec son abonnement ; ses invités sont payés en ligne.
+        var invited = request.InvitedCount;
+        if (invited is < 0 or > 15)
+            return new(CreateReservationError.InvalidPartySize);
+        var partySize = invited > 0 ? 1 + invited : request.PartySize;
+        if (partySize is < 1 or > 16)
             return new(CreateReservationError.InvalidPartySize);
         var isGuest = userId is null;
         if (isGuest && (string.IsNullOrWhiteSpace(guestFirstName)
@@ -285,6 +354,12 @@ public sealed class ReservationsService(
             return new(CreateReservationError.InvalidPaymentMethod);
         if (isGuest && useSubscription)
             return new(CreateReservationError.NoValidSubscription);
+        if (invited > 0 && (isGuest || !useSubscription || candidate is not null))
+            return new(CreateReservationError.InvitationsRequireSubscription);
+
+        // Places gardées pour des invités qui n’ont pas été payés à temps : libérées d’abord.
+        if (candidate is null)
+            await PendingInvitations.Release(db, ct, sessionId: request.SessionId);
 
         await using var transaction = await db.Database.BeginTransactionAsync(
             IsolationLevel.Serializable, ct);
@@ -325,7 +400,7 @@ public sealed class ReservationsService(
         var reservedCount = await db.Reservations
             .Where(r => r.SessionId == session.Id && r.CancelledAtUtc == null)
             .SumAsync(r => (int?)r.PartySize, ct) ?? 0;
-        if ((head is not null && candidate is null) || reservedCount + request.PartySize > session.Capacity)
+        if ((head is not null && candidate is null) || reservedCount + partySize > session.Capacity)
             return new(CreateReservationError.SessionFull);
 
         // L'abonnement est choisi par la chaîne (toujours le plus ancien qui a encore un crédit),
@@ -334,9 +409,10 @@ public sealed class ReservationsService(
         if (useSubscription)
         {
             var probe = await SubscriptionChain.Probe(
-                db, userId!, session.ActivityId, session.StartsAtUtc, request.PartySize, existing?.Id, ct);
+                db, userId!, session.ActivityId, session.StartsAtUtc, partySize - invited, existing?.Id, ct);
             if (probe is null)
-                return new(CreateReservationError.NoValidSubscription);
+                return new(CreateReservationError.NoValidSubscription, Message: await DescribeMissingSubscription(
+                    userId!, session.ActivityId, session.Activity.Name, session.StartsAtUtc, ct));
             subscriptionId = probe.SubscriptionId;
         }
 
@@ -346,18 +422,19 @@ public sealed class ReservationsService(
             SessionId = session.Id,
             UserId = userId,
             ReservedAtUtc = now,
-            Status = "Confirmed"
+            Status = ReservationStatuses.Confirmed
         };
 
         reservation.ReservedAtUtc = now;
-        reservation.Status = "Confirmed";
+        reservation.Status = invited > 0 ? ReservationStatuses.PendingPayment : ReservationStatuses.Confirmed;
         reservation.CancelledAtUtc = null;
         reservation.CancelledByUserId = null;
         reservation.AttendanceStatus = null;
         reservation.AttendanceMarkedByUserId = null;
         reservation.AttendanceMarkedAtUtc = null;
         reservation.ClientSubscriptionId = subscriptionId;
-        reservation.PartySize = request.PartySize;
+        reservation.PartySize = partySize;
+        reservation.InvitedCount = invited;
         reservation.GuestFirstName = isGuest ? guestFirstName : null;
         reservation.GuestLastName = isGuest ? guestLastName : null;
         reservation.GuestEmail = isGuest ? guestEmail : null;
@@ -372,10 +449,35 @@ public sealed class ReservationsService(
             db.Payments.Add(new Payment
             {
                 Reservation = reservation,
-                AmountCents = OneShotPriceCents * request.PartySize,
+                AmountCents = OneShotPriceCents * partySize,
                 Method = "Cash",
                 Status = "Pending"
             });
+        }
+
+        // Invités : un paiement en ligne de la formule à l’unité par personne invitée. Les places
+        // restent gardées jusqu’à l’expiration de la page de paiement (au plus tard à la fermeture
+        // des inscriptions), puis sont libérées si rien n’a été payé.
+        ProviderCheckout? invitationCheckout = null;
+        if (invited > 0)
+        {
+            var expiresAt = now.AddMinutes(paymentOptions.Value.CheckoutLifetimeMinutes);
+            var bookingCloses = session.StartsAtUtc - BookingCutoff;
+            if (bookingCloses < expiresAt) expiresAt = bookingCloses;
+
+            var invitationPayment = new Payment
+            {
+                Reservation = reservation,
+                UserId = userId,
+                AmountCents = OneShotPriceCents * invited,
+                Method = PaymentMethods.Online,
+                Status = PaymentStatuses.Pending,
+                CreatedAtUtc = now,
+                ExpiresAtUtc = expiresAt
+            };
+            invitationCheckout = paymentProvider.CreateCheckout(invitationPayment);
+            invitationPayment.ProviderSessionId = invitationCheckout.SessionId;
+            db.Payments.Add(invitationPayment);
         }
 
         await db.SaveChangesAsync(ct);
@@ -390,14 +492,15 @@ public sealed class ReservationsService(
         }
 
         var activityName = session.Activity.Name;
-        if (!string.IsNullOrWhiteSpace(userId))
+        // Avec des invités, la confirmation (notification et e-mail) part une fois le paiement reçu.
+        if (!string.IsNullOrWhiteSpace(userId) && invitationCheckout is null)
         {
             var title = "Réservation enregistrée";
             var message = $"Votre réservation pour {activityName} a bien été enregistrée.";
             if (candidate is not null)
             {
                 title = "Liste d’attente · réservation confirmée";
-                var places = request.PartySize == 1 ? "Une place s’est libérée" : $"{request.PartySize} places se sont libérées";
+                var places = partySize == 1 ? "Une place s’est libérée" : $"{partySize} places se sont libérées";
                 message = $"{places} pour {activityName} le {CancellationPolicy.FormatLocal(session.StartsAtUtc)}. Votre réservation est confirmée.";
             }
             await notifications.CreateAsync(userId, title, message, ct);
@@ -405,7 +508,8 @@ public sealed class ReservationsService(
 
         await transaction.CommitAsync(ct);
 
-        if (!string.IsNullOrWhiteSpace(recipientEmail) && !string.IsNullOrWhiteSpace(recipientFirstName))
+        if (invitationCheckout is null
+            && !string.IsNullOrWhiteSpace(recipientEmail) && !string.IsNullOrWhiteSpace(recipientFirstName))
         {
             try
             {
@@ -415,7 +519,7 @@ public sealed class ReservationsService(
                     activityName,
                     session.StartsAtUtc,
                     session.DurationMinutes,
-                    request.PartySize,
+                    partySize,
                     useSubscription ? "Abonnement" : "Espèces",
                     useSubscription ? "Payé" : "En attente"),
                     ct);
@@ -431,9 +535,12 @@ public sealed class ReservationsService(
             reservation.Id,
             session.Id,
             useSubscription ? "Subscription" : "Cash",
-            useSubscription ? "Paid" : "Pending",
-            useSubscription ? 0 : OneShotPriceCents * request.PartySize,
+            useSubscription && invitationCheckout is null ? "Paid" : "Pending",
+            useSubscription ? OneShotPriceCents * invited : OneShotPriceCents * partySize,
             creditsRemaining,
-            request.PartySize));
+            partySize,
+            invited,
+            invitationCheckout?.Url,
+            invitationCheckout?.SessionId));
     }
 }

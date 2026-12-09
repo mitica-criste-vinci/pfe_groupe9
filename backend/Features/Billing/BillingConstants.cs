@@ -43,6 +43,11 @@ public static class SubscriptionStates
 public static class ReservationStatuses
 {
     public const string Confirmed = "Confirmed";
+    /// <summary>
+    /// Le client a invité des personnes : la réservation (et les places) est gardée le temps
+    /// du paiement en ligne des invités, puis confirmée, ou annulée si le paiement n’aboutit pas.
+    /// </summary>
+    public const string PendingPayment = "PendingPayment";
     public const string Cancelled = "Cancelled";
     /// <summary>
     /// Annulée par le client après la date limite : la place est libérée mais la séance

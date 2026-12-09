@@ -2,6 +2,8 @@ using Kineline.Api.Configuration;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Email;
+using Kineline.Api.Features.Notifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -16,6 +18,8 @@ public sealed class BillingService(
     ApplicationDbContext db,
     IPaymentProvider provider,
     IOptions<PaymentOptions> options,
+    INotificationService notifications,
+    IEmailService emailService,
     ILogger<BillingService> logger) : IBillingService
 {
     private static readonly TimeZoneInfo Brussels = TimeZoneInfo.FindSystemTimeZoneById("Europe/Brussels");
@@ -190,7 +194,7 @@ public sealed class BillingService(
             ExpiresAtUtc = now.AddMinutes(options.Value.CheckoutLifetimeMinutes),
             RecordedByUserId = recordedByUserId
         };
-        var checkout = provider.CreateCheckout(payment, plan);
+        var checkout = provider.CreateCheckout(payment);
         payment.ProviderSessionId = checkout.SessionId;
         db.Payments.Add(payment);
         await db.SaveChangesAsync(ct);
@@ -204,12 +208,38 @@ public sealed class BillingService(
         var payment = await db.Payments
             .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan.Activity)
             .Include(p => p.SubscriptionPlan!).ThenInclude(plan => plan!.SecondaryActivity)
+            .Include(p => p.Reservation!).ThenInclude(reservation => reservation.Session).ThenInclude(session => session.Activity)
             .Include(p => p.User)
             .SingleOrDefaultAsync(p => p.ProviderSessionId == sessionId, ct);
-        if (payment?.SubscriptionPlan is null || payment.User is null) return null;
+        if (payment?.User is null) return null;
 
         await ExpireIfStale(payment, ct);
+        await ReleaseIfUnpaid(payment, ct);
 
+        // Paiement des invités d’une réservation (formule à l’unité, par personne invitée).
+        if (payment.Reservation is { } reservation)
+        {
+            return new CheckoutInfoDto(
+                sessionId,
+                payment.Id,
+                payment.Status,
+                payment.Method,
+                payment.AmountCents,
+                reservation.InvitedCount == 1
+                    ? "1 personne invitée · séance à l’unité"
+                    : $"{reservation.InvitedCount} personnes invitées · séance à l’unité",
+                reservation.Session.Activity.Name,
+                reservation.InvitedCount,
+                0,
+                $"{payment.User.FirstName} {Initial(payment.User.LastName)}",
+                payment.ExpiresAtUtc,
+                payment.FailureReason,
+                CheckoutKinds.Reservation,
+                reservation.Session.StartsAtUtc,
+                reservation.Session.DurationMinutes);
+        }
+
+        if (payment.SubscriptionPlan is null) return null;
         var plan = payment.SubscriptionPlan;
         return new CheckoutInfoDto(
             sessionId,
@@ -242,7 +272,11 @@ public sealed class BillingService(
 
         if (payment.Status == PaymentStatuses.Pending)
         {
-            if (succeeded)
+            if (succeeded && payment.ReservationId is not null)
+            {
+                await SettleReservationPayment(payment.Id, ct);
+            }
+            else if (succeeded)
             {
                 await SettleProviderPayment(payment.Id, ct);
             }
@@ -253,6 +287,8 @@ public sealed class BillingService(
                 await db.SaveChangesAsync(ct);
             }
         }
+
+        await ReleaseIfUnpaid(payment, ct);
 
         logger.LogInformation("Checkout {SessionId} completed ({Instrument}): {Succeeded}", sessionId, instrument, succeeded);
         return BillingResult<PaymentStatusDto>.Ok((await BuildStatus(payment.Id, ct))!);
@@ -280,6 +316,7 @@ public sealed class BillingService(
         payment.Status = PaymentStatuses.Cancelled;
         payment.FailureReason = "Annulé à l’accueil.";
         await db.SaveChangesAsync(ct);
+        await ReleaseIfUnpaid(payment, ct);
         return BillingResult<PaymentStatusDto>.Ok((await BuildStatus(paymentId, ct))!);
     }
 
@@ -446,6 +483,108 @@ public sealed class BillingService(
         db.ChangeTracker.Clear();
     }
 
+    /// <summary>
+    /// Règle le paiement en ligne des invités : le paiement passe à « Paid » et la réservation,
+    /// gardée jusque-là, est confirmée, dans une transaction. Les mises à jour conditionnelles
+    /// garantissent qu’un paiement expiré ou une réservation annulée entre-temps n’est jamais confirmé.
+    /// </summary>
+    private async Task SettleReservationPayment(int paymentId, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        int? reservationId;
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            var paid = await db.Payments
+                .Where(p => p.Id == paymentId && p.Status == PaymentStatuses.Pending && p.ExpiresAtUtc > now)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(p => p.Status, PaymentStatuses.Paid)
+                    .SetProperty(p => p.PaidAtUtc, now), ct);
+            if (paid == 0) return;
+
+            reservationId = await db.Payments.Where(p => p.Id == paymentId).Select(p => p.ReservationId).SingleAsync(ct);
+            var confirmed = await db.Reservations
+                .Where(r => r.Id == reservationId
+                    && r.Status == ReservationStatuses.PendingPayment
+                    && r.CancelledAtUtc == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.Status, ReservationStatuses.Confirmed), ct);
+            if (confirmed == 0)
+            {
+                // La réservation a été annulée entre-temps : rien n’est encaissé.
+                await transaction.RollbackAsync(ct);
+                await db.Payments
+                    .Where(p => p.Id == paymentId && p.Status == PaymentStatuses.Pending)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(p => p.Status, PaymentStatuses.Failed)
+                        .SetProperty(p => p.FailureReason, "La réservation n’est plus disponible."), ct);
+                return;
+            }
+
+            await transaction.CommitAsync(ct);
+        }
+
+        db.ChangeTracker.Clear();
+        await NotifyReservationConfirmed(reservationId!.Value, ct);
+    }
+
+    /// <summary>Paiement des invités refusé, expiré ou annulé : la réservation gardée est libérée.</summary>
+    private async Task ReleaseIfUnpaid(Payment payment, CancellationToken ct)
+    {
+        if (payment.ReservationId is int reservationId
+            && payment.Status is not (PaymentStatuses.Pending or PaymentStatuses.Paid))
+        {
+            await PendingInvitations.Release(db, ct, reservationId: reservationId);
+        }
+    }
+
+    private async Task NotifyReservationConfirmed(int reservationId, CancellationToken ct)
+    {
+        try
+        {
+            var reservation = await db.Reservations
+                .AsNoTracking()
+                .Where(r => r.Id == reservationId)
+                .Select(r => new
+                {
+                    r.UserId,
+                    Email = r.User != null ? r.User.Email : null,
+                    FirstName = r.User != null ? r.User.FirstName : null,
+                    ActivityName = r.Session.Activity.Name,
+                    r.Session.StartsAtUtc,
+                    r.Session.DurationMinutes,
+                    r.PartySize,
+                    r.InvitedCount
+                })
+                .SingleAsync(ct);
+
+            var guests = reservation.InvitedCount == 1 ? "de votre invité" : $"de vos {reservation.InvitedCount} invités";
+            if (reservation.UserId is not null)
+            {
+                await notifications.CreateAsync(
+                    reservation.UserId,
+                    "Réservation confirmée",
+                    $"Le paiement {guests} est reçu : votre réservation pour {reservation.ActivityName} est confirmée ({reservation.PartySize} places).",
+                    ct);
+            }
+
+            if (!string.IsNullOrWhiteSpace(reservation.Email) && !string.IsNullOrWhiteSpace(reservation.FirstName))
+            {
+                await emailService.SendReservationConfirmationAsync(new ReservationEmailDetails(
+                    reservation.Email,
+                    reservation.FirstName,
+                    reservation.ActivityName,
+                    reservation.StartsAtUtc,
+                    reservation.DurationMinutes,
+                    reservation.PartySize,
+                    "Abonnement + paiement en ligne des invités",
+                    "Payé"), ct);
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unable to notify the confirmation of reservation {ReservationId}.", reservationId);
+        }
+    }
+
     /// <summary>Sérialise les achats d’un même client (verrou PostgreSQL relâché à la fin de la transaction).</summary>
     private Task LockClient(string userId, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtext({userId}))", ct);
@@ -532,17 +671,17 @@ public sealed class BillingService(
                 CreditsUsed = cs.Reservations
                     .Where(r => (r.CancelledAtUtc == null && r.Session.StartsAtUtc <= now)
                         || r.Status == ReservationStatuses.LateCancelled)
-                    .Sum(r => (int?)r.PartySize) ?? 0,
+                    .Sum(r => (int?)(r.PartySize - r.InvitedCount)) ?? 0,
                 CreditsReserved = cs.Reservations
                     .Where(r => r.CancelledAtUtc == null && r.Session.StartsAtUtc > now)
-                    .Sum(r => (int?)r.PartySize) ?? 0,
+                    .Sum(r => (int?)(r.PartySize - r.InvitedCount)) ?? 0,
                 // Pour un combiné : séances par activité.
                 Usage = cs.Reservations
                     .Where(r => r.CancelledAtUtc == null || r.Status == ReservationStatuses.LateCancelled)
                     .Select(r => new
                     {
                         r.Session.ActivityId,
-                        r.PartySize,
+                        PartySize = r.PartySize - r.InvitedCount,
                         Used = r.Session.StartsAtUtc <= now || r.Status == ReservationStatuses.LateCancelled
                     })
                     .ToList(),
@@ -611,12 +750,16 @@ public sealed class BillingService(
             .Take(take)
             .Select(p => new PaymentDto(
                 p.Id,
-                p.SubscriptionPlan != null ? p.SubscriptionPlan.Name : null,
+                p.SubscriptionPlan != null
+                    ? p.SubscriptionPlan.Name
+                    : p.Reservation != null
+                        ? (p.Reservation.InvitedCount > 0 ? "Invités · séance à l’unité" : "Séance à l’unité")
+                        : null,
                 p.SubscriptionPlan != null
                     ? (p.SubscriptionPlan.SecondaryActivity != null
                         ? p.SubscriptionPlan.Activity.Name + " + " + p.SubscriptionPlan.SecondaryActivity.Name
                         : p.SubscriptionPlan.Activity.Name)
-                    : null,
+                    : p.Reservation != null ? p.Reservation.Session.Activity.Name : null,
                 p.AmountCents,
                 p.Method,
                 p.Status,
