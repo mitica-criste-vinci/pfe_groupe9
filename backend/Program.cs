@@ -1,3 +1,4 @@
+using Kineline.Api.Features.Waitlists;
 using System.Security.Claims;
 using System.Text;
 using Kineline.Api.Auth;
@@ -20,7 +21,8 @@ using Microsoft.IdentityModel.Tokens;
 DotEnvConfiguration.Load();
 // « dotnet run -- --seed-demo » : remplit la base avec le scénario de démo puis s’arrête.
 var seedDemo = args.Contains("--seed-demo");
-args = args.Where(argument => argument != "--seed-demo").ToArray();
+var seedWaitlists = args.Contains("--seed-waitlists");
+args = args.Where(argument => argument is not ("--seed-demo" or "--seed-waitlists")).ToArray();
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -82,7 +84,10 @@ builder.Services.AddScoped<RequireActivityFilter>();
 
 builder.Services.AddScoped<IActivityService, ActivityService>();
 builder.Services.AddScoped<ISessionsService, SessionsService>();
-builder.Services.AddScoped<IReservationsService, ReservationsService>();
+builder.Services.AddScoped<ReservationsService>();
+builder.Services.AddScoped<IReservationsService>(sp => sp.GetRequiredService<ReservationsService>());
+builder.Services.AddScoped<IWaitlistsService, WaitlistsService>();
+builder.Services.AddHostedService<WaitlistPromotionWorker>();
 builder.Services.AddScoped<IClosuresService, ClosuresService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
@@ -105,6 +110,11 @@ app.UseAuthorization();
 
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
 await CatalogSeeder.EnsureCatalogAsync(app.Services);
+if (seedWaitlists)
+{
+    await WaitlistDemoSeeder.RunAsync(app.Services);
+    return;
+}
 if (seedDemo)
 {
     await DemoSeeder.RunAsync(app.Services);

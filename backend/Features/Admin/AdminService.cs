@@ -370,6 +370,7 @@ public class AdminService(
         if (!useSubscription && !useCash) return new(AddParticipantResult.InvalidPaymentMethod);
         if (useCash && request.AmountCents is not > 0) return new(AddParticipantResult.InvalidAmount);
 
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var session = await db.Sessions
             .Include(item => item.Activity)
             .SingleOrDefaultAsync(s => s.Id == sessionId, ct);
@@ -396,8 +397,10 @@ public class AdminService(
             return new(AddParticipantResult.AlreadyRegistered);
 
         var taken = await db.Reservations
-            .CountAsync(r => r.SessionId == sessionId && r.CancelledAtUtc == null, ct);
-        if (taken >= session.Capacity) return new(AddParticipantResult.SessionFull);
+            .Where(r => r.SessionId == sessionId && r.CancelledAtUtc == null)
+            .SumAsync(r => r.PartySize, ct);
+        if (taken >= session.Capacity || await db.WaitlistEntries.AnyAsync(e =>
+            e.SessionId == sessionId && e.Status == WaitlistEntryStatus.Registered, ct)) return new(AddParticipantResult.SessionFull);
 
         int? subscriptionId = null;
         if (useSubscription)
@@ -413,6 +416,7 @@ public class AdminService(
         if (existing is not null)
         {
             reservation = existing;
+            reservation.PartySize = 1;
             reservation.Status = "Confirmed";
             reservation.ReservedAtUtc = now;
             reservation.CancelledAtUtc = null;
@@ -466,6 +470,8 @@ public class AdminService(
             "Réservation modifiée",
             $"Une inscription à {session.Activity.Name} a été ajoutée par l’équipe.",
             ct);
+
+        await transaction.CommitAsync(ct);
 
         if (!string.IsNullOrWhiteSpace(client.Email))
         {

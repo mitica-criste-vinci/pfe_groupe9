@@ -104,14 +104,16 @@
       @for (session of sessions; track session.id) {
         <li>
           <div class="session-actions">
-            <a class="calendar-session" [class.unavailable]="unavailable(session)"
+            <a class="calendar-session" [class.unavailable]="unavailable(session) || remainingPlaces(session) === 0"
                [routerLink]="[session.id]">
               <time [attr.datetime]="session.startsAtUtc">{{ time(session) }}</time>
               @if (!activity) { <span class="activity-name">{{ session.activityName }}</span> }
               <span class="availability">{{ availability(session) }}</span>
             </a>
             @if (!unavailable(session)) {
-              <a class="reserve-link" [routerLink]="[session.id, 'reserver']">Réserver</a>
+              <a class="reserve-link" [routerLink]="[session.id, 'reserver']">
+                {{ remainingPlaces(session) === 0 ? 'Liste d’attente' : 'Réserver' }}
+              </a>
             }
             @if (canTakeAttendance(session)) {
               <a class="attendance-link" [routerLink]="['/etudiant/presences', session.id]">Prendre les présences</a>

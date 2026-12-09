@@ -36,9 +36,9 @@
       <div class="party-picker">
         <button type="button" aria-label="Retirer une personne" [disabled]="partySize() <= 1" (click)="changePartySize(-1)">−</button>
         <strong>{{ partySize() }} {{ partySize() === 1 ? 'personne' : 'personnes' }}</strong>
-        <button type="button" aria-label="Ajouter une personne" [disabled]="partySize() >= availablePlaces() || partySize() >= 16" (click)="changePartySize(1)">+</button>
+        <button type="button" aria-label="Ajouter une personne" [disabled]="partySize() >= maxPartySize()" (click)="changePartySize(1)">+</button>
       </div>
-      <p class="helper-text">Chaque personne prend une place. La réservation de groupe est limitée aux places disponibles.</p>
+      <p class="helper-text">Chaque personne prend une place.</p>
 
       @if (!auth.user()) {
         <h2>Vos coordonnées pour être prévenu</h2>
@@ -96,11 +96,16 @@
             À régler à l’accueil : {{ price(result.options.oneShotPriceCents * partySize()) }}
           }
         </p>
-        <button type="button" class="confirm-button"
-                [disabled]="submitting() || availablePlaces() === 0 || partySize() > availablePlaces()"
-                (click)="confirmReservation()">
-          @if (submitting()) { Réservation… } @else { Confirmer la réservation }
-        </button>
+        @if (needsWaitlist()) {
+          <p>Voulez-vous rejoindre la liste d’attente ? Dès que vous serez en tête de liste et que les places seront disponibles pour tout votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
+          @if (auth.user()) {
+            <button type="button" class="confirm-button" [disabled]="submitting()" (click)="joinWaitlist()">Rejoindre la liste d’attente</button>
+          } @else {
+            <a class="confirm-button" routerLink="/connexion" [queryParams]="{ redirectTo: router.url }">Se connecter pour rejoindre la liste</a>
+          }
+        } @else {
+          <button type="button" class="confirm-button" [disabled]="submitting()" (click)="confirmReservation()">Confirmer la réservation</button>
+        }
       </div>
       @if (errorMessage(); as message) {
         <p class="error" role="alert">{{ message }}</p>

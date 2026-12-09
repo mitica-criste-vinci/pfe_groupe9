@@ -58,6 +58,26 @@
           }
         </section>
 
+        <section class="reservation-section">
+          <h2>Mes listes d’attente</h2>
+          @for (entry of waitlists(); track entry.id) {
+            <article class="reservation-row">
+              <div class="reservation-date"><strong>{{ cancellationDeadline(entry.startsAtUtc) }}</strong></div>
+              <div class="reservation-details">
+                <strong>{{ entry.activityName }} · {{ entry.partySize }} place(s)</strong>
+                <span>{{ waitlistLabels[entry.status] }} · {{ entry.paymentMethod === 'Cash' ? 'Espèces' : 'Abonnement' }}</span>
+              </div>
+              @if (entry.status === entryStatus.Registered || entry.canRestore) {
+                <button class="secondary-action" type="button" [disabled]="changingEntry()" (click)="changeWaitlist(entry)">
+                  {{ entry.canRestore ? 'Rejoindre en fin de liste' : 'Quitter la liste' }}
+                </button>
+              }
+            </article>
+          } @empty {
+            <p class="empty-state">Vous n’avez aucune inscription sur liste d’attente.</p>
+          }
+        </section>
+
         @if (pastReservations().length) {
           <section class="reservation-section past-section">
             <h2>Séances passées</h2>

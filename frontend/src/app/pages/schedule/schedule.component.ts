@@ -165,10 +165,11 @@ export class ScheduleComponent {
     return places === 1 ? '1 place' : `${places} places`;
   }
 
+  readonly remainingPlaces = remainingPlaces;
+
   unavailable(session: Session): boolean {
     return this.closureForSession(session) !== undefined
-      || isCancelled(session)
-      || remainingPlaces(session) === 0;
+      || isCancelled(session);
   }
 
   canTakeAttendance(session: Session): boolean {

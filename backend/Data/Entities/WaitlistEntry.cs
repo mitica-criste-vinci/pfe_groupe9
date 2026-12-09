@@ -16,6 +16,8 @@ public sealed class WaitlistEntry
     public int Id { get; set; }
     public int SessionId { get; set; }
     public required string UserId { get; set; }
+    public int PartySize { get; set; } = 1;
+    public string PaymentMethod { get; set; } = "Cash";
     public DateTimeOffset CreatedAtUtc { get; set; }
     public required WaitlistEntryStatus Status { get; set; }
     public Session Session { get; set; } = null!;

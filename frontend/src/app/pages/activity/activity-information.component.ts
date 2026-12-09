@@ -1,3 +1,6 @@
+import { forkJoin, finalize } from 'rxjs';
+import { WaitlistEntry, WaitlistEntryStatus } from '../../models/waitlist-entry.model';
+import { WaitlistsService } from '../../services/waitlists.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,6 +35,30 @@ export class ActivityInformationComponent implements OnInit {
   readonly activity = this.route.parent!.snapshot.data['activity'] as ActivityPage;
   readonly section = this.route.snapshot.routeConfig?.path;
 
+  private readonly waitlistsService = inject(WaitlistsService);
+  readonly waitlists = signal<WaitlistEntry[]>([]);
+  readonly changingEntry = signal(false);
+  readonly entryStatus = WaitlistEntryStatus;
+  readonly waitlistLabels: Record<WaitlistEntryStatus, string> = {
+    Registered: 'En attente',
+    Accepted: 'Réservation confirmée',
+    Canceled: 'Inscription annulée',
+    Failed: 'Aucune réservation obtenue'
+  };
+
+  changeWaitlist(entry: WaitlistEntry): void {
+    if (this.changingEntry()) return;
+    this.changingEntry.set(true);
+    const change = entry.canRestore ? this.waitlistsService.restore(entry.id) : this.waitlistsService.cancel(entry.id);
+    change.pipe(finalize(() => this.changingEntry.set(false))).subscribe({
+      next: () => this.loadReservations(),
+      error: (error: HttpErrorResponse) => {
+        this.snackBar.open(error.error?.message ?? 'Impossible de modifier cette inscription.', 'OK');
+        this.loadReservations();
+      }
+    });
+  }
+
   readonly reservations = signal<MyReservation[]>([]);
   readonly loadingReservations = signal(false);
   readonly reservationsError = signal('');
@@ -50,9 +77,10 @@ export class ActivityInformationComponent implements OnInit {
   loadReservations(): void {
     this.loadingReservations.set(true);
     this.reservationsError.set('');
-    this.reservationsService.getMine().subscribe({
+    forkJoin({ reservations: this.reservationsService.getMine(), waitlists: this.waitlistsService.mine() }).subscribe({
       next: (items) => {
-        this.reservations.set(items);
+        this.reservations.set(items.reservations);
+        this.waitlists.set(items.waitlists);
         this.loadingReservations.set(false);
       },
       error: () => {

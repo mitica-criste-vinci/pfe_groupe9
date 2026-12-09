@@ -26,7 +26,7 @@ import { SessionsService } from '../../services/sessions.service';
             @if (remainingPlaces(session) > 0) {
               <a class="reserve-button" [routerLink]="['reserver']">Réserver cette séance</a>
             } @else {
-              <p class="full-message" role="status">Cette séance est complète.</p>
+              <a class="reserve-button" [routerLink]="['reserver']">Rejoindre la liste d’attente</a>
             }
           }
         </dl>
