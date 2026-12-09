@@ -88,7 +88,11 @@
       <p class="confirmation" role="status">{{ message }}</p>
       <a class="confirm-button return-button" [routerLink]="backUrl">Retour au planning</a>
     } @else {
-      <div class="confirmation-row">
+      <div class="confirmation-row" [class.waitlist-panel]="needsWaitlist()">
+        @if (needsWaitlist()) {
+          <h2>Inscription sur liste d’attente</h2>
+          <p class="waitlist-description">Les places disponibles ne suffisent pas pour votre demande. Lorsque vous serez en tête de liste et qu’il y aura assez de places pour votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
+        }
         <p class="deduction">
           @if (selectedMethod() === 'Subscription') {
             {{ partySize() }} séance(s) seront déduites de votre abonnement
@@ -97,7 +101,6 @@
           }
         </p>
         @if (needsWaitlist()) {
-          <p>Voulez-vous rejoindre la liste d’attente ? Dès que vous serez en tête de liste et que les places seront disponibles pour tout votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
           @if (auth.user()) {
             <button type="button" class="confirm-button" [disabled]="submitting()" (click)="joinWaitlist()">Rejoindre la liste d’attente</button>
           } @else {

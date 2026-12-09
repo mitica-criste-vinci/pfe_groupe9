@@ -392,11 +392,15 @@ public sealed class ReservationsService(
         var activityName = session.Activity.Name;
         if (!string.IsNullOrWhiteSpace(userId))
         {
-            await notifications.CreateAsync(
-                userId,
-                "Réservation enregistrée",
-                $"Votre réservation pour {activityName} a bien été enregistrée.",
-                ct);
+            var title = "Réservation enregistrée";
+            var message = $"Votre réservation pour {activityName} a bien été enregistrée.";
+            if (candidate is not null)
+            {
+                title = "Liste d’attente · réservation confirmée";
+                var places = request.PartySize == 1 ? "Une place s’est libérée" : $"{request.PartySize} places se sont libérées";
+                message = $"{places} pour {activityName} le {CancellationPolicy.FormatLocal(session.StartsAtUtc)}. Votre réservation est confirmée.";
+            }
+            await notifications.CreateAsync(userId, title, message, ct);
         }
 
         await transaction.CommitAsync(ct);

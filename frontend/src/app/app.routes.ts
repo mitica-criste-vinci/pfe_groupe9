@@ -8,8 +8,8 @@ import { RegisterComponent } from './pages/auth/register/register.component';
 
 const loadSchedule = () => import('./pages/schedule/schedule.component').then(module => module.ScheduleComponent);
 
-const loadActivityInformation = () => import('./pages/activity/activity-information.component')
-  .then(module => module.ActivityInformationComponent);
+const loadMyReservations = () => import('./pages/my-reservations/my-reservations.component')
+  .then(module => module.MyReservationsComponent);
 
 function scheduleRoutes(title: string): Routes {
   return [
@@ -36,13 +36,14 @@ export const routes: Routes = [
     children: [
       { path: '', loadComponent: () => import('./pages/activity/activity-landing.component').then(m => m.ActivityLandingComponent), title: `${activity.name} — Kineline` },
       { path: 'calendrier', data: { activity }, children: scheduleRoutes(`Calendrier · ${activity.name} — Kineline`) },
-      { path: 'reservation', loadComponent: loadActivityInformation, title: `Réservation · ${activity.name} — Kineline` },
+      { path: 'reservation', loadComponent: loadMyReservations, title: `Réservation · ${activity.name} — Kineline` },
       // Ancienne page par activité : toutes les formules sont maintenant sur /abonnements.
       { path: 'abonnement', redirectTo: () => inject(Router).createUrlTree(['/abonnements'], { fragment: activity.slug }) }
     ],
     data: { activity },
     title: `${activity.name} — Kineline`
   })),
+  { path: 'compte/reservations', loadComponent: loadMyReservations, title: 'Mes réservations — Kineline' },
   { path: 'abonnements', loadComponent: () => import('./pages/billing/plans/plans.component').then(m => m.PlansComponent), title: 'Abonnements — Kineline' },
   { path: 'seances/:id', redirectTo: 'calendrier/:id', pathMatch: 'full' },
   { path: 'admin', loadComponent: () => import('./pages/admin/admin-home/admin-home.component').then(m => m.AdminHomeComponent), canActivate: [authGuard], data: { roles: ['Gestionnaire'] }, title: 'Administration — Kineline' },

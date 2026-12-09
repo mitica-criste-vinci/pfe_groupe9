@@ -12,7 +12,7 @@ import { MyReservation, ReservationsService } from '../../services/reservations.
 import {
   CancelReservationDialogComponent,
   CancelReservationDialogData
-} from '../my-reservations/cancel-reservation-dialog.component';
+} from './cancel-reservation-dialog.component';
 
 const cancellationDeadlineFormatter = new Intl.DateTimeFormat('fr-BE', {
   timeZone: 'Europe/Brussels',
@@ -22,18 +22,18 @@ const cancellationDeadlineFormatter = new Intl.DateTimeFormat('fr-BE', {
 
 @Component({
   imports: [RouterLink],
-  templateUrl: './activity-information.component.html',
-  styleUrl: './activity-information.component.css'
+  templateUrl: './my-reservations.component.html',
+  styleUrl: './my-reservations.component.css'
 })
-export class ActivityInformationComponent implements OnInit {
+export class MyReservationsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly reservationsService = inject(ReservationsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
-  readonly activity = this.route.parent!.snapshot.data['activity'] as ActivityPage;
-  readonly section = this.route.snapshot.routeConfig?.path;
+  readonly activity = this.route.parent?.snapshot.data['activity'] as ActivityPage | undefined;
+  readonly calendarLink = this.activity ? ['/activites', this.activity.slug, 'calendrier'] : ['/calendrier'];
 
   private readonly waitlistsService = inject(WaitlistsService);
   readonly waitlists = signal<WaitlistEntry[]>([]);
@@ -71,7 +71,7 @@ export class ActivityInformationComponent implements OnInit {
   ));
 
   ngOnInit(): void {
-    if (this.section === 'reservation' && this.auth.accessToken) this.loadReservations();
+    if (this.auth.accessToken) this.loadReservations();
   }
 
   loadReservations(): void {
@@ -79,8 +79,8 @@ export class ActivityInformationComponent implements OnInit {
     this.reservationsError.set('');
     forkJoin({ reservations: this.reservationsService.getMine(), waitlists: this.waitlistsService.mine() }).subscribe({
       next: (items) => {
-        this.reservations.set(items.reservations);
-        this.waitlists.set(items.waitlists);
+        this.reservations.set(items.reservations.filter(item => !this.activity || item.activityName === this.activity.name));
+        this.waitlists.set(items.waitlists.filter(item => !this.activity || item.activityName === this.activity.name));
         this.loadingReservations.set(false);
       },
       error: () => {

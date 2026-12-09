@@ -61,6 +61,24 @@ h1 { max-width: none; margin-bottom: 22px; font-size: clamp(1.7rem, 4vw, 2.2rem)
 .option-copy small, .no-subscription { color: #536f78; line-height: 1.45; }
 .no-subscription { margin: 0 0 14px; }
 .confirmation-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 0; }
+.waitlist-panel {
+  display: grid;
+  gap: .85rem;
+  justify-content: stretch;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--corner-panel);
+  background: white;
+}
+.waitlist-panel h2 { margin: 0; font-size: 1.2rem; }
+.waitlist-description { margin: 0; max-width: 62ch; line-height: 1.55; }
+.waitlist-panel .confirm-button {
+  justify-self: start;
+  max-width: 100%;
+  padding: .75rem 1.15rem;
+  line-height: 1.4;
+  white-space: normal;
+}
 .deduction { margin: 0; font-weight: 700; line-height: 1.45; }
 .confirm-button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 0 22px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
 .confirm-button:hover:not(:disabled) { background: #075f75; }

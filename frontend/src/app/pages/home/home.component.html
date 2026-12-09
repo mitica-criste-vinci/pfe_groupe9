@@ -28,17 +28,11 @@
         <p>Toutes les formules et leurs tarifs, sur une seule page.</p>
         <a class="primary" routerLink="/abonnements">Voir les abonnements</a>
       </article>
-      @for (shortcut of shortcuts; track shortcut.path) {
-        <article>
-          <h3>{{ shortcut.title }}</h3>
-          <p>Choisissez votre activité.</p>
-          <div class="shortcuts">
-            @for (activity of activities; track activity.slug) {
-              <a [routerLink]="['/activites', activity.slug, shortcut.path]">{{ activity.name }}</a>
-            }
-          </div>
-        </article>
-      }
+      <article>
+        <h3>Mes réservations</h3>
+        <p>Retrouvez vos séances et vos listes d’attente pour toutes les activités.</p>
+        <a class="primary" routerLink="/compte/reservations">Voir mes réservations</a>
+      </article>
     </div>
   </section>
 </main>

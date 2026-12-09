@@ -1,11 +1,28 @@
 ﻿<mat-toolbar>
-  <a class="brand" routerLink="/" aria-label="Kineline, accueil">
+  <a class="brand" routerLink="/" aria-label="Aqualine, accueil">
     <span class="brand-mark" aria-hidden="true">
       <img src="/assets/aqualine-k-mark.png" alt="" width="44" height="49">
     </span>
     <strong>Aqualine</strong>
   </a>
+  <nav class="primary-nav" aria-label="Navigation principale">
+    <button mat-button type="button" [matMenuTriggerFor]="activitiesMenu">
+      Activités <span aria-hidden="true">▾</span>
+    </button>
+    <mat-menu #activitiesMenu="matMenu" class="activities-menu">
+      @for (activity of activities; track activity.slug) {
+        <a mat-menu-item [routerLink]="['/activites', activity.slug]" routerLinkActive="current"
+           ariaCurrentWhenActive="location">{{ activity.name }}</a>
+      }
+    </mat-menu>
+    <a mat-button routerLink="/calendrier" routerLinkActive="current" ariaCurrentWhenActive="location">Calendrier des séances</a>
+    <a mat-button routerLink="/abonnements" routerLinkActive="current" ariaCurrentWhenActive="page">Abonnements</a>
+  </nav>
   <nav class="account-nav" aria-label="Navigation du compte">
+    @if (auth.user() || auth.accessToken) {
+      <a mat-button routerLink="/compte/reservations" routerLinkActive="current"
+         ariaCurrentWhenActive="page">Mes réservations</a>
+    }
     @if (auth.user()) {
       @if (isStaff()) {
         <a mat-button routerLink="/caisse" routerLinkActive="current">Caisse</a>
