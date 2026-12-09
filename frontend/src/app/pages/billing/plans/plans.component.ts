@@ -4,7 +4,7 @@ import { activityById, activityPages } from '../../../config/activities';
 import { Plan, PurchaseAvailability, Subscription, purchaseForPlan } from '../../../models/billing.models';
 import { AuthService } from '../../../services/auth.service';
 import { BillingService } from '../../../services/billing.service';
-import { apiError, comboAnchor, formatDate, futureDate, money, validityLabel } from '../../../utils/billing-format';
+import { apiError, comboAnchor, comboPitch, formatDate, futureDate, money, validityLabel } from '../../../utils/billing-format';
 
 interface PlanCard extends Plan {
   savingsCents: number;
@@ -22,6 +22,8 @@ interface PlanSection {
   combo: boolean;
   /** Prévente : lancement à venir de l'activité (ou de l'une des deux pour un combiné). */
   launch: string | null;
+  /** Accroche d'un nouveau combiné. */
+  pitch: string | null;
 }
 
 /**
@@ -49,6 +51,7 @@ export class PlansComponent {
 
   readonly money = money;
   readonly formatDate = formatDate;
+  readonly futureDate = futureDate;
   readonly validityLabel = validityLabel;
 
   /** Abonnements en cours ou déjà achetés pour la suite. */
@@ -70,7 +73,8 @@ export class PlansComponent {
           single: single ? this.toCards([single], null)[0] : null,
           purchase: purchaseForPlan(this.purchases(), { activityId: activity.id }),
           combo: false,
-          launch: futureDate(activity.startsOn)
+          launch: futureDate(activity.startsOn),
+          pitch: null
         };
       })
       .filter(section => section.packs.length || section.single);
@@ -93,7 +97,10 @@ export class PlansComponent {
         single: null,
         purchase: purchaseForPlan(this.purchases(), combos[0]),
         combo: true,
-        launch: futureDate(combos[0].startsOn)
+        // Toutes les formules du combiné sortent le même jour : une seule annonce pour la section ;
+        // sinon, chaque formule en prévente l'indique sur sa carte.
+        launch: combos.every(plan => futureDate(plan.startsOn) && plan.startsOn === combos[0].startsOn) ? futureDate(combos[0].startsOn) : null,
+        pitch: combos.some(plan => plan.isNew) ? comboPitch(combos, false) : null
       });
     }
     return sections;

@@ -73,7 +73,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
                 CreditsGranted = plan.CreditsGranted,
                 ValidityDays = plan.ValidityDays,
                 PriceCents = plan.PriceCents,
-                IsActive = true
+                IsActive = true,
+                CreatedAtUtc = DateTimeOffset.UtcNow
             });
         db.Activities.Add(activity);
         await db.SaveChangesAsync(ct);
@@ -116,25 +117,25 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
         if (launchChanged)
         {
             if (request.StartsOn is DateOnly launch) await schedules.RetireBefore(id, launch, ct);
-            await ShiftPresales(id, ct);
+            await ShiftPresales(cs => cs.SubscriptionPlan.ActivityId == id || cs.SubscriptionPlan.SecondaryActivityId == id, ct);
         }
         if (activity.IsActive) await schedules.GenerateUpcoming(ct);
         return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
     }
 
     /// <summary>
-    /// Date de lancement modifiée : les abonnements achetés en prévente (pas encore commencés, sans
-    /// abonnement précédent) commencent au nouveau lancement, en gardant leur durée.
+    /// Date de lancement (ou de sortie d’un combiné) modifiée : les abonnements achetés en prévente
+    /// (pas encore commencés, sans abonnement précédent) commencent à la nouvelle date, en gardant leur durée.
     /// </summary>
-    private async Task ShiftPresales(int activityId, CancellationToken ct)
+    private async Task ShiftPresales(System.Linq.Expressions.Expression<Func<ClientSubscription, bool>> concerned, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
         var today = ActivityLaunch.Today(now);
         var presales = await db.ClientSubscriptions
             .Include(cs => cs.SubscriptionPlan).ThenInclude(p => p.Activity)
             .Include(cs => cs.SubscriptionPlan).ThenInclude(p => p.SecondaryActivity)
-            .Where(cs => cs.PreviousSubscriptionId == null && cs.StartsAtUtc > now
-                && (cs.SubscriptionPlan.ActivityId == activityId || cs.SubscriptionPlan.SecondaryActivityId == activityId))
+            .Where(cs => cs.PreviousSubscriptionId == null && cs.StartsAtUtc > now)
+            .Where(concerned)
             .ToListAsync(ct);
         foreach (var subscription in presales)
         {
@@ -183,7 +184,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
             ValidityDays = request.ValidityDays,
             PriceCents = request.PriceCents,
             IsActive = request.IsActive,
-            AvailableFrom = request.AvailableFrom
+            AvailableFrom = request.AvailableFrom,
+            CreatedAtUtc = DateTimeOffset.UtcNow
         };
         db.SubscriptionPlans.Add(plan);
         await db.SaveChangesAsync(ct);
@@ -217,8 +219,10 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
         plan.ValidityDays = request.ValidityDays;
         plan.PriceCents = request.PriceCents;
         plan.IsActive = request.IsActive;
+        var releaseChanged = plan.SecondaryActivityId is not null && plan.AvailableFrom != request.AvailableFrom;
         plan.AvailableFrom = request.AvailableFrom;
         await db.SaveChangesAsync(ct);
+        if (releaseChanged) await ShiftPresales(cs => cs.SubscriptionPlanId == id, ct);
 
         return BillingResult<PlanAdminDto>.Ok((await GetCatalog(ct)).SelectMany(a => a.Plans).Single(p => p.Id == id));
     }

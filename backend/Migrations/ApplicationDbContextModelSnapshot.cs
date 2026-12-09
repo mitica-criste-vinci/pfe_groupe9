@@ -644,6 +644,9 @@ namespace Kineline.Api.Migrations
                     b.Property<DateOnly?>("AvailableFrom")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("CreditsGranted")
                         .HasColumnType("integer");
 

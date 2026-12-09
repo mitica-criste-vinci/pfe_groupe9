@@ -27,7 +27,7 @@ public sealed class BillingService(
         var today = ActivityLaunch.Today(DateTimeOffset.UtcNow);
         var plans = await db.SubscriptionPlans
             .Where(plan => plan.IsActive && plan.Activity.IsActive
-                && (plan.AvailableFrom == null || plan.AvailableFrom <= today)
+                && (plan.SecondaryActivityId != null || plan.AvailableFrom == null || plan.AvailableFrom <= today)
                 && (plan.SecondaryActivity == null || plan.SecondaryActivity.IsActive)
                 && (activityId == null || plan.ActivityId == activityId || plan.SecondaryActivityId == activityId))
             .OrderBy(plan => plan.ActivityId)
@@ -45,6 +45,10 @@ public sealed class BillingService(
                 plan.CreditsGranted > 0 ? plan.PriceCents / plan.CreditsGranted : plan.PriceCents,
                 plan.SecondaryActivityId))
             .ToListAsync(ct);
+        var planIds = plans.Select(p => p.Id).ToList();
+        var dates = await db.SubscriptionPlans
+            .Where(plan => planIds.Contains(plan.Id))
+            .ToDictionaryAsync(plan => plan.Id, plan => new { plan.AvailableFrom, plan.CreatedAtUtc }, ct);
 
         var launches = await db.Activities.Where(activity => activity.StartsOn != null)
             .ToDictionaryAsync(activity => activity.Id, activity => activity.StartsOn, ct);
@@ -52,7 +56,9 @@ public sealed class BillingService(
             .Select(plan => plan with
             {
                 StartsOn = ActivityLaunch.Pending(today, launches.GetValueOrDefault(plan.ActivityId),
-                    plan.SecondaryActivityId is int secondary ? launches.GetValueOrDefault(secondary) : null)
+                    plan.SecondaryActivityId is int secondary ? launches.GetValueOrDefault(secondary) : null,
+                    plan.SecondaryActivityId is null ? null : dates[plan.Id].AvailableFrom),
+                IsNew = ActivityLaunch.IsNew(dates[plan.Id].CreatedAtUtc, dates[plan.Id].AvailableFrom, today)
             })
             .ToList();
     }

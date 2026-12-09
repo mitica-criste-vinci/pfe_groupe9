@@ -3,6 +3,18 @@
     <h1>Bienvenue chez <img class="kineline-wordmark" src="/assets/kineline-wordmark.png" alt="Kineline"></h1>
     <p>Les cours en piscine du centre Kineline à Tubize.<span class="long-intro"><br> Découvrez les activités et consultez les horaires des séances.</span></p>
   </header>
+  @if (news().length) {
+    <section class="news" aria-label="Nouveautés">
+      @for (item of news(); track item.key) {
+        <a class="news-item" [routerLink]="item.link" [fragment]="item.fragment">
+          <span class="tag">Nouveau</span>
+          <strong>{{ item.title }}</strong>
+          <span class="text">{{ item.text }}</span>
+          <span class="more">Découvrir →</span>
+        </a>
+      }
+    </section>
+  }
   <section class="activities" aria-labelledby="activities">
     <h2 id="activities">Nos activités</h2>
     <div class="activity-grid">

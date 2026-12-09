@@ -77,6 +77,39 @@ export class SubscriptionsAdminComponent {
 
   // ───── Formules ─────
   readonly catalog = signal<ActivityAdmin[]>([]);
+  // ───── Sections repliables et filtre ─────
+  /** Sections dépliées : 'a{id}' activité, 's{id}' son horaire, 'c{paire}' combiné. */
+  readonly openSections = signal<ReadonlySet<string>>(new Set());
+  readonly catalogFilter = signal('');
+  private matches(name: string): boolean {
+    const query = this.catalogFilter().trim().toLowerCase();
+    return !query || name.toLowerCase().includes(query);
+  }
+  readonly filteredCatalog = computed(() => this.catalog().filter(activity => this.matches(activity.name)));
+  readonly filteredCombos = computed(() => this.combos().filter(combo => this.matches(combo.name)));
+
+  isOpen(key: string): boolean { return this.openSections().has(key); }
+  syncOpen(key: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    if (open === this.isOpen(key)) return;
+    this.openSections.update(set => { const next = new Set(set); if (open) next.add(key); else next.delete(key); return next; });
+  }
+  setAllOpen(open: boolean): void {
+    this.openSections.set(open
+      ? new Set([...this.filteredCatalog().map(a => 'a' + a.id), ...this.filteredCombos().map(c => 'c' + c.key)])
+      : new Set());
+  }
+
+  /** « Lun 18:30 · Mar 17:45 … » pour l'en-tête repliable de l'horaire. */
+  slotSummary(activity: ActivityAdmin): string {
+    return activity.schedules.map(slot => `${this.dayLabel(slot.dayOfWeek).slice(0, 3)} ${slot.startTime}`).join(' · ');
+  }
+  /** Date de sortie à venir d'un combiné (la plus proche de ses formules). */
+  comboRelease(combo: ComboGroup): string | null {
+    return combo.plans.map(plan => futureDate(plan.availableFrom)).filter((date): date is string => !!date).sort()[0] ?? null;
+  }
+  cheapest(combo: ComboGroup): number { return Math.min(...combo.plans.map(plan => plan.priceCents)); }
+
   /** Les combinés, regroupés par paire d'activités : chacun a sa propre section. */
   readonly combos = computed<ComboGroup[]>(() => {
     const groups = new Map<string, ComboGroup>();
@@ -188,6 +221,7 @@ export class SubscriptionsAdminComponent {
         if (!request) return;
         this.manage.createActivity(request).subscribe({
           next: activity => {
+            this.openSections.update(set => new Set(set).add('a' + activity.id));
             this.catalogChanged();
             this.snack.open(`« ${activity.name} » est en ligne : formules en vente et séances planifiées.`, 'OK', { duration: 6000 });
           },

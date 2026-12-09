@@ -62,8 +62,11 @@
   </mat-form-field>
 
   <label class="sale-date">
-    <span>En vente à partir du (laisser vide : tout de suite)</span>
+    <span>{{ isCombo ? 'Sortie du combiné (laisser vide : tout de suite)' : 'En vente à partir du (laisser vide : tout de suite)' }}</span>
     <input type="date" [min]="today" [value]="availableFrom()" (input)="availableFrom.set(text($event))">
+    @if (isCombo && availableFrom() > today) {
+      <small>Avant cette date, le combiné est annoncé aux clients et déjà en prévente : les abonnements commencent le jour de sa sortie.</small>
+    }
   </label>
 
   <mat-slide-toggle [checked]="isActive()" (change)="isActive.set($event.checked)">

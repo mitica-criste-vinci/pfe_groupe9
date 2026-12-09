@@ -20,8 +20,8 @@ Le scénario se joue **en direct** : rien n'est créé à l'avance par le script
 
 Connecté en gestionnaire :
 
-1. **Administration → Gérer les abonnements**, onglet **« Activités, formules & horaires »**.
-2. En bas de l'onglet, sous **« Abonnements combinés »**, cliquer sur **« + Créer un combiné »**.
+1. **Administration → Gérer les abonnements**, onglet **« Activités, formules & horaires »**. Les activités et les combinés y sont repliés : une ligne chacun, avec leur état, leurs formules et leurs créneaux. Le filtre et « Tout déplier » aident quand l'offre grandit.
+2. Cliquer sur **« + Créer un combiné »** en haut de l'onglet.
 3. Remplir la fenêtre :
 
    | Champ | Valeur |
@@ -31,12 +31,16 @@ Connecté en gestionnaire :
    | Nombre de séances | 10 |
    | Validité (semaines) | 15 |
    | Prix (€) | 120 |
+   | Sortie du combiné | 01/03/2027 (facultatif) |
    | Nom affiché aux clients | cliquer sur « Utiliser « Combiné 5 + 5 · 15 semaines » » |
 
    La fenêtre affiche « 5 séances Aquapower + 5 séances Aquagym ».
 4. Créer la formule. Une nouvelle section **« Combiné Aquapower + Aquagym »** apparaît, sous celle du combiné Aquabike + Aquapower. Chaque combiné a sa propre section, avec ses formules et un bouton « + Ajouter une formule à ce combiné ».
 
-**Ce qu'on montre côté client :** sur la page **Abonnements**, une nouvelle section « Combiné Aquapower + Aquagym » est apparue. Elle s'ajoute au combiné Aquabike + Aquapower qui existait déjà.
+**Ce qu'on montre côté client :**
+- sur l'**accueil**, un encart « Nouveau » met le combiné en avant : « Regardez notre nouvelle formule : combinez Aquapower et Aquagym avec un seul abonnement, par exemple 5 séances de chaque pour 120 €. Disponible à partir du 1er mars 2027, déjà en prévente. » Il reste affiché pendant 30 jours après la création (ou la sortie) ;
+- sur la page **Abonnements**, la section « Combiné Aquapower + Aquagym » reprend cette accroche ;
+- avec une date de sortie, le combiné est en **prévente** : un client peut l'acheter tout de suite, son abonnement commence le 1er mars. Si le gestionnaire repousse la sortie, les abonnements déjà vendus sont décalés.
 
 ## Partie 2 : une nouvelle activité, le Pilates Reformer
 

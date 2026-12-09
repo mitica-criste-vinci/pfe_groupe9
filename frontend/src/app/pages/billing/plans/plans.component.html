@@ -52,6 +52,9 @@
       <section class="activity-section" [class.combo]="section.combo" [id]="section.anchor" [attr.aria-labelledby]="section.anchor + '-title'">
         <div class="section-head">
           <h2 [id]="section.anchor + '-title'">{{ section.title }}</h2>
+          @if (section.pitch; as pitch) {
+            <p class="pitch"><span class="tag">Nouveau</span> {{ pitch }}</p>
+          }
           <p>{{ section.description }}</p>
           @if (section.launch; as launch) {
             <p class="section-note launch">
@@ -76,6 +79,9 @@
               <h3 class="credits"><strong>{{ plan.creditsGranted }}</strong> séances</h3>
               @if (section.combo) { <p class="combo-split">{{ comboLabel(plan) }}</p> }
               <p class="validity">Valables {{ validityLabel(plan.validityDays) }}</p>
+              @if (!section.launch && futureDate(plan.startsOn); as release) {
+                <p class="presale">Sortie le {{ formatDate(release) }} : en prévente, l’abonnement commencera ce jour-là.</p>
+              }
               <p class="price">{{ money(plan.priceCents) }}</p>
               <p class="per">soit {{ money(plan.pricePerSessionCents) }} la séance</p>
               @if (plan.savingsCents > 0) {

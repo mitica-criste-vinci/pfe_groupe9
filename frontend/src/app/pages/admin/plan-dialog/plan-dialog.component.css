@@ -16,3 +16,4 @@
 .sale-date { display: grid; gap: 6px; margin: 4px 0 16px; }
 .sale-date span { font-weight: 600; }
 .sale-date input { width: max-content; padding: 10px 12px; border: 1px solid #b9cfd2; border-radius: 8px; font: inherit; }
+.sale-date small { color: #7a5300; line-height: 1.4; }

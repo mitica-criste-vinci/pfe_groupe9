@@ -83,73 +83,98 @@
     }
 
     @case ('catalog') {
-      <section class="new-activity">
-        <div>
-          <h2>Nouvelle activité</h2>
-          <p>Par exemple « Pilates Reformer » : présentation, au moins une formule et au moins un créneau par semaine, en une seule fois.</p>
-        </div>
+      <div class="catalog-bar">
+        <input type="search" placeholder="Filtrer les activités et combinés…" [value]="catalogFilter()" (input)="catalogFilter.set(value($event))" aria-label="Filtrer les activités et combinés">
+        <button type="button" class="mini" (click)="setAllOpen(true)">Tout déplier</button>
+        <button type="button" class="mini" (click)="setAllOpen(false)">Tout replier</button>
+        <span class="spacer"></span>
         <button type="button" class="btn" (click)="openActivity()">+ Créer une activité</button>
-      </section>
+        <button type="button" class="btn secondary" (click)="openCombo(null)">+ Créer un combiné</button>
+      </div>
 
-      @for (activity of catalog(); track activity.id) {
-        <section class="activity" [class.off]="!activity.isActive">
-          <header>
-            @if (renaming() === activity.id) {
-              <form class="rename" (submit)="$event.preventDefault(); saveActivity(activity, renameValue(), activity.isActive)">
-                <input type="text" maxlength="60" [value]="renameValue()" (input)="renameValue.set(value($event))" aria-label="Nouveau nom">
-                <button type="submit" class="mini primary">Enregistrer</button>
-                <button type="button" class="mini" (click)="renaming.set(null)">Annuler</button>
-              </form>
-            } @else {
-              <h2>{{ activity.name }} <button type="button" class="icon" (click)="startRename(activity)" aria-label="Renommer {{ activity.name }}">✎</button></h2>
-            }
-            <label class="launch" [class.soon]="futureDate(activity.startsOn)">
-              <span>{{ futureDate(activity.startsOn) ? 'Annoncée, lancement le' : 'Lancement' }}</span>
-              <input type="date" [value]="activity.startsOn ?? ''" (change)="setLaunch(activity, value($event))" [attr.aria-label]="'Date de lancement de ' + activity.name">
-            </label>
-            <mat-slide-toggle [checked]="activity.isActive" (change)="saveActivity(activity, activity.name, $event.checked)">
-              {{ activity.isActive ? 'Activité ouverte' : 'Activité fermée' }}
-            </mat-slide-toggle>
-          </header>
+      <h2 class="group-title">Activités <small>{{ filteredCatalog().length }}</small></h2>
+      @for (activity of filteredCatalog(); track activity.id) {
+        <details class="activity" [class.off]="!activity.isActive" [open]="isOpen('a' + activity.id)" (toggle)="syncOpen('a' + activity.id, $event)">
+          <summary>
+            <span class="title">{{ activity.name }}</span>
+            <span class="chips">
+              <span class="chip" [class.ok]="activity.isActive">{{ activity.isActive ? 'Ouverte' : 'Fermée' }}</span>
+              @if (futureDate(activity.startsOn); as launch) { <span class="chip soon">Lancement le {{ formatDate(launch) }}</span> }
+              <span class="chip">{{ singlePlans(activity).length }} formule{{ singlePlans(activity).length > 1 ? 's' : '' }}</span>
+              <span class="chip">{{ activity.schedules.length }} créneau{{ activity.schedules.length > 1 ? 'x' : '' }}</span>
+            </span>
+          </summary>
 
-          <ng-container *ngTemplateOutlet="planTable; context: { $implicit: singlePlans(activity), empty: 'Aucune formule pour cette activité.' }" />
-          <button type="button" class="add-plan" (click)="openPlan(activity)">+ Ajouter une formule</button>
-
-          <h3 class="schedule-title">Horaire de la semaine</h3>
-          @if (activity.schedules.length) {
-            <ul class="slots">
-              @for (slot of activity.schedules; track slot.id) {
-                <li>
-                  <strong>{{ dayLabel(slot.dayOfWeek) }} {{ slot.startTime }}</strong>
-                  <span>{{ slot.durationMinutes }} min · {{ slot.capacity }} places@if (slot.coachName) { · {{ slot.coachName }} }</span>
-                  <span class="slot-actions">
-                    <button type="button" class="mini" (click)="openSchedule(activity, slot)">Modifier</button>
-                    <button type="button" class="mini danger" (click)="removeSchedule(activity, slot)">Supprimer</button>
-                  </span>
-                </li>
+          <div class="body">
+            <header>
+              @if (renaming() === activity.id) {
+                <form class="rename" (submit)="$event.preventDefault(); saveActivity(activity, renameValue(), activity.isActive)">
+                  <input type="text" maxlength="60" [value]="renameValue()" (input)="renameValue.set(value($event))" aria-label="Nouveau nom">
+                  <button type="submit" class="mini primary">Enregistrer</button>
+                  <button type="button" class="mini" (click)="renaming.set(null)">Annuler</button>
+                </form>
+              } @else {
+                <button type="button" class="mini" (click)="startRename(activity)">✎ Renommer</button>
               }
-            </ul>
-          } @else {
-            <p class="empty">Aucun créneau : aucune séance n’est proposée pour cette activité.</p>
-          }
-          <button type="button" class="add-plan" (click)="openSchedule(activity)">+ Ajouter un créneau</button>
-        </section>
+              <label class="launch" [class.soon]="futureDate(activity.startsOn)">
+                <span>{{ futureDate(activity.startsOn) ? 'Annoncée, lancement le' : 'Lancement' }}</span>
+                <input type="date" [value]="activity.startsOn ?? ''" (change)="setLaunch(activity, value($event))" [attr.aria-label]="'Date de lancement de ' + activity.name">
+              </label>
+              <mat-slide-toggle [checked]="activity.isActive" (change)="saveActivity(activity, activity.name, $event.checked)">
+                {{ activity.isActive ? 'Activité ouverte' : 'Activité fermée' }}
+              </mat-slide-toggle>
+            </header>
+
+            <ng-container *ngTemplateOutlet="planTable; context: { $implicit: singlePlans(activity), empty: 'Aucune formule pour cette activité.' }" />
+            <button type="button" class="add-plan" (click)="openPlan(activity)">+ Ajouter une formule</button>
+
+            <details class="schedule" [open]="isOpen('s' + activity.id)" (toggle)="syncOpen('s' + activity.id, $event)">
+              <summary>
+                <strong>Horaire de la semaine</strong>
+                <span class="slot-summary">{{ slotSummary(activity) || 'aucun créneau' }}</span>
+              </summary>
+              @if (activity.schedules.length) {
+                <ul class="slots">
+                  @for (slot of activity.schedules; track slot.id) {
+                    <li>
+                      <strong>{{ dayLabel(slot.dayOfWeek) }} {{ slot.startTime }}</strong>
+                      <span>{{ slot.durationMinutes }} min · {{ slot.capacity }} places@if (slot.coachName) { · {{ slot.coachName }} }</span>
+                      <span class="slot-actions">
+                        <button type="button" class="mini" (click)="openSchedule(activity, slot)">Modifier</button>
+                        <button type="button" class="mini danger" (click)="removeSchedule(activity, slot)">Supprimer</button>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="empty">Aucun créneau : aucune séance n’est proposée pour cette activité.</p>
+              }
+              <button type="button" class="add-plan" (click)="openSchedule(activity)">+ Ajouter un créneau</button>
+            </details>
+          </div>
+        </details>
+      } @empty {
+        <p class="empty">Aucune activité ne correspond au filtre.</p>
       }
 
-      <section class="new-activity combos-intro">
-        <div>
-          <h2>Abonnements combinés</h2>
-          <p>Un combiné partage ses séances moitié-moitié entre deux activités, par exemple 5 Aquabike + 5 Aquapower.</p>
-        </div>
-        <button type="button" class="btn" (click)="openCombo(null)">+ Créer un combiné</button>
-      </section>
-
-      @for (combo of combos(); track combo.key) {
-        <section class="activity combo">
-          <header><h2>Combiné {{ combo.name }}</h2></header>
-          <ng-container *ngTemplateOutlet="planTable; context: { $implicit: combo.plans, empty: 'Aucune formule pour ce combiné.' }" />
-          <button type="button" class="add-plan" (click)="openCombo(combo)">+ Ajouter une formule à ce combiné</button>
-        </section>
+      <h2 class="group-title">Combinés <small>{{ filteredCombos().length }}</small></h2>
+      @for (combo of filteredCombos(); track combo.key) {
+        <details class="activity combo" [open]="isOpen('c' + combo.key)" (toggle)="syncOpen('c' + combo.key, $event)">
+          <summary>
+            <span class="title">Combiné {{ combo.name }}</span>
+            <span class="chips">
+              @if (comboRelease(combo); as release) { <span class="chip soon">Sortie le {{ formatDate(release) }} · prévente</span> }
+              <span class="chip">{{ combo.plans.length }} formule{{ combo.plans.length > 1 ? 's' : '' }}</span>
+              <span class="chip">dès {{ money(cheapest(combo)) }}</span>
+            </span>
+          </summary>
+          <div class="body">
+            <ng-container *ngTemplateOutlet="planTable; context: { $implicit: combo.plans, empty: 'Aucune formule pour ce combiné.' }" />
+            <button type="button" class="add-plan" (click)="openCombo(combo)">+ Ajouter une formule à ce combiné</button>
+          </div>
+        </details>
+      } @empty {
+        <p class="empty">{{ catalogFilter() ? 'Aucun combiné ne correspond au filtre.' : 'Aucun combiné pour le moment.' }}</p>
       }
 
       <ng-template #planTable let-plans let-empty="empty">
@@ -162,7 +187,7 @@
                   <tr [class.off]="!plan.isActive">
                     <td>
                       <strong>{{ plan.name }}</strong>
-                      @if (futureDate(plan.availableFrom); as from) { <small class="soon">En vente à partir du {{ formatDate(from) }}</small> }
+                      @if (futureDate(plan.availableFrom); as from) { <small class="soon">{{ plan.secondaryActivityId ? 'Sortie le ' + formatDate(from) + ' · en prévente' : 'En vente à partir du ' + formatDate(from) }}</small> }
                       @if (plan.secondaryActivityId) {
                         <small>{{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.activityId) }} + {{ plan.creditsGranted / 2 }} {{ activityNameOf(plan.secondaryActivityId) }}</small>
                       }

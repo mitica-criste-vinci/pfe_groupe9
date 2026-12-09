@@ -15,6 +15,8 @@ export interface Plan {
   secondaryActivityId?: number | null;
   /** Prévente : l'activité est lancée à cette date (AAAA-MM-JJ), l'abonnement commencera alors. */
   startsOn?: string | null;
+  /** Nouveauté à mettre en avant (créée ou sortie depuis moins de 30 jours, ou sortie à venir). */
+  isNew?: boolean;
 }
 
 export interface Subscription {

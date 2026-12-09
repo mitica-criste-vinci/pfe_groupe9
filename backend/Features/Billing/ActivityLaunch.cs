@@ -28,10 +28,24 @@ public static class ActivityLaunch
         return latest > today ? latest : null;
     }
 
-    /// <summary>Lancement à venir des activités d’une formule (Activity et SecondaryActivity chargées).</summary>
+    /// <summary>
+    /// Début à venir d’un abonnement acheté aujourd’hui : lancement des activités de la formule et,
+    /// pour un combiné, sa date de sortie (Activity et SecondaryActivity chargées).
+    /// </summary>
     public static DateOnly? Pending(SubscriptionPlan plan, DateOnly today) =>
-        Pending(today, plan.Activity.StartsOn, plan.SecondaryActivity?.StartsOn);
+        Pending(today, plan.Activity.StartsOn, plan.SecondaryActivity?.StartsOn,
+            plan.SecondaryActivityId is null ? null : plan.AvailableFrom);
 
+    /// <summary>Une formule simple attend sa date de mise en vente ; un combiné est en prévente avant sa sortie.</summary>
     public static bool IsOnSale(SubscriptionPlan plan, DateOnly today) =>
-        plan.AvailableFrom is null || plan.AvailableFrom <= today;
+        plan.SecondaryActivityId is not null || plan.AvailableFrom is null || plan.AvailableFrom <= today;
+
+    /// <summary>Nouveauté : créée ou sortie il y a moins de <see cref="NewForDays"/> jours, ou sortie à venir.</summary>
+    public const int NewForDays = 30;
+
+    public static bool IsNew(DateTimeOffset? createdAtUtc, DateOnly? availableFrom, DateOnly today)
+    {
+        var since = availableFrom ?? (createdAtUtc is { } created ? Today(created) : null);
+        return since is { } date && date > today.AddDays(-NewForDays);
+    }
 }

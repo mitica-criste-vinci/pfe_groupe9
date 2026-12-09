@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { PaymentMethod, PaymentStatus } from '../models/billing.models';
-import { activityPages } from '../config/activities';
+import { PaymentMethod, PaymentStatus, Plan } from '../models/billing.models';
+import { activityById, activityPages } from '../config/activities';
 
 const euro = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR' });
 const euroRound = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -81,3 +81,19 @@ export const adjustmentReasonLabels: Record<string, string> = {
 };
 
 export const manualReasons = ['KinelineCancellation', 'MedicalCertificate', 'Goodwill', 'Correction', 'Other'] as const;
+
+/**
+ * Phrase d'accroche d'un nouveau combiné (formules d'une même paire d'activités),
+ * ex. « Regardez notre nouvelle formule : combinez Aquapower et Aquagym… ».
+ */
+export function comboPitch(plans: Plan[], withLaunch = true): string {
+  const cheapest = [...plans].sort((a, b) => a.priceCents - b.priceCents)[0];
+  const first = activityById(cheapest.activityId)?.name ?? '';
+  const second = activityById(cheapest.secondaryActivityId)?.name ?? '';
+  const half = cheapest.creditsGranted / 2;
+  let text = `Regardez notre nouvelle formule : combinez ${first} et ${second} avec un seul abonnement, `
+    + `par exemple ${half} séance${half > 1 ? 's' : ''} de chaque pour ${money(cheapest.priceCents)}.`;
+  const launch = withLaunch ? futureDate(cheapest.startsOn) : null;
+  if (launch) text += ` Disponible à partir du ${formatDate(launch)}, déjà en prévente.`;
+  return text;
+}
