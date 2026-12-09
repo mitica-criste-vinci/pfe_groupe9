@@ -24,7 +24,13 @@
       }
     </section>
 
-    @if (!unavailableSessionLabel(result.options)) {
+    @if (unavailableMessage(); as message) {
+      <section class="closed-notice" role="status">
+        <h2>Réservation indisponible</h2>
+        <p>{{ message }}</p>
+        <a class="confirm-button return-button" [routerLink]="backUrl">Retour au planning</a>
+      </section>
+    } @else {
     <section class="booking-panel">
       <h2>Combien de personnes ?</h2>
       <div class="party-picker">

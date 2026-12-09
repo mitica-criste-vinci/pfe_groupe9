@@ -2,6 +2,7 @@ using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Kineline.Api.Features.Notifications;
 using Kineline.Api.Features.Email;
 using Microsoft.EntityFrameworkCore;
@@ -239,6 +240,13 @@ public sealed class ReservationsService(
             .Include(item => item.Activity)
             .SingleOrDefaultAsync(s => s.Id == request.SessionId, ct);
         if (session is null) return new(CreateReservationError.SessionNotFound);
+
+        if (await db.ClosurePeriods.AnyAsync(period =>
+                session.StartsAtUtc >= period.StartsAtUtc
+                && session.StartsAtUtc < period.EndsAtUtc, ct))
+            return new(CreateReservationError.ClosurePeriod);
+        if (BelgianPublicHolidays.IsHoliday(session.StartsAtUtc))
+            return new(CreateReservationError.ClosurePeriod);
 
         if (session.CancellationReason is not null
             || session.Status.Equals("Cancelled", StringComparison.OrdinalIgnoreCase)

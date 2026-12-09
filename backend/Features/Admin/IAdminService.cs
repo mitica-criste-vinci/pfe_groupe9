@@ -33,6 +33,7 @@ public enum AddParticipantResult
     Added,
     SessionNotFound,
     ClientNotFound,
+    ClosurePeriod,
     SessionCancelled,
     SessionFull,
     AlreadyRegistered,
@@ -54,7 +55,7 @@ public interface IAdminService
         int reservationId, string managerId, CancellationToken ct);
 
     Task<CancelSessionResult> CancelSession(
-        int sessionId, CancelSessionRequest request, string managerId, CancellationToken ct);
+        int sessionId, CancelSessionRequest request, string? managerId, CancellationToken ct);
 
     Task<IReadOnlyList<ClientSearchResponse>?> SearchClients(
         string search, int sessionId, CancellationToken ct);

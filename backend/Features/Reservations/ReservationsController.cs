@@ -67,6 +67,7 @@ public sealed class ReservationsController(IReservationsService reservationsServ
             CreateReservationError.SessionNotFound => NotFound(new { message = "Cette séance est introuvable." }),
             CreateReservationError.SessionUnavailable => Conflict(new { message = "Cette séance a été annulée." }),
             CreateReservationError.BookingClosed => Conflict(new { message = "Les réservations ferment 30 minutes avant le début de la séance." }),
+            CreateReservationError.ClosurePeriod => Conflict(new { message = "Le centre est fermé à cette date, les réservations ne sont pas disponibles." }),
             CreateReservationError.SessionFull => Conflict(new { message = "Cette séance est complète." }),
             CreateReservationError.AlreadyReserved => Conflict(new { message = "Vous avez déjà réservé cette séance." }),
             CreateReservationError.AccountInactive => Forbid(),

@@ -1,6 +1,7 @@
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.ClosurePeriods;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Services;
@@ -82,6 +83,10 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
             .ToListAsync(ct);
 
         var slotsByDay = slots.ToLookup(slot => slot.DayOfWeek);
+        var closurePeriods = await db.ClosurePeriods
+            .Where(period => period.StartsAtUtc < endUtc && period.EndsAtUtc > startUtc)
+            .Select(period => new { period.StartsAtUtc, period.EndsAtUtc })
+            .ToListAsync(ct);
 
         var sessions = await db.Sessions
             .Where(session => session.StartsAtUtc >= startUtc && session.StartsAtUtc < endUtc)
@@ -102,6 +107,8 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
         for (var date = from; date < to; date = date.AddDays(1))
         {
             ct.ThrowIfCancellationRequested();
+            if (BelgianPublicHolidays.IsHoliday(date))
+                continue;
 
             foreach (var slot in slotsByDay[date.DayOfWeek])
             {
@@ -111,6 +118,9 @@ public class SessionsService(ApplicationDbContext db) : ISessionsService
 
                 var startsAtUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localStart, brussels));
                 if (!existingKeys.Add((slot.ActivityId, startsAtUtc)))
+                    continue;
+                if (closurePeriods.Any(period =>
+                    startsAtUtc >= period.StartsAtUtc && startsAtUtc < period.EndsAtUtc))
                     continue;
 
                 var session = new Session
