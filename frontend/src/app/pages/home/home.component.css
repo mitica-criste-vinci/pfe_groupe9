@@ -46,3 +46,23 @@ article h3 .material-symbols-outlined { display: none; }
   .space article::after { margin-inline-start: auto; color: var(--accent); font-size: 1.3rem; content: '›'; }
   .space article { min-height: 56px; }
 }
+.soon { display: inline-block; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px; background: #fff4d6; color: #7a5300; font-size: 13px; font-weight: 600; }
+.news { display: grid; gap: .75rem; margin: 0 0 1.5rem; }
+.space-first .news { order: -2; }
+.news-item { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: baseline; padding: 1rem 1.2rem; border: 1px solid #f0d68a; border-radius: var(--corner-panel); background: #fff8e6; color: #4f3a00; text-decoration: none; }
+.news-item:hover { border-color: #d9b44a; }
+.news-item .tag { grid-row: span 3; align-self: start; padding: 3px 10px; border-radius: 999px; background: #f5c542; color: #3d2c00; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.news-item strong { font-size: 1.1rem; color: #3d2c00; }
+.news-item .more { font-weight: 700; color: #7a5300; }
+/* Croix pour masquer une nouveauté (jusqu'à la prochaine connexion). */
+.news-card { position: relative; }
+.news-card .news-item { padding-right: 3.2rem; }
+.news-close { position: absolute; top: .55rem; right: .55rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: #7a5300; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.news-close:hover { background: #f5e2a8; }
+.news-close:focus-visible { outline: 3px solid #d9b44a; outline-offset: 1px; }
+@media (max-width: 600px) { .news-item { grid-template-columns: 1fr; } .news-item .tag { grid-row: auto; justify-self: start; } }
+
+/* Personnel : les outils d’administration remplacent « Mon espace », avec leur icône. */
+.staff .activity-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.staff article h3 { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; }
+.staff article h3 .material-symbols-outlined { display: inline-grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 24px; }

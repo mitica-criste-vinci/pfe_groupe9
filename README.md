@@ -9,14 +9,32 @@ Application web Angular avec une API ASP.NET Core et PostgreSQL.
 - Node.js et npm
 - Un fichier `.env` à la racine du dépôt.
 
-## Lancer le projet
-
-### PostgreSQL
+## Lancer toute l’application avec Docker
 
 Depuis la racine du dépôt :
 
 ```bash
-docker compose up -d
+docker compose up -d --build
+```
+
+Cette commande construit et démarre PostgreSQL, Mailpit, l’API et le frontend. Ouvrir `http://localhost:4200` (courriels de test : `http://localhost:8025`). L’API applique les migrations au démarrage (`Database__MigrateOnStartup=true`) et lit le fichier `.env` s’il existe ; sans `.env`, une clé JWT de développement est utilisée. Le frontend est servi par nginx, qui relaie `/api` vers l’API. Les ports peuvent être changés avec `WEB_HOST_PORT` et `API_HOST_PORT`.
+
+Pour remplir la base avec les comptes de démonstration :
+
+```bash
+docker compose run --rm api --seed-demo
+```
+
+Arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base).
+
+## Lancer le projet en développement
+
+### PostgreSQL
+
+Depuis la racine du dépôt, démarrer seulement la base et Mailpit :
+
+```bash
+docker compose up -d postgres mailpit
 ```
 
 Cette commande démarre aussi Mailpit pour les courriels de test. Consulte-les sur `http://localhost:8025`. L'API envoie les messages à `localhost:1025`; Mailpit les conserve localement et ne les transmet pas aux vraies adresses e-mail.
@@ -72,8 +90,8 @@ Le prestataire de paiement est simulé (`Payments__Provider=Fake`) : la page `/p
 
 Au premier démarrage, l’API insère les activités, les horaires et la grille tarifaire 2027 si ces tables sont vides.
 
-- Client : **Activités → Abonnement** pour acheter une formule, puis **Mes abonnements**.
-- Étudiant / gestionnaire : **Caisse** (`/caisse`) pour encaisser en espèces, par carte ou par QR code. Le gestionnaire voit aussi la **caisse du jour**.
+- Client : **Abonnements** pour acheter une formule (au moins 2 séances), puis **Mes abonnements**. Une séance isolée se réserve dans le calendrier et se paie à l’unité.
+- Étudiant / gestionnaire : leurs outils sont sur la page d’accueil (les fonctions client leur sont fermées). **Caisse** (`/caisse`) pour encaisser en espèces, par carte ou par QR code. Le gestionnaire voit aussi la **caisse du jour**.
 
 Donner un rôle à un compte existant (depuis la racine du dépôt) :
 

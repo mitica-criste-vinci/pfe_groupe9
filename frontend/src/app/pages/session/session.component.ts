@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { bookingCutoffReached, unavailableSessionLabel, remainingPlaces, sessionDate } from '../../models/session.model';
 import { SessionsService } from '../../services/sessions.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   imports: [RouterLink],
@@ -25,7 +26,9 @@ import { SessionsService } from '../../services/sessions.service';
             <dt>Statut</dt><dd>Délai de réservation dépassé</dd>
           } @else {
             <dt>Places restantes</dt><dd>{{ remainingPlaces(session) }} sur {{ session.capacity }}</dd>
-            @if (remainingPlaces(session) > 0) {
+            @if (isStaff()) {
+              <a class="reserve-button" [routerLink]="['/admin/seances', session.id]">Inscrire un client</a>
+            } @else if (remainingPlaces(session) > 0) {
               <a class="reserve-button" [routerLink]="['reserver']">Réserver cette séance</a>
             } @else {
               <a class="reserve-button" [routerLink]="['reserver']">Rejoindre la liste d’attente</a>
@@ -55,6 +58,7 @@ import { SessionsService } from '../../services/sessions.service';
 })
 export class SessionComponent {
   private readonly sessionsService = inject(SessionsService);
+  readonly isStaff = inject(AuthService).isStaff;
   readonly bookingCutoffReached = bookingCutoffReached;
   readonly date = sessionDate;
   readonly unavailableSessionLabel = unavailableSessionLabel;

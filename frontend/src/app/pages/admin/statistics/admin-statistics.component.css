@@ -274,3 +274,28 @@ td mat-progress-bar {
     padding: 18px;
   }
 }
+
+/* En-tête avec onglets */
+.page-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.page-heading p { margin-bottom: 0; color: #526b70; }
+.tabs { display: inline-flex; padding: 4px; border-radius: 10px; background: #e6f1f2; }
+.tabs button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; color: #405b62; font: inherit; font-weight: 600; cursor: pointer; }
+.tabs button.on { background: white; color: #123849; box-shadow: 0 1px 4px rgb(18 56 73 / 12%); }
+
+/* Graphiques */
+.detail-card.wide { margin-bottom: 20px; }
+.chart-lead { margin: -8px 0 16px; color: #60787d; font-size: .9rem; }
+.proportion { display: flex; gap: 2px; height: 22px; overflow: hidden; border-radius: 6px; }
+.proportion span { min-width: 3px; }
+.proportion-legend { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; color: #405b62; }
+.proportion-legend li { display: flex; align-items: center; gap: 8px; }
+.proportion-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.proportion-legend strong { margin-left: auto; color: #123849; }
+.proportion-legend small { min-width: 56px; color: #60787d; text-align: right; }
+.top-clients { display: grid; gap: 4px; margin: 0; padding-left: 1.4em; color: #405b62; }
+.top-clients li { padding: 6px 0; border-bottom: 1px solid #edf2f1; }
+.top-clients li > * { margin-right: 10px; }
+.top-clients small { color: #60787d; }
+.link { padding: 0; border: 0; background: none; color: #087e98; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.metric-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+@media (max-width: 600px) { .metric-columns { grid-template-columns: 1fr; } }

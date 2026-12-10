@@ -9,19 +9,25 @@ public class ActivityService(ApplicationDbContext db) : IActivityService
 {
     public async Task<IReadOnlyList<ActivityDto>> GetActivities(CancellationToken ct)
     {
-        return await db.Activities
+        var activities = await db.Activities
             .OrderBy(activity => activity.Name)
-            .Select(activity => new ActivityDto(activity.Id, activity.Name, activity.IsActive))
+            .Select(activity => new { Dto = new ActivityDto(activity.Id, activity.Name, activity.Slug, activity.Summary, activity.Description, activity.IsActive, activity.StartsOn, null), activity.PresentationJson })
             .ToListAsync(ct);
+        return activities
+            .Select(item => item.Dto with { Presentation = ActivityPresentation.Parse(item.PresentationJson) })
+            .ToList();
     }
 
     public async Task<ActivityFullDto?> GetFullActivityById(int id, CancellationToken ct)
     {
-        return await db.Activities
+        var found = await db.Activities
             .Where(activity => activity.Id == id)
-            .Select(activity => new ActivityFullDto(
+            .Select(activity => new { activity.PresentationJson, Dto = new ActivityFullDto(
                 activity.Id,
                 activity.Name,
+                activity.Slug,
+                activity.Summary,
+                activity.Description,
                 activity.IsActive,
                 activity.Schedules
                     .OrderBy(schedule => schedule.DayOfWeek)
@@ -34,8 +40,11 @@ public class ActivityService(ApplicationDbContext db) : IActivityService
                         schedule.DurationMinutes,
                         schedule.Capacity,
                         schedule.CoachName))
-                    .ToList()))
+                    .ToList(),
+                activity.StartsOn,
+                null) })
             .SingleOrDefaultAsync(ct);
+        return found?.Dto with { Presentation = ActivityPresentation.Parse(found.PresentationJson) };
     }
 
     public async Task<IReadOnlyList<ActivityScheduleDto>> GetActivitySchedules(int? activityId,

@@ -40,7 +40,9 @@ export class CheckoutComponent {
 
   readonly isQr = computed(() => this.info()?.method === 'QrCode');
   /** Paiement des personnes invitées à une réservation (et non achat d’un abonnement). */
-  readonly isReservation = computed(() => this.info()?.kind === 'Reservation');
+  /** Paiement d'une réservation : invités d'un abonné, ou séance à l'unité sans abonnement. */
+  readonly isReservation = computed(() => this.info()?.kind === 'Reservation' || this.info()?.kind === 'SingleSession');
+  readonly isSingleSession = computed(() => this.info()?.kind === 'SingleSession');
   readonly isOwner = computed(() => !!this.auth.accessToken && !this.isQr());
   readonly slug = computed(() => {
     const sub = this.subscription();

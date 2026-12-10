@@ -52,6 +52,11 @@ export class ClientDetailComponent {
   readonly reasonLabels = adjustmentReasonLabels;
   readonly formatDateTime = formatDateTime;
 
+  /** « 0470 12 34 56 » → « 0470123456 » pour le lien tel: (le « + » international est gardé). */
+  telLink(phone: string): string {
+    return phone.replace(/[^\d+]/g, '');
+  }
+
   readonly journal = toSignal(
     combineLatest([this.route.paramMap, toObservable(this.refresh)]).pipe(
       switchMap(([params]) => {

@@ -125,7 +125,7 @@
     <section class="buy">
       <h2>Acheter une formule</h2>
       <div class="buy-grid">
-        @for (activity of activityPages; track activity.id) {
+        @for (activity of activityPages(); track activity.id) {
           @let availability = purchaseFor(activity.id);
           @if (availability && !availability.canBuy) {
             <div class="buy-tile disabled" [attr.title]="availability.message">
@@ -152,7 +152,7 @@
               </span>
             </div>
           } @else {
-            <a class="buy-tile" routerLink="/abonnements" fragment="combine">
+            <a class="buy-tile" routerLink="/abonnements" [fragment]="comboAnchor(combo.activityId, combo.secondaryActivityId!)">
               <strong>Combiné {{ comboName(combo) }}</strong>
               <span>{{ combo.anticipated ? 'Prendre à la suite →' : 'Voir les formules →' }}</span>
             </a>

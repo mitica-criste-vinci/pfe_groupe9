@@ -28,8 +28,10 @@ public sealed class BillingService(
 
     public async Task<IReadOnlyList<PlanDto>> GetPlans(int? activityId, CancellationToken ct)
     {
-        return await db.SubscriptionPlans
+        var today = ActivityLaunch.Today(DateTimeOffset.UtcNow);
+        var plans = await db.SubscriptionPlans
             .Where(plan => plan.IsActive && plan.Activity.IsActive
+                && (plan.SecondaryActivityId != null || plan.AvailableFrom == null || plan.AvailableFrom <= today)
                 && (plan.SecondaryActivity == null || plan.SecondaryActivity.IsActive)
                 && (activityId == null || plan.ActivityId == activityId || plan.SecondaryActivityId == activityId))
             .OrderBy(plan => plan.ActivityId)
@@ -47,6 +49,22 @@ public sealed class BillingService(
                 plan.CreditsGranted > 0 ? plan.PriceCents / plan.CreditsGranted : plan.PriceCents,
                 plan.SecondaryActivityId))
             .ToListAsync(ct);
+        var planIds = plans.Select(p => p.Id).ToList();
+        var dates = await db.SubscriptionPlans
+            .Where(plan => planIds.Contains(plan.Id))
+            .ToDictionaryAsync(plan => plan.Id, plan => new { plan.AvailableFrom, plan.CreatedAtUtc }, ct);
+
+        var launches = await db.Activities.Where(activity => activity.StartsOn != null)
+            .ToDictionaryAsync(activity => activity.Id, activity => activity.StartsOn, ct);
+        return plans
+            .Select(plan => plan with
+            {
+                StartsOn = ActivityLaunch.Pending(today, launches.GetValueOrDefault(plan.ActivityId),
+                    plan.SecondaryActivityId is int secondary ? launches.GetValueOrDefault(secondary) : null,
+                    plan.SecondaryActivityId is null ? null : dates[plan.Id].AvailableFrom),
+                IsNew = ActivityLaunch.IsNew(dates[plan.Id].CreatedAtUtc, dates[plan.Id].AvailableFrom, today)
+            })
+            .ToList();
     }
 
     // ───────────────────────────── Lecture client ─────────────────────────────
@@ -154,7 +172,7 @@ public sealed class BillingService(
 
         var plan = await db.SubscriptionPlans.Include(p => p.Activity).Include(p => p.SecondaryActivity)
             .SingleOrDefaultAsync(p => p.Id == planId && p.IsActive && p.Activity.IsActive, ct);
-        if (plan is null)
+        if (plan is null || !ActivityLaunch.IsOnSale(plan, ActivityLaunch.Today(DateTimeOffset.UtcNow)))
             return BillingResult<CheckoutStartedDto>.Fail(BillingErrorCode.NotFound, "Cette formule n’est pas disponible.");
 
         if (!await db.Users.AnyAsync(user => user.Id == userId && user.IsActive, ct))
@@ -216,25 +234,30 @@ public sealed class BillingService(
         await ExpireIfStale(payment, ct);
         await ReleaseIfUnpaid(payment, ct);
 
-        // Paiement des invités d’une réservation (formule à l’unité, par personne invitée).
+        // Réservation payée en ligne à l’unité : les invités d’un abonné, ou toutes les places
+        // d’un client sans abonnement.
         if (payment.Reservation is { } reservation)
         {
+            var withoutSubscription = reservation.ClientSubscriptionId is null;
+            var places = withoutSubscription ? reservation.PartySize : reservation.InvitedCount;
             return new CheckoutInfoDto(
                 sessionId,
                 payment.Id,
                 payment.Status,
                 payment.Method,
                 payment.AmountCents,
-                reservation.InvitedCount == 1
-                    ? "1 personne invitée · séance à l’unité"
-                    : $"{reservation.InvitedCount} personnes invitées · séance à l’unité",
+                withoutSubscription
+                    ? (places == 1 ? "1 séance à l’unité" : $"{places} places · séance à l’unité")
+                    : places == 1
+                        ? "1 personne invitée · séance à l’unité"
+                        : $"{places} personnes invitées · séance à l’unité",
                 reservation.Session.Activity.Name,
-                reservation.InvitedCount,
+                places,
                 0,
                 $"{payment.User.FirstName} {Initial(payment.User.LastName)}",
                 payment.ExpiresAtUtc,
                 payment.FailureReason,
-                CheckoutKinds.Reservation,
+                withoutSubscription ? CheckoutKinds.SingleSession : CheckoutKinds.Reservation,
                 reservation.Session.StartsAtUtc,
                 reservation.Session.DurationMinutes);
         }
@@ -330,7 +353,7 @@ public sealed class BillingService(
 
         var plan = await db.SubscriptionPlans.Include(p => p.Activity).Include(p => p.SecondaryActivity)
             .SingleOrDefaultAsync(p => p.Id == request.PlanId && p.IsActive && p.Activity.IsActive, ct);
-        if (plan is null)
+        if (plan is null || !ActivityLaunch.IsOnSale(plan, ActivityLaunch.Today(DateTimeOffset.UtcNow)))
             return BillingResult<DeskSaleResponse>.Fail(BillingErrorCode.NotFound, "Cette formule n’est pas disponible.");
 
         if (request.Method == PaymentMethods.Cash && request.CashReceivedCents is { } received && received < plan.PriceCents)
@@ -411,19 +434,26 @@ public sealed class BillingService(
     /// <summary>
     /// Nouvel abonnement. S’il est acheté par anticipation (<paramref name="previousSubscriptionId"/>),
     /// ses dates provisoires sont aussitôt recalculées par <see cref="SubscriptionChain"/>.
+    /// En prévente (activité pas encore lancée), il commence le jour du lancement.
     /// </summary>
     private static ClientSubscription NewSubscription(
-        string userId, SubscriptionPlan plan, DateTimeOffset now, int? previousSubscriptionId) => new()
+        string userId, SubscriptionPlan plan, DateTimeOffset now, int? previousSubscriptionId)
     {
-        UserId = userId,
-        SubscriptionPlanId = plan.Id,
-        PurchasedAtUtc = now,
-        StartsAtUtc = now,
-        ExpiresAtUtc = now.AddDays(plan.ValidityDays),
-        CreditsRemaining = plan.CreditsGranted,
-        Status = SubscriptionStatuses.Active,
-        PreviousSubscriptionId = previousSubscriptionId
-    };
+        var start = previousSubscriptionId is null && ActivityLaunch.Pending(plan, ActivityLaunch.Today(now)) is DateOnly launch
+            ? ActivityLaunch.StartUtc(launch)
+            : now;
+        return new()
+        {
+            UserId = userId,
+            SubscriptionPlanId = plan.Id,
+            PurchasedAtUtc = now,
+            StartsAtUtc = start,
+            ExpiresAtUtc = start.AddDays(plan.ValidityDays),
+            CreditsRemaining = plan.CreditsGranted,
+            Status = SubscriptionStatuses.Active,
+            PreviousSubscriptionId = previousSubscriptionId
+        };
+    }
 
     /// <summary>
     /// Règle un paiement en ligne/QR : crée l’abonnement puis passe le paiement à « Paid »,
@@ -552,17 +582,21 @@ public sealed class BillingService(
                     r.Session.StartsAtUtc,
                     r.Session.DurationMinutes,
                     r.PartySize,
-                    r.InvitedCount
+                    r.InvitedCount,
+                    WithoutSubscription = r.ClientSubscriptionId == null
                 })
                 .SingleAsync(ct);
 
-            var guests = reservation.InvitedCount == 1 ? "de votre invité" : $"de vos {reservation.InvitedCount} invités";
+            var paid = reservation.WithoutSubscription
+                ? (reservation.PartySize == 1 ? "de votre séance" : $"de vos {reservation.PartySize} places")
+                : reservation.InvitedCount == 1 ? "de votre invité" : $"de vos {reservation.InvitedCount} invités";
+            var placesLabel = reservation.PartySize == 1 ? "1 place" : $"{reservation.PartySize} places";
             if (reservation.UserId is not null)
             {
                 await notifications.CreateAsync(
                     reservation.UserId,
                     "Réservation confirmée",
-                    $"Le paiement {guests} est reçu : votre réservation pour {reservation.ActivityName} est confirmée ({reservation.PartySize} places).",
+                    $"Le paiement {paid} est reçu : votre réservation pour {reservation.ActivityName} est confirmée ({placesLabel}).",
                     ct);
             }
 
@@ -575,7 +609,9 @@ public sealed class BillingService(
                     reservation.StartsAtUtc,
                     reservation.DurationMinutes,
                     reservation.PartySize,
-                    "Abonnement + paiement en ligne des invités",
+                    reservation.WithoutSubscription
+                        ? "Paiement en ligne · séance à l’unité"
+                        : "Abonnement + paiement en ligne des invités",
                     "Payé"), ct);
             }
         }
@@ -753,7 +789,7 @@ public sealed class BillingService(
                 p.SubscriptionPlan != null
                     ? p.SubscriptionPlan.Name
                     : p.Reservation != null
-                        ? (p.Reservation.InvitedCount > 0 ? "Invités · séance à l’unité" : "Séance à l’unité")
+                        ? (p.Reservation.ClientSubscriptionId != null && p.Reservation.InvitedCount > 0 ? "Invités · séance à l’unité" : "Séance à l’unité")
                         : null,
                 p.SubscriptionPlan != null
                     ? (p.SubscriptionPlan.SecondaryActivity != null

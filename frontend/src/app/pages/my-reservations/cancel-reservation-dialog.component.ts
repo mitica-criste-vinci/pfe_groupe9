@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { money } from '../../utils/billing-format';
 
 export interface CancelReservationDialogData {
   activityName: string;
@@ -10,6 +11,8 @@ export interface CancelReservationDialogData {
   /** Date limite dépassée : la séance sera décomptée de l’abonnement. */
   late: boolean;
   deadlineLabel: string;
+  /** Montant payé à l’unité (centimes) : non remboursable. */
+  paidUnitCents: number;
 }
 
 @Component({
@@ -20,4 +23,5 @@ export interface CancelReservationDialogData {
 })
 export class CancelReservationDialogComponent {
   readonly data = inject<CancelReservationDialogData>(MAT_DIALOG_DATA);
+  readonly money = money;
 }

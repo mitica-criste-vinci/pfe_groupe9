@@ -8,11 +8,12 @@ import { PlanAdmin, PlanRequest } from '../../../models/manage.models';
 import { money, validityLabel } from '../../../utils/billing-format';
 
 export interface PlanDialogData {
-  activityId: number;
-  activityName: string;
+  /** Formule d'une seule activité. */
+  activityId?: number;
+  activityName?: string;
   plan?: PlanAdmin;
-  /** Activités avec lesquelles la formule peut être combinée. */
-  otherActivities: { id: number; name: string }[];
+  /** Formule combinée : les activités proposées et, si le combiné existe déjà, la paire choisie. */
+  combo?: { activities: { id: number; name: string }[]; primaryId: number | null; secondaryId: number | null };
 }
 
 @Component({
@@ -27,6 +28,9 @@ export class PlanDialogComponent {
   private readonly dialogRef = inject<MatDialogRef<PlanDialogComponent, PlanRequest>>(MatDialogRef);
 
   readonly editing = !!this.data.plan;
+  readonly isCombo = !!this.data.combo;
+  /** Paire modifiable seulement à la création d'un nouveau combiné. */
+  readonly pairEditable = this.isCombo && !this.data.plan && this.data.combo!.primaryId === null;
   /** Une formule déjà vendue garde ses séances et sa durée (règle du serveur). */
   readonly locked = (this.data.plan?.soldCount ?? 0) > 0;
 
@@ -35,10 +39,20 @@ export class PlanDialogComponent {
   readonly weeks = signal(this.data.plan ? Math.round(this.data.plan.validityDays / 7 * 10) / 10 : 12);
   readonly price = signal(this.data.plan ? this.data.plan.priceCents / 100 : 100);
   readonly isActive = signal(this.data.plan?.isActive ?? true);
-  /** Formule combinée : seconde activité (séances partagées moitié-moitié). */
-  readonly secondaryActivityId = signal<number | null>(this.data.plan?.secondaryActivityId ?? null);
-  readonly secondaryName = computed(() =>
-    this.data.otherActivities.find(activity => activity.id === this.secondaryActivityId())?.name ?? '');
+  /** Mise en vente à partir de cette date (AAAA-MM-JJ) ; vide : tout de suite. */
+  readonly availableFrom = signal(this.data.plan?.availableFrom ?? '');
+  readonly today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  /** Formule combinée : les deux activités (séances partagées moitié-moitié). */
+  readonly primaryActivityId = signal<number | null>(this.data.plan?.activityId ?? this.data.combo?.primaryId ?? this.data.activityId ?? null);
+  readonly secondaryActivityId = signal<number | null>(this.data.plan?.secondaryActivityId ?? this.data.combo?.secondaryId ?? null);
+  readonly primaryName = computed(() => this.nameOf(this.primaryActivityId()) || (this.data.activityName ?? ''));
+  readonly secondaryName = computed(() => this.nameOf(this.secondaryActivityId()));
+  readonly title = computed(() => this.isCombo
+    ? (this.pairEditable ? 'Nouveau combiné' : `${this.editing ? 'Modifier la formule' : 'Nouvelle formule'} · Combiné ${this.primaryName()} + ${this.secondaryName()}`)
+    : `${this.editing ? 'Modifier la formule' : 'Nouvelle formule'} · ${this.data.activityName}`);
+  /** Un combiné réunit deux activités différentes. */
+  readonly pairMissing = computed(() => this.isCombo
+    && (this.primaryActivityId() === null || this.secondaryActivityId() === null || this.primaryActivityId() === this.secondaryActivityId()));
 
   readonly validityDays = computed(() => Math.round(this.weeks() * 7));
   readonly perSession = computed(() => this.credits() > 0 ? money(Math.round(this.price() * 100 / this.credits())) : '—');
@@ -48,11 +62,15 @@ export class PlanDialogComponent {
   /** Un combiné partage ses séances moitié-moitié : nombre pair obligatoire. */
   readonly oddCombo = computed(() => this.secondaryActivityId() !== null && this.credits() % 2 !== 0);
   readonly invalid = computed(() =>
-    this.name().trim().length < 2 || this.credits() < 1 || this.credits() > 200
+    this.name().trim().length < 2 || this.credits() < 2 || this.credits() > 200
     || this.validityDays() < 1 || this.validityDays() > 730 || this.price() < 1 || this.price() > 10000
-    || this.oddCombo());
+    || this.oddCombo() || this.pairMissing());
 
-  secondaryFrom(event: Event): number | null {
+  private nameOf(id: number | null): string {
+    return this.data.combo?.activities.find(activity => activity.id === id)?.name ?? '';
+  }
+
+  idFrom(event: Event): number | null {
     const value = (event.target as HTMLSelectElement).value;
     return value ? Number(value) : null;
   }
@@ -65,13 +83,14 @@ export class PlanDialogComponent {
   save(): void {
     if (this.invalid()) return;
     this.dialogRef.close({
-      activityId: this.data.activityId,
-      secondaryActivityId: this.secondaryActivityId(),
+      activityId: this.primaryActivityId()!,
+      secondaryActivityId: this.isCombo ? this.secondaryActivityId() : null,
       name: this.name().trim(),
       creditsGranted: this.credits(),
       validityDays: this.validityDays(),
       priceCents: Math.round(this.price() * 100),
-      isActive: this.isActive()
+      isActive: this.isActive(),
+      availableFrom: this.availableFrom() > this.today ? this.availableFrom() : null
     });
   }
 }

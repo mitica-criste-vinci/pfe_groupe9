@@ -42,9 +42,8 @@
         </dl>
 
         <div class="receipt-actions">
-          @if (activitySlug(r.subscription.activityId); as slug) {
-            <a class="btn btn-primary btn-lg" [routerLink]="['/activites', slug, 'calendrier']">Inscrire à une séance</a>
-          }
+          <a class="btn btn-primary btn-lg" routerLink="/admin/seances"
+             [queryParams]="{ activite: r.subscription.secondaryActivityId ? null : r.subscription.activityId }">Inscrire à une séance</a>
           <button class="btn btn-outline btn-lg" type="button" (click)="sameClientAgain()">Autre achat pour ce client</button>
           <button class="btn btn-ghost btn-lg" type="button" (click)="newSale()">Client suivant</button>
         </div>

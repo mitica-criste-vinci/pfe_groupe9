@@ -1,12 +1,21 @@
 <main class="statistics-page">
-  <a class="back-link" mat-button routerLink="/admin">← Retour à l’administration</a>
+  <a class="back-link" mat-button routerLink="/">← Retour à l’accueil</a>
 
   <header class="page-heading">
-    <p class="eyebrow">Pilotage du centre</p>
-    <h1>Statistiques</h1>
-    <p>Activité, fréquentation, abonnements et paiements du centre.</p>
+    <div>
+      <p class="eyebrow">Pilotage du centre</p>
+      <h1>Statistiques</h1>
+      <p>Fréquentation, abonnements et paiements du centre, ou le suivi d’un client en particulier.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" type="button" [class.on]="view() === 'overview'" [attr.aria-selected]="view() === 'overview'" (click)="setView('overview')">Vue d’ensemble</button>
+      <button role="tab" type="button" [class.on]="view() === 'client'" [attr.aria-selected]="view() === 'client'" (click)="setView('client')">Par client</button>
+    </div>
   </header>
 
+  @if (view() === 'client') {
+    <app-client-statistics [userId]="clientId()" (userIdChange)="selectClient($event)" />
+  } @else {
   <mat-card class="filter-card" appearance="outlined">
     <div class="filter-grid">
       <mat-form-field appearance="outline">
@@ -68,23 +77,19 @@
       <mat-card class="stat-card" appearance="outlined">
         <p>Clients actifs</p>
         <strong>{{ report.summary.activeClients }}</strong>
-        <small>sur {{ report.summary.totalClients }} comptes clients</small>
-      </mat-card>
-      <mat-card class="stat-card" appearance="outlined">
-        <p>Clients engagés</p>
-        <strong>{{ report.summary.engagedClients }}</strong>
-        <small>avec au moins une réservation sur la période</small>
-      </mat-card>
-      <mat-card class="stat-card" appearance="outlined">
-        <p>Réservations</p>
-        <strong>{{ report.summary.reservationCount }}</strong>
-        <small>{{ report.summary.reservedPlaces }} places réservées</small>
+        <small>{{ report.summary.engagedClients }} ont réservé sur la période · {{ report.summary.totalClients }} comptes</small>
       </mat-card>
       <mat-card class="stat-card" appearance="outlined">
         <p>Taux de remplissage</p>
         <strong>{{ formatPercent(report.summary.occupancyRate) }}</strong>
         <mat-progress-bar mode="determinate" [value]="progressValue(report.summary.occupancyRate)" />
-        <small>sur les séances non annulées</small>
+        <small>{{ report.summary.reservedPlaces }} places réservées · {{ report.summary.reservationCount }} réservations</small>
+      </mat-card>
+      <mat-card class="stat-card" appearance="outlined">
+        <p>Taux de présence</p>
+        <strong>{{ formatPercent(attendance().presentRate) }}</strong>
+        <mat-progress-bar mode="determinate" [value]="progressValue(attendance().presentRate)" />
+        <small>sur les présences encodées des séances terminées</small>
       </mat-card>
       <mat-card class="stat-card" appearance="outlined">
         <p>Revenus encaissés</p>
@@ -92,154 +97,105 @@
         <small>{{ report.summary.paidPaymentCount }} paiements confirmés</small>
       </mat-card>
       <mat-card class="stat-card" appearance="outlined">
+        <p>Abonnements actifs</p>
+        <strong>{{ report.summary.activeSubscriptionCount }}</strong>
+        <small>{{ report.summary.expiringSubscriptionCount }} expirent dans les 30 jours</small>
+      </mat-card>
+      <mat-card class="stat-card" appearance="outlined">
         <p>Séances annulées</p>
         <strong>{{ report.summary.cancelledSessionCount }}</strong>
-        <small>{{ report.summary.cancelledReservationCount }} réservations annulées</small>
+        <small>sur {{ report.summary.sessionCount }} séances · {{ report.summary.cancelledReservationCount }} réservations annulées</small>
       </mat-card>
     </section>
 
-    <section class="detail-grid">
-      <mat-card class="detail-card" appearance="outlined">
-        <h2>Séances et présences</h2>
-        <div class="metric-row">
-          <span>Séances dans la période</span>
-          <strong>{{ report.summary.sessionCount }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Séances terminées</span>
-          <strong>{{ report.summary.completedSessionCount }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Présents</span>
-          <strong>{{ report.summary.presentPlaces }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Absents</span>
-          <strong>{{ report.summary.absentPlaces }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Présences non encodées</span>
-          <strong>{{ report.summary.unmarkedPlaces }}</strong>
-        </div>
-        <p class="section-note">Les présences concernent uniquement les séances terminées.</p>
-      </mat-card>
-
-      <mat-card class="detail-card" appearance="outlined">
-        <h2>Abonnements et prolongations</h2>
-        <div class="metric-row">
-          <span>Abonnements actifs aujourd’hui</span>
-          <strong>{{ report.summary.activeSubscriptionCount }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Expirés</span>
-          <strong>{{ report.summary.expiredSubscriptionCount }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Expirent dans les 30 jours</span>
-          <strong>{{ report.summary.expiringSubscriptionCount }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Crédits restants sur les abonnements actifs</span>
-          <strong>{{ report.summary.activeCreditsRemaining }}</strong>
-        </div>
-        <hr>
-        <div class="metric-row">
-          <span>Prolongations en attente</span>
-          <strong>{{ report.summary.pendingExtensionRequestCount }}</strong>
-        </div>
-        <div class="metric-row">
-          <span>Acceptées / refusées sur la période</span>
-          <strong>{{ report.summary.approvedExtensionRequestCount }} / {{ report.summary.rejectedExtensionRequestCount }}</strong>
-        </div>
-        <p class="section-note">Les abonnements et demandes en attente sont l’état actuel; acceptations et refus suivent la période choisie.</p>
-      </mat-card>
-    </section>
+    <mat-card class="detail-card wide" appearance="outlined">
+      <h2>Fréquentation {{ report.trendGranularity === 'week' ? 'semaine par semaine' : 'mois par mois' }}</h2>
+      <p class="chart-lead">Places réservées, présences et absences encodées. Le taux de remplissage ci-dessus les rapporte aux places proposées.</p>
+      @if (trendPoints().length) {
+        <app-line-chart [series]="trendSeries" [points]="trendPoints()" [caption]="report.trendGranularity === 'week' ? 'Semaine du' : 'Mois'" />
+      } @else {
+        <p class="empty-state">Aucune séance sur cette période.</p>
+      }
+    </mat-card>
 
     <section class="detail-grid">
-      <mat-card class="detail-card table-card" appearance="outlined">
-        <h2>Activité par séance</h2>
-        @if (report.activities.length) {
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Activité</th>
-                  <th>Séances</th>
-                  <th>Réservations</th>
-                  <th>Places</th>
-                  <th>Remplissage</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (activity of report.activities; track activity.activityId) {
-                  <tr>
-                    <th scope="row">
-                      {{ activity.activityName }}
-                      @if (activity.cancelledSessionCount) {
-                        <small>{{ activity.cancelledSessionCount }} annulée(s)</small>
-                      }
-                    </th>
-                    <td>{{ activity.sessionCount }}</td>
-                    <td>{{ activity.reservationCount }}</td>
-                    <td>{{ activity.reservedPlaces }} / {{ activity.capacity }}</td>
-                    <td>
-                      <span>{{ formatPercent(activity.occupancyRate) }}</span>
-                      <mat-progress-bar mode="determinate" [value]="progressValue(activity.occupancyRate)" />
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+      <mat-card class="detail-card" appearance="outlined">
+        <h2>Présences aux séances terminées</h2>
+        @let a = attendance();
+        @if (a.total) {
+          <div class="proportion" role="img"
+               [attr.aria-label]="'Présents ' + a.present + ', absents ' + a.absent + ', non encodés ' + a.unmarked">
+            @for (part of a.parts; track part.label) {
+              @if (part.value) { <span [style.flex-grow]="part.value" [style.background]="part.color" [title]="part.label + ' : ' + part.value"></span> }
+            }
           </div>
+          <ul class="proportion-legend">
+            @for (part of a.parts; track part.label) {
+              <li><i [style.background]="part.color"></i>{{ part.label }} <strong>{{ part.value }}</strong> <small>{{ formatPercent(part.value / a.total * 100) }}</small></li>
+            }
+          </ul>
         } @else {
-          <p class="empty-state">Aucune séance sur cette période.</p>
+          <p class="empty-state">Aucune séance terminée sur cette période.</p>
         }
+        <p class="section-note">Places des séances terminées et non annulées.</p>
       </mat-card>
 
-      <mat-card class="detail-card table-card" appearance="outlined">
+      <mat-card class="detail-card" appearance="outlined">
+        <h2>Affluence par jour de la semaine</h2>
+        <app-bar-list [items]="weekdayItems()" [scale]="100" caption="Remplissage moyen par jour" empty="Aucune séance sur cette période." />
+        <p class="section-note">Remplissage moyen des séances de chaque jour : repérez les jours creux.</p>
+      </mat-card>
+
+      <mat-card class="detail-card" appearance="outlined">
+        <h2>Remplissage par activité</h2>
+        <app-bar-list [items]="activityItems()" [scale]="100" caption="Remplissage par activité" empty="Aucune séance sur cette période." />
+      </mat-card>
+
+      <mat-card class="detail-card" appearance="outlined">
+        <h2>Clients les plus assidus</h2>
+        @if (report.topClients.length) {
+          <ol class="top-clients">
+            @for (client of report.topClients; track client.userId) {
+              <li>
+                <button type="button" class="link" (click)="selectClient(client.userId)">{{ client.firstName }} {{ client.lastName }}</button>
+                <span>{{ client.presentCount }} présence{{ client.presentCount > 1 ? 's' : '' }}</span>
+                <small>{{ formatPercent(client.attendanceRate) }} de présence</small>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty-state">Aucune présence encodée sur cette période.</p>
+        }
+        <p class="section-note">Cliquez sur un nom pour voir le suivi complet du client.</p>
+      </mat-card>
+
+      <mat-card class="detail-card" appearance="outlined">
         <h2>Revenus par mois</h2>
-        @if (report.monthlyRevenue.length) {
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mois</th>
-                  <th>Paiements</th>
-                  <th>Montant encaissé</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (month of report.monthlyRevenue; track month.year + '-' + month.month) {
-                  <tr>
-                    <th scope="row">{{ formatMonth(month.year, month.month) }}</th>
-                    <td>{{ month.paymentCount }}</td>
-                    <td>{{ formatCurrency(month.amountCents) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+        @if (revenuePoints().length) {
+          <app-column-chart [series]="revenueSeries" [points]="revenuePoints()" caption="Mois" [format]="formatEuros" [height]="180" />
         } @else {
           <p class="empty-state">Aucun paiement confirmé sur cette période.</p>
         }
       </mat-card>
+
+      <mat-card class="detail-card" appearance="outlined">
+        <h2>Paiements par moyen</h2>
+        <app-bar-list [items]="paymentItems()" caption="Montant encaissé par moyen de paiement" empty="Aucun paiement confirmé sur cette période." />
+      </mat-card>
     </section>
 
-    <mat-card class="detail-card payment-card" appearance="outlined">
-      <h2>Paiements par méthode</h2>
-      @if (report.paymentMethods.length) {
-        <div class="payment-method-grid">
-          @for (method of report.paymentMethods; track method.method) {
-            <div class="payment-method">
-              <span>{{ paymentMethodLabel(method.method) }}</span>
-              <strong>{{ formatCurrency(method.amountCents) }}</strong>
-              <small>{{ method.paymentCount }} paiement(s)</small>
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="empty-state">Aucun paiement confirmé sur cette période.</p>
-      }
+    <mat-card class="detail-card wide" appearance="outlined">
+      <h2>Abonnements et prolongations</h2>
+      <div class="metric-columns">
+        <div class="metric-row"><span>Abonnements actifs aujourd’hui</span><strong>{{ report.summary.activeSubscriptionCount }}</strong></div>
+        <div class="metric-row"><span>Expirent dans les 30 jours</span><strong>{{ report.summary.expiringSubscriptionCount }}</strong></div>
+        <div class="metric-row"><span>Expirés</span><strong>{{ report.summary.expiredSubscriptionCount }}</strong></div>
+        <div class="metric-row"><span>Séances restantes sur les abonnements actifs</span><strong>{{ report.summary.activeCreditsRemaining }}</strong></div>
+        <div class="metric-row"><span>Prolongations en attente</span><strong>{{ report.summary.pendingExtensionRequestCount }}</strong></div>
+        <div class="metric-row"><span>Prolongations acceptées / refusées sur la période</span><strong>{{ report.summary.approvedExtensionRequestCount }} / {{ report.summary.rejectedExtensionRequestCount }}</strong></div>
+      </div>
+      <p class="section-note">Les abonnements et demandes en attente sont l’état actuel; acceptations et refus suivent la période choisie.</p>
     </mat-card>
+  }
   }
 </main>

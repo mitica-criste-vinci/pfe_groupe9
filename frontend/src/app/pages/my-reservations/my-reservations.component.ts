@@ -75,12 +75,12 @@ export class MyReservationsComponent implements OnInit {
   ] as const;
   /** Depuis la page d’une activité, seule celle-ci est cochée au départ ; sinon toutes. */
   readonly selectedActivitySlugs = signal<string[]>(
-    this.activity ? [this.activity.slug] : activityPages.map(activity => activity.slug));
+    this.activity ? [this.activity.slug] : activityPages().map(activity => activity.slug));
   readonly selectedPeriod = signal<ReservationPeriod>('upcoming');
   readonly showUpcomingReservations = computed(() => this.selectedPeriod() !== 'past');
   readonly showPastReservations = computed(() => this.selectedPeriod() !== 'upcoming');
 
-  private readonly selectedActivityNames = computed(() => this.activityFilters
+  private readonly selectedActivityNames = computed(() => this.activityFilters()
     .filter(activity => this.selectedActivitySlugs().includes(activity.slug))
     .map(activity => normalizeActivityName(activity.name)));
   private readonly filteredReservations = computed(() => this.reservations()
@@ -172,6 +172,8 @@ export class MyReservationsComponent implements OnInit {
   }
 
   cancellationAvailability(item: MyReservation): string {
+    if (item.canCancel && !item.usesSubscription && item.paidUnitCents > 0)
+      return "Séance payée à l'unité : non remboursable si vous annulez.";
     if (item.canCancel && item.cancellationIsLate)
       return item.usesSubscription
         ? "Délai d'annulation dépassé : en annulant, la séance reste décomptée."
@@ -193,7 +195,8 @@ export class MyReservationsComponent implements OnInit {
         usesSubscription: item.usesSubscription,
         partySize: item.partySize,
         late: item.cancellationIsLate,
-        deadlineLabel: this.cancellationDeadline(item.cancellationDeadlineUtc)
+        deadlineLabel: this.cancellationDeadline(item.cancellationDeadlineUtc),
+        paidUnitCents: item.paidUnitCents
       }
     });
 

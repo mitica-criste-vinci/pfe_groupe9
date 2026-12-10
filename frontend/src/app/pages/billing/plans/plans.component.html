@@ -52,7 +52,16 @@
       <section class="activity-section" [class.combo]="section.combo" [id]="section.anchor" [attr.aria-labelledby]="section.anchor + '-title'">
         <div class="section-head">
           <h2 [id]="section.anchor + '-title'">{{ section.title }}</h2>
+          @if (section.pitch; as pitch) {
+            <p class="pitch"><span class="tag">Nouveau</span> {{ pitch }}</p>
+          }
           <p>{{ section.description }}</p>
+          @if (section.launch; as launch) {
+            <p class="section-note launch">
+              Nouveau, à partir du {{ formatDate(launch) }}. Vous pouvez déjà acheter votre abonnement :
+              il commencera le {{ formatDate(launch) }}, et vous pourrez réserver vos séances dès qu’elles sont au calendrier.
+            </p>
+          }
           @if (section.purchase?.canBuy && section.purchase?.anticipated) {
             <p class="section-note">
               Vous pouvez déjà acheter la suite de votre abonnement en cours : elle commencera juste après,
@@ -70,11 +79,11 @@
               <h3 class="credits"><strong>{{ plan.creditsGranted }}</strong> séances</h3>
               @if (section.combo) { <p class="combo-split">{{ comboLabel(plan) }}</p> }
               <p class="validity">Valables {{ validityLabel(plan.validityDays) }}</p>
+              @if (!section.launch && futureDate(plan.startsOn); as release) {
+                <p class="presale">Sortie le {{ formatDate(release) }} : en prévente, l’abonnement commencera ce jour-là.</p>
+              }
               <p class="price">{{ money(plan.priceCents) }}</p>
               <p class="per">soit {{ money(plan.pricePerSessionCents) }} la séance</p>
-              @if (plan.savingsCents > 0) {
-                <p class="savings">Vous économisez {{ money(plan.savingsCents) }}</p>
-              }
               <button class="btn btn-primary btn-block" type="button"
                       [disabled]="blocked || payingPlanId() !== null"
                       (click)="pay(plan)">
@@ -84,18 +93,13 @@
           }
         </div>
 
-        @if (section.single; as single) {
+        @if (!section.combo) {
           <div class="single">
             <div>
               <h3>Envie d’essayer ?</h3>
-              <p>Une séance à l’unité, valable {{ validityLabel(single.validityDays) }}. Si le centre annule le cours, votre séance est reportée.</p>
+              <p>Pas besoin d’abonnement : réservez une séance dans le calendrier et payez-la à l’unité au moment de la réservation.</p>
             </div>
-            <p class="single-price">{{ money(single.priceCents) }}</p>
-            <button class="btn btn-outline" type="button"
-                    [disabled]="blocked || payingPlanId() !== null"
-                    (click)="pay(single)">
-              @if (payingPlanId() === single.id) { Ouverture… } @else { Acheter 1 séance }
-            </button>
+            <a class="btn btn-outline" [routerLink]="['/activites', section.anchor, 'calendrier']">Réserver une séance</a>
           </div>
         }
       </section>

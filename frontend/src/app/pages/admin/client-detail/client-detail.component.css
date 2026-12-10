@@ -126,3 +126,10 @@
 .journal-body strong { color: #123849; }
 .journal-body span { color: #35585f; }
 .journal-body small { color: #71878a; }
+
+/* Coordonnées du client */
+.contact { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.contact li { display: inline-flex; align-items: center; gap: .4rem; }
+.contact .material-symbols-outlined { color: var(--accent); font-size: 20px; }
+.contact a { color: var(--accent); font-weight: 600; text-underline-offset: .2em; }
+.contact .muted { color: #6b7f86; font-style: italic; }

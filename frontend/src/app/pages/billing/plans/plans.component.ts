@@ -1,13 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { activityPages } from '../../../config/activities';
+import { activityById, activityPages } from '../../../config/activities';
 import { Plan, PurchaseAvailability, Subscription, purchaseForPlan } from '../../../models/billing.models';
 import { AuthService } from '../../../services/auth.service';
 import { BillingService } from '../../../services/billing.service';
-import { apiError, formatDate, money, validityLabel } from '../../../utils/billing-format';
+import { apiError, comboAnchor, comboPitch, formatDate, futureDate, money, validityLabel } from '../../../utils/billing-format';
 
 interface PlanCard extends Plan {
-  savingsCents: number;
   bestValue: boolean;
 }
 
@@ -17,9 +16,12 @@ interface PlanSection {
   title: string;
   description: string;
   packs: PlanCard[];
-  single: PlanCard | null;
   purchase: PurchaseAvailability | null;
   combo: boolean;
+  /** Prévente : lancement à venir de l'activité (ou de l'une des deux pour un combiné). */
+  launch: string | null;
+  /** Accroche d'un nouveau combiné. */
+  pitch: string | null;
 }
 
 /**
@@ -47,6 +49,7 @@ export class PlansComponent {
 
   readonly money = money;
   readonly formatDate = formatDate;
+  readonly futureDate = futureDate;
   readonly validityLabel = validityLabel;
 
   /** Abonnements en cours ou déjà achetés pour la suite. */
@@ -56,33 +59,44 @@ export class PlansComponent {
 
   readonly sections = computed<PlanSection[]>(() => {
     const plans = this.plans();
-    const sections: PlanSection[] = activityPages
+    const sections: PlanSection[] = activityPages()
       .map(activity => {
         const own = plans.filter(plan => plan.activityId === activity.id && !plan.secondaryActivityId);
-        const single = own.find(plan => plan.creditsGranted === 1) ?? null;
         return {
           anchor: activity.slug,
           title: activity.name,
           description: activity.summary,
-          packs: this.toCards(own.filter(plan => plan.creditsGranted > 1), single),
-          single: single ? this.toCards([single], null)[0] : null,
+          // Plus d’abonnement à une séance : une séance isolée se réserve puis se paie à l’unité.
+          packs: this.toCards(own.filter(plan => plan.creditsGranted > 1)),
           purchase: purchaseForPlan(this.purchases(), { activityId: activity.id }),
-          combo: false
+          combo: false,
+          launch: futureDate(activity.startsOn),
+          pitch: null
         };
       })
-      .filter(section => section.packs.length || section.single);
+      .filter(section => section.packs.length);
 
-    const combos = plans.filter(plan => !!plan.secondaryActivityId);
-    if (combos.length) {
+    // Une section par paire d’activités combinées (ex. Aquabike + Aquapower, Aquapower + Aquagym).
+    const pairs = new Map<string, Plan[]>();
+    for (const plan of plans.filter(item => !!item.secondaryActivityId)) {
+      const key = comboAnchor(plan.activityId, plan.secondaryActivityId!);
+      pairs.set(key, [...(pairs.get(key) ?? []), plan]);
+    }
+    for (const [anchor, combos] of pairs) {
+      const names = [activityById(combos[0].activityId)?.name, activityById(combos[0].secondaryActivityId)?.name]
+        .filter(Boolean).join(' et ') || combos[0].activityName.split(' + ').join(' et ');
       sections.push({
-        anchor: 'combine',
+        anchor,
         title: `Combiné ${combos[0].activityName}`,
         description: `Les séances sont partagées moitié-moitié entre les deux activités. Un combiné remplace les abonnements `
-          + `${combos[0].activityName.split(' + ').join(' et ')} : ils ne peuvent pas être en cours en même temps.`,
-        packs: this.toCards(combos, null),
-        single: null,
+          + `${names} : ils ne peuvent pas être en cours en même temps.`,
+        packs: this.toCards(combos),
         purchase: purchaseForPlan(this.purchases(), combos[0]),
-        combo: true
+        combo: true,
+        // Toutes les formules du combiné sortent le même jour : une seule annonce pour la section ;
+        // sinon, chaque formule en prévente l'indique sur sa carte.
+        launch: combos.every(plan => futureDate(plan.startsOn) && plan.startsOn === combos[0].startsOn) ? futureDate(combos[0].startsOn) : null,
+        pitch: combos.some(plan => plan.isNew) ? comboPitch(combos, false) : null
       });
     }
     return sections;
@@ -130,13 +144,12 @@ export class PlansComponent {
     });
   }
 
-  private toCards(plans: Plan[], single: Plan | null): PlanCard[] {
+  private toCards(plans: Plan[]): PlanCard[] {
     const best = plans.reduce<Plan | null>(
       (acc, plan) => !acc || plan.pricePerSessionCents < acc.pricePerSessionCents ? plan : acc, null);
     return plans.map(plan => ({
       ...plan,
-      bestValue: plans.length > 1 && plan.id === best?.id,
-      savingsCents: single ? single.priceCents * plan.creditsGranted - plan.priceCents : 0
+      bestValue: plans.length > 1 && plan.id === best?.id
     }));
   }
 

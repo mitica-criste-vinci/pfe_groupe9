@@ -1,5 +1,5 @@
 export type PaymentMethod = 'Online' | 'QrCode' | 'Cash' | 'Card';
-export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Expired';
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Expired' | 'Refunded';
 export type SubscriptionState = 'Active' | 'Upcoming' | 'Exhausted' | 'Expired';
 
 export interface Plan {
@@ -13,6 +13,10 @@ export interface Plan {
   pricePerSessionCents: number;
   /** Formule combinée (ex. 5 Aquabike + 5 Aquapower) : seconde activité. */
   secondaryActivityId?: number | null;
+  /** Prévente : l'activité est lancée à cette date (AAAA-MM-JJ), l'abonnement commencera alors. */
+  startsOn?: string | null;
+  /** Nouveauté à mettre en avant (créée ou sortie depuis moins de 30 jours, ou sortie à venir). */
+  isNew?: boolean;
 }
 
 export interface Subscription {
@@ -131,7 +135,7 @@ export interface CheckoutInfo {
   expiresAtUtc: string | null;
   failureReason: string | null;
   /** « Subscription » : achat d’un abonnement ; « Reservation » : paiement des invités d’une réservation. */
-  kind: 'Subscription' | 'Reservation';
+  kind: 'Subscription' | 'Reservation' | 'SingleSession';
   sessionStartsAtUtc: string | null;
   sessionDurationMinutes: number | null;
 }

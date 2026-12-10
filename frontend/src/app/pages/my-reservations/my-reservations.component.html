@@ -21,7 +21,7 @@
     <section class="activity-filter" aria-label="Filtrer les réservations par activité">
       <h2>Filtrer par activité</h2>
       <div class="activity-filter-options">
-        @for (activityOption of activityFilters; track activityOption.slug) {
+        @for (activityOption of activityFilters(); track activityOption.slug) {
           <button
             class="activity-filter-button"
             [class.selected]="isActivitySelected(activityOption.slug)"

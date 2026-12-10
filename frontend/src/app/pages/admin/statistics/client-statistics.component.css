@@ -1,0 +1,58 @@
+.client-search { position: relative; }
+.search-field { display: grid; gap: 6px; color: #405b62; font-weight: 600; }
+.search-field input { min-height: 46px; padding: 0 14px; border: 1px solid #c9dcdf; border-radius: 8px; font: inherit; font-weight: 400; }
+.search-field input:focus { outline: 2px solid #087e98; outline-offset: 1px; }
+.hint { margin: 10px 0; color: #60787d; }
+.results { display: grid; gap: 4px; margin: 10px 0; padding: 0; list-style: none; }
+.results button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; font: inherit; cursor: pointer; }
+.results button:hover, .results button:focus-visible { background: #eef6f7; }
+.results strong, .results small { display: block; }
+.results small { color: #60787d; }
+.avatar { display: inline-grid; flex: none; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: #dff2f3; color: #087e98; font-weight: 700; }
+.avatar.big { width: 56px; height: 56px; font-size: 1.2rem; }
+
+.client-head { display: grid; grid-template-columns: 1fr auto; gap: 16px 24px; align-items: start; }
+.identity { display: flex; gap: 16px; align-items: center; }
+.identity h2 { margin: 0 0 6px; }
+.contact { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; }
+.contact li { display: inline-flex; align-items: center; gap: 5px; color: #405b62; }
+.contact .material-symbols-outlined { color: #087e98; font-size: 19px; }
+.contact a { color: #087e98; font-weight: 600; }
+.close { justify-self: end; grid-column: 2; grid-row: 1; }
+.facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; grid-column: 1 / -1; }
+.facts dt { color: #60787d; font-size: .85rem; }
+.facts dd { margin: 2px 0 0; color: #123849; font-weight: 700; }
+.facts dd small { margin-left: 6px; color: #60787d; font-weight: 400; }
+.facts.inline { margin-bottom: 16px; }
+.link { padding: 0; border: 0; background: none; color: #087e98; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.unit { font-size: 1rem; font-weight: 600; color: #60787d; }
+
+.insights { display: grid; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.insights li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid; border-radius: 10px; color: #123849; }
+.insights li[data-tone="warn"] { border-color: #f0d68a; background: #fff8e6; }
+.insights li[data-tone="info"] { border-color: #cfe4e8; background: #f3fafb; }
+.insights li[data-tone="good"] { border-color: #bfe5d4; background: #eefaf4; }
+.insights .material-symbols-outlined { color: #087e98; }
+.insights li[data-tone="warn"] .material-symbols-outlined { color: #9a6700; }
+.insights li[data-tone="good"] .material-symbols-outlined { color: #1b7a52; }
+
+.subscription-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.subscription-timeline li { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(140px, 220px) 80px; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid #edf2f1; }
+.subscription-timeline .when { color: #60787d; font-size: .9rem; }
+.subscription-timeline .what small { display: block; color: #60787d; }
+.usage { display: grid; gap: 4px; }
+.usage small { color: #60787d; }
+.usage-track { height: 8px; border-radius: 4px; background: #edf4f5; overflow: hidden; }
+.usage-track span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #257de0; }
+.state { justify-self: end; padding: 3px 10px; border-radius: 999px; background: #edf4f5; color: #405b62; font-size: .82rem; font-weight: 600; }
+li[data-state="Active"] .state { background: #e7f7ef; color: #1b7a52; }
+li[data-state="Upcoming"] .state { background: #e8f1fc; color: #1d5fa8; }
+li[data-state="Exhausted"] .state { background: #fff4d6; color: #7a5300; }
+
+@media (max-width: 700px) {
+  .client-head { grid-template-columns: 1fr; }
+  .close { grid-column: 1; grid-row: auto; justify-self: start; }
+  .subscription-timeline li { grid-template-columns: 1fr auto; }
+  .subscription-timeline .when { grid-column: 1 / -1; }
+  .usage { grid-column: 1; }
+}

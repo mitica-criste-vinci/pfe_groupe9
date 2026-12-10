@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../config/api-url';
-import { AdminStatistics } from '../models/admin-statistics.models';
+import { AdminStatistics, ClientStatistics } from '../models/admin-statistics.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminStatisticsService {
@@ -16,5 +16,9 @@ export class AdminStatisticsService {
       ? params
       : params.set('activityId', activityId);
     return this.http.get<AdminStatistics>(this.url, { params: filteredParams });
+  }
+
+  getClientStatistics(userId: string) {
+    return this.http.get<ClientStatistics>(`${this.url}/clients/${encodeURIComponent(userId)}`);
   }
 }

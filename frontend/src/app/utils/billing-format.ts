@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { PaymentMethod, PaymentStatus } from '../models/billing.models';
-import { activityPages } from '../config/activities';
+import { PaymentMethod, PaymentStatus, Plan } from '../models/billing.models';
+import { activityById, activityPages } from '../config/activities';
 
 const euro = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR' });
 const euroRound = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -14,6 +14,12 @@ export function money(cents: number | null | undefined): string {
 
 export function formatDate(iso: string | null | undefined): string {
   return iso ? longDate.format(new Date(iso)) : '—';
+}
+
+/** Date (AAAA-MM-JJ) encore à venir, sinon null : lancement d'une activité, mise en vente d'une formule. */
+export function futureDate(date: string | null | undefined): string | null {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' });
+  return date && date > today ? date : null;
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
@@ -42,11 +48,19 @@ export const statusLabels: Record<PaymentStatus, string> = {
   Paid: 'Payé',
   Failed: 'Refusé',
   Cancelled: 'Annulé',
-  Expired: 'Expiré'
+  Expired: 'Expiré',
+  Refunded: 'Remboursé'
 };
 
 export function activitySlug(activityId: number): string | undefined {
-  return activityPages.find(activity => activity.id === activityId)?.slug;
+  return activityPages().find(activity => activity.id === activityId)?.slug;
+}
+
+/** Ancre de la section d’un combiné sur la page Abonnements, ex. « combine-aquabike-aquapower ». */
+export function comboAnchor(activityId: number, secondaryActivityId: number): string {
+  // Même ancre quel que soit l'ordre des deux activités : un combiné A + B est aussi B + A.
+  const [first, second] = [activityId, secondaryActivityId].sort((a, b) => a - b);
+  return `combine-${activitySlug(first) ?? first}-${activitySlug(second) ?? second}`;
 }
 
 export function apiError(error: unknown, fallback = 'Une erreur est survenue. Réessayez dans un instant.'): string {
@@ -68,3 +82,19 @@ export const adjustmentReasonLabels: Record<string, string> = {
 };
 
 export const manualReasons = ['KinelineCancellation', 'MedicalCertificate', 'Goodwill', 'Correction', 'Other'] as const;
+
+/**
+ * Phrase d'accroche d'un nouveau combiné (formules d'une même paire d'activités),
+ * ex. « Regardez notre nouvelle formule : combinez Aquapower et Aquagym… ».
+ */
+export function comboPitch(plans: Plan[], withLaunch = true): string {
+  const cheapest = [...plans].sort((a, b) => a.priceCents - b.priceCents)[0];
+  const first = activityById(cheapest.activityId)?.name ?? '';
+  const second = activityById(cheapest.secondaryActivityId)?.name ?? '';
+  const half = cheapest.creditsGranted / 2;
+  let text = `Regardez notre nouvelle formule : combinez ${first} et ${second} avec un seul abonnement, `
+    + `par exemple ${half} séance${half > 1 ? 's' : ''} de chaque pour ${money(cheapest.priceCents)}.`;
+  const launch = withLaunch ? futureDate(cheapest.startsOn) : null;
+  if (launch) text += ` Disponible à partir du ${formatDate(launch)}, déjà en prévente.`;
+  return text;
+}

@@ -21,8 +21,7 @@ export class SiteHeaderComponent {
   readonly activities = activityPages;
   readonly auth = inject(AuthService);
   readonly notifications = inject(NotificationService);
-  readonly isManager = computed(() => this.auth.user()?.roles.includes('Gestionnaire') ?? false);
-  readonly isStaff = computed(() => this.auth.user()?.roles.some(role => role === 'Etudiant' || role === 'Gestionnaire') ?? false);
+  readonly isStaff = this.auth.isStaff;
   /** Menu replié des petits écrans. */
   readonly menuOpen = signal(false);
   readonly showClientLinks = computed(() => !this.isStaff() && this.auth.user()?.roles.includes('Client') === true);

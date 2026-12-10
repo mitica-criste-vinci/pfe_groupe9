@@ -9,7 +9,7 @@ import {
 } from '../../../models/billing.models';
 import { BillingService } from '../../../services/billing.service';
 import {
-  activitySlug, apiError, daysLeft, formatDate, formatDateTime, methodLabels, money, statusLabels
+  activitySlug, apiError, comboAnchor, daysLeft, formatDate, formatDateTime, methodLabels, money, statusLabels
 } from '../../../utils/billing-format';
 import {
   RequestExtensionDialogComponent, RequestExtensionDialogData, RequestExtensionDialogResult
@@ -43,6 +43,7 @@ export class MySubscriptionsComponent {
   readonly methodLabels = methodLabels;
   readonly statusLabels = statusLabels;
   readonly activitySlug = activitySlug;
+  readonly comboAnchor = comboAnchor;
 
   // Abonnement en cours d’abord, puis l’abonnement anticipé qui le suivra.
   readonly active = computed(() => (this.overview()?.subscriptions ?? [])
@@ -60,7 +61,7 @@ export class MySubscriptionsComponent {
   readonly comboPurchases = computed(() => (this.overview()?.purchase ?? []).filter(item => !!item.secondaryActivityId));
 
   comboName(item: PurchaseAvailability): string {
-    const name = (id: number | null | undefined) => this.activityPages.find(page => page.id === id)?.name ?? '';
+    const name = (id: number | null | undefined) => this.activityPages().find(page => page.id === id)?.name ?? '';
     return `${name(item.activityId)} + ${name(item.secondaryActivityId)}`;
   }
 
@@ -70,7 +71,7 @@ export class MySubscriptionsComponent {
   }
 
   activityName(id: number): string {
-    return this.activityPages.find(page => page.id === id)?.name ?? '';
+    return this.activityPages().find(page => page.id === id)?.name ?? '';
   }
 
   constructor() {

@@ -13,7 +13,7 @@ const tabKey = (activityId: number, secondaryActivityId?: number | null) => `${a
 import { AuthService } from '../../services/auth.service';
 import { BillingService } from '../../services/billing.service';
 import {
-  activitySlug, apiError, formatDate, formatDateTime, methodLabels, money, validityLabel
+  apiError, formatDate, formatDateTime, methodLabels, money, validityLabel
 } from '../../utils/billing-format';
 
 type DeskMethod = 'Cash' | 'Card' | 'QrCode';
@@ -63,7 +63,6 @@ export class DeskComponent {
   readonly formatDateTime = formatDateTime;
   readonly validityLabel = validityLabel;
   readonly methodLabels = methodLabels;
-  readonly activitySlug = activitySlug;
 
   readonly isManager = computed(() => this.auth.user()?.roles.includes('Gestionnaire') ?? false);
   readonly staffName = computed(() => this.auth.user()?.firstName ?? '');

@@ -62,3 +62,4 @@ a:focus-visible, button:focus-visible { outline: 3px solid #f3a83b; outline-offs
   .session { padding: 2rem 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .pool-bubbles, .pool-bubbles-left { display: none; }
 }
+.soon { display: inline-block; margin: 4px 0 12px; padding: 8px 14px; border-radius: 12px; background: #fff4d6; color: #6b4900; font-weight: 600; }

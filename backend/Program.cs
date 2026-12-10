@@ -97,6 +97,7 @@ builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(Paym
 builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<IBillingService, BillingService>();
 builder.Services.AddScoped<IDeskAccountService, DeskAccountService>();
+builder.Services.AddScoped<ScheduleManagementService>();
 builder.Services.AddScoped<ISubscriptionManagementService, SubscriptionManagementService>();
 builder.Services.AddScoped<ISubscriptionExtensionRequestsService, SubscriptionExtensionRequestsService>();
 builder.Services.AddHostedService<SessionGenerationWorker>();
@@ -108,6 +109,13 @@ var app = builder.Build();
 app.UseCors(angularDev);
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Docker Compose : la base démarre vide, l'API applique elle-même les migrations EF Core.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+}
 
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
 await CatalogSeeder.EnsureCatalogAsync(app.Services);

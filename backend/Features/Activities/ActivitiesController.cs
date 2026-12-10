@@ -11,7 +11,7 @@ public class ActivitiesController(IActivityService activityService) : Controller
     [HttpGet]
     public async Task<IActionResult> GetActivities(CancellationToken ct)
     {
-        return Ok(activityService.GetActivities(ct));
+        return Ok(await activityService.GetActivities(ct));
     }
 
     [HttpGet("{activityId}")]

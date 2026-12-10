@@ -1,27 +1,45 @@
-<h2 class="dialog-title" mat-dialog-title>{{ editing ? 'Modifier la formule' : 'Nouvelle formule' }} · {{ data.activityName }}</h2>
+<h2 class="dialog-title" mat-dialog-title>{{ title() }}</h2>
 <mat-dialog-content class="dialog-content">
   @if (locked) {
     <p class="info">Cette formule a déjà été vendue {{ data.plan?.soldCount }} fois : le nombre de séances et la durée sont figés pour ne pas modifier les abonnements en cours. Le nouveau prix s’appliquera aux prochaines ventes.</p>
   }
 
-  <label class="combo-field">
-    <span>Combiner avec</span>
-    <select [value]="secondaryActivityId() ?? ''" (change)="secondaryActivityId.set(secondaryFrom($event))" [disabled]="locked">
-      <option value="">Aucune (formule {{ data.activityName }} seule)</option>
-      @for (activity of data.otherActivities; track activity.id) {
-        <option [value]="activity.id" [selected]="activity.id === secondaryActivityId()">{{ activity.name }}</option>
+  @if (isCombo) {
+    <div class="combo-field">
+      @if (pairEditable) {
+        <div class="pair">
+          <label><span>Première activité</span>
+            <select (change)="primaryActivityId.set(idFrom($event))">
+              <option value="">Choisir…</option>
+              @for (activity of data.combo!.activities; track activity.id) {
+                <option [value]="activity.id" [selected]="activity.id === primaryActivityId()">{{ activity.name }}</option>
+              }
+            </select>
+          </label>
+          <span class="plus" aria-hidden="true">+</span>
+          <label><span>Seconde activité</span>
+            <select (change)="secondaryActivityId.set(idFrom($event))">
+              <option value="">Choisir…</option>
+              @for (activity of data.combo!.activities; track activity.id) {
+                <option [value]="activity.id" [selected]="activity.id === secondaryActivityId()" [disabled]="activity.id === primaryActivityId()">{{ activity.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
       }
-    </select>
-    @if (secondaryActivityId()) {
-      <small>Formule combinée : {{ credits() / 2 }} séances {{ data.activityName }} + {{ credits() / 2 }} séances {{ secondaryName() }}. Un client ne peut pas avoir en même temps un combiné et un abonnement de l’une de ces activités.</small>
-    }
-    @if (oddCombo()) { <small class="error">Choisissez un nombre de séances pair pour un combiné.</small> }
-  </label>
+      @if (!pairMissing()) {
+        <small>{{ credits() / 2 }} séances {{ primaryName() }} + {{ credits() / 2 }} séances {{ secondaryName() }}. Un client ne peut pas avoir en même temps un combiné et un abonnement de l’une de ces activités.</small>
+      } @else if (pairEditable) {
+        <small>Choisissez deux activités différentes.</small>
+      }
+      @if (oddCombo()) { <small class="error">Choisissez un nombre de séances pair pour un combiné.</small> }
+    </div>
+  }
 
   <div class="grid">
     <mat-form-field appearance="outline">
       <mat-label>Nombre de séances</mat-label>
-      <input matInput type="number" min="1" max="200" [value]="credits()" (input)="credits.set(num($event))" [disabled]="locked">
+      <input matInput type="number" min="2" max="200" [value]="credits()" (input)="credits.set(num($event))" [disabled]="locked">
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Validité (semaines)</mat-label>
@@ -42,6 +60,14 @@
       <mat-hint><button type="button" class="link" (click)="useSuggestedName()">Utiliser « {{ suggestedName() }} »</button></mat-hint>
     }
   </mat-form-field>
+
+  <label class="sale-date">
+    <span>{{ isCombo ? 'Sortie du combiné (laisser vide : tout de suite)' : 'En vente à partir du (laisser vide : tout de suite)' }}</span>
+    <input type="date" [min]="today" [value]="availableFrom()" (input)="availableFrom.set(text($event))">
+    @if (isCombo && availableFrom() > today) {
+      <small>Avant cette date, le combiné est annoncé aux clients et déjà en prévente : les abonnements commencent le jour de sa sortie.</small>
+    }
+  </label>
 
   <mat-slide-toggle [checked]="isActive()" (change)="isActive.set($event.checked)">
     {{ isActive() ? 'En vente (visible sur le site et à la caisse)' : 'Retirée de la vente' }}

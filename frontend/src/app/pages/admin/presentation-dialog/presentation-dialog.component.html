@@ -1,0 +1,85 @@
+<h2 class="dialog-title" mat-dialog-title>Page de présentation · {{ data.activityName }}</h2>
+<mat-dialog-content class="dialog-content">
+  <p class="info">
+    Composez librement la page « Présentation » de l’activité : un titre, une accroche, puis deux colonnes de blocs
+    affichés dans l’ordre. Les horaires de la semaine s’affichent automatiquement en dessous.
+  </p>
+  <p class="info draft-info">
+    @if (data.hasDraft) { <strong>Vous reprenez votre brouillon, pas encore publié.</strong> }
+    @else { <strong>Vous partez de la page actuelle.</strong> }
+    Vos changements restent un brouillon, que vous seul voyez en aperçu.
+    @if (data.isActive) { Les clients gardent la page publiée tant que vous ne cliquez pas sur « Publier ». }
+    @else { L’activité est fermée : les clients ne voient pas sa page. Ouvrez-la quand la page est prête. }
+  </p>
+
+  <div class="head-fields">
+    <label>
+      <span>Titre</span>
+      <input type="text" maxlength="120" [value]="title()" (input)="title.set(text($event))" [placeholder]="defaultTitle()">
+    </label>
+    <label>
+      <span>Accroche (une ligne par phrase, 4 au maximum)</span>
+      <textarea rows="2" [value]="tagline()" (input)="tagline.set(text($event))" placeholder="Ex. Tonifiez votre corps sans douleur, dans la bonne humeur."></textarea>
+    </label>
+  </div>
+
+  <div class="columns">
+    @for (column of columns; track column.key) {
+      <section class="column">
+        <h3>{{ column.label }}</h3>
+        @for (block of blocks()[column.key]; track block.id; let i = $index, last = $last) {
+          <article class="block" [attr.data-kind]="block.kind">
+            <header>
+              <strong>{{ label(block.kind) }}</strong>
+              <span class="tools">
+                <button type="button" (click)="move(column.key, i, -1)" [disabled]="i === 0" aria-label="Monter">↑</button>
+                <button type="button" (click)="move(column.key, i, 1)" [disabled]="last" aria-label="Descendre">↓</button>
+                <button type="button" (click)="switchColumn(column.key, block.id)" [attr.aria-label]="column.key === 'left' ? 'Passer à droite' : 'Passer à gauche'">{{ column.key === 'left' ? '→' : '←' }}</button>
+                <button type="button" class="danger" (click)="remove(column.key, block.id)" aria-label="Supprimer le bloc">✕</button>
+              </span>
+            </header>
+            @switch (block.kind) {
+              @case ('divider') { <p class="divider-preview" aria-hidden="true">〰</p> }
+              @case ('list') {
+                <textarea rows="4" [value]="block.items" (input)="set(column.key, block.id, { items: text($event) })" placeholder="Un élément par ligne"></textarea>
+                <span class="style-choice">
+                  <label><input type="radio" [name]="'style-' + block.id" [checked]="block.style === 'bullets'" (change)="set(column.key, block.id, { style: 'bullets' })"> Puces</label>
+                  <label><input type="radio" [name]="'style-' + block.id" [checked]="block.style === 'pills'" (change)="set(column.key, block.id, { style: 'pills' })"> Étiquettes</label>
+                </span>
+              }
+              @case ('h2') { <input type="text" maxlength="200" [value]="block.text" (input)="set(column.key, block.id, { text: text($event) })" placeholder="Intertitre"> }
+              @case ('eyebrow') { <input type="text" maxlength="200" [value]="block.text" (input)="set(column.key, block.id, { text: text($event) })" placeholder="Ex. La séance • 45 min"> }
+              @default {
+                <textarea [rows]="block.kind === 'p' ? 4 : 2" maxlength="2000" [value]="block.text" (input)="set(column.key, block.id, { text: text($event) })"></textarea>
+              }
+            }
+          </article>
+        } @empty {
+          <p class="empty">Colonne vide.</p>
+        }
+
+        @if (adding() === column.key) {
+          <div class="kinds">
+            @for (item of blockKinds; track item.kind) {
+              <button type="button" (click)="add(column.key, item.kind)" [title]="item.hint">{{ item.label }}</button>
+            }
+            <button type="button" class="cancel" (click)="adding.set(null)">Annuler</button>
+          </div>
+        } @else {
+          <button type="button" class="add" (click)="adding.set(column.key)">+ Ajouter un bloc</button>
+        }
+      </section>
+    }
+  </div>
+
+  @for (message of errors(); track message) { <p class="error">{{ message }}</p> }
+</mat-dialog-content>
+<mat-dialog-actions class="actions">
+  <button mat-button type="button" (click)="restoreDefault()">Repartir de la page par défaut</button>
+  @if (data.hasDraft) { <button mat-button type="button" class="reset" (click)="discard()">Abandonner le brouillon</button> }
+  <span class="spacer"></span>
+  <button mat-button type="button" mat-dialog-close>Annuler</button>
+  <button mat-stroked-button type="button" [disabled]="errors().length > 0" (click)="save('draft')">Enregistrer le brouillon</button>
+  <button mat-stroked-button type="button" [disabled]="errors().length > 0" (click)="save('preview')">Aperçu</button>
+  <button mat-flat-button type="button" [disabled]="errors().length > 0" (click)="save('publish')">Publier</button>
+</mat-dialog-actions>

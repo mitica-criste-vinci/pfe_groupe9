@@ -7,11 +7,13 @@
     <a routerLink="/">Toutes les activités</a>
     <p>{{ activity.name }}</p>
     <nav [attr.aria-label]="'Rubriques ' + activity.name">
-      @for (link of links; track link.path) {
+      @for (link of links(); track link.path) {
         <a [routerLink]="link.path" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
            ariaCurrentWhenActive="page" (isActiveChange)="linkActiveChange(link.path, $event)">{{ link.label }}</a>
       }
-      <a routerLink="/abonnements" [fragment]="plansFragment">Abonnements</a>
+      @if (!isStaff()) {
+        <a routerLink="/abonnements" [fragment]="plansFragment">Abonnements</a>
+      }
     </nav>
   </header>
   <router-outlet />

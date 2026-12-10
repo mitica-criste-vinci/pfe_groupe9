@@ -4,8 +4,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { WeeklyScheduleComponent } from '../../components/weekly-schedule/weekly-schedule.component';
-import { ActivityPage, Presentation } from '../../config/activities';
+import { ActivityPage, Presentation, withArticle } from '../../config/activities';
 import { ActivitiesService } from '../../services/activities.service';
+import { formatDate, futureDate } from '../../utils/billing-format';
 
 @Component({
   imports: [NgTemplateOutlet, RouterLink, WeeklyScheduleComponent],
@@ -13,8 +14,13 @@ import { ActivitiesService } from '../../services/activities.service';
   styleUrl: './activity-landing.component.css'
 })
 export class ActivityLandingComponent {
-  readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage;
+  // Page publique, ou aperçu du gestionnaire (brouillon, activité fermée).
+  private readonly data = inject(ActivatedRoute).snapshot.data;
+  readonly activity = (this.data['activity'] ?? this.data['preview']?.page) as ActivityPage;
   readonly presentation: Presentation = this.activity.presentation;
+  readonly withArticle = withArticle;
+  readonly futureDate = futureDate;
+  readonly formatDate = formatDate;
   private readonly service = inject(ActivitiesService);
   readonly retry = new Subject<void>();
   readonly state = toSignal(this.retry.pipe(

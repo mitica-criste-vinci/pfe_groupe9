@@ -1,0 +1,8 @@
+.dialog-title { margin-bottom: 0; color: #123849; font-family: 'Manrope', sans-serif; }
+.dialog-content { display: grid; gap: 14px; min-width: min(480px, calc(100vw - 80px)); padding-top: 8px; line-height: 1.5; }
+.info { margin: 0; padding: 12px 14px; border-radius: 10px; background: #eef7f8; color: #24505a; font-size: .92rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+label { display: grid; gap: 6px; }
+label span { color: #24505a; font-size: .9rem; font-weight: 600; }
+select, input { min-height: 44px; padding: 8px 12px; border: 1px solid #b9cfd2; border-radius: 8px; background: #fff; font: inherit; }
+@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }

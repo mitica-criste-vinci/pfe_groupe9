@@ -1,0 +1,71 @@
+<h2 class="dialog-title" mat-dialog-title>Nouvelle activité</h2>
+<mat-dialog-content class="dialog-content">
+  <p class="info">
+    Une activité est proposée aux clients dès sa création : elle apparaît dans le menu, le calendrier, la page des abonnements et à la caisse.
+    Avec une date de lancement, elle est d’abord annoncée : ses abonnements sont déjà en vente et commencent ce jour-là.
+    Elle doit donc avoir <strong>au moins une formule</strong> et <strong>au moins une séance par semaine</strong>.
+  </p>
+
+  <section>
+    <h3>1. Présentation</h3>
+    <label>
+      <span>Nom</span>
+      <input type="text" maxlength="60" [value]="name()" (input)="name.set(text($event))" placeholder="Ex. Pilates Reformer">
+    </label>
+    <label>
+      <span>Accroche (accueil et page des abonnements)</span>
+      <input type="text" maxlength="200" [value]="summary()" (input)="summary.set(text($event))"
+             placeholder="Ex. Du Pilates sur machine pour renforcer le corps en douceur.">
+    </label>
+    <label>
+      <span>Description (page de l’activité)</span>
+      <textarea rows="3" maxlength="1000" [value]="description()" (input)="description.set(text($event))"
+                placeholder="Déroulement d’une séance, public visé, matériel…"></textarea>
+    </label>
+    <label>
+      <span>Lancement (laisser vide : disponible tout de suite)</span>
+      <input type="date" [min]="today" [value]="startsOn()" (input)="startsOn.set(text($event))">
+    </label>
+  </section>
+
+  <section>
+    <h3>2. Formules <small>au moins une</small></h3>
+    @for (plan of plans(); track $index; let i = $index) {
+      <div class="row plan-row" [class.error]="planErrors()[i]">
+        <label><span>Séances</span><input type="number" min="2" max="200" [value]="plan.credits" (input)="setPlan(i, { credits: num($event) })"></label>
+        <label><span>Validité (semaines)</span><input type="number" min="0.5" max="104" step="0.5" [value]="plan.weeks" (input)="setPlan(i, { weeks: num($event) })"></label>
+        <label><span>Prix (€)</span><input type="number" min="1" step="0.5" [value]="plan.price" (input)="setPlan(i, { price: num($event) })"></label>
+        <button type="button" class="remove" (click)="removePlan(i)" [disabled]="plans().length === 1" aria-label="Retirer cette formule">✕</button>
+        <small class="hint">« {{ planName(plan) }} » · soit {{ perSession(plan) }} la séance</small>
+      </div>
+    }
+    <button type="button" class="add" (click)="addPlan()">+ Ajouter une formule</button>
+  </section>
+
+  <section>
+    <h3>3. Horaire de la semaine <small>au moins un créneau</small></h3>
+    @for (slot of slots(); track $index; let i = $index) {
+      <div class="row slot-row" [class.error]="slotErrors()[i]">
+        <label>
+          <span>Jour</span>
+          <select [value]="slot.day" (change)="setSlot(i, { day: num($event) })">
+            @for (item of weekDays; track item.value) {
+              <option [value]="item.value" [selected]="item.value === slot.day">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+        <label><span>Heure</span><input type="time" [value]="slot.time" (input)="setSlot(i, { time: text($event) })"></label>
+        <label><span>Durée (min)</span><input type="number" min="15" max="240" step="5" [value]="slot.duration" (input)="setSlot(i, { duration: num($event) })"></label>
+        <label><span>Places</span><input type="number" min="1" max="100" [value]="slot.capacity" (input)="setSlot(i, { capacity: num($event) })"></label>
+        <label class="coach"><span>Coach</span><input type="text" maxlength="80" [value]="slot.coach" (input)="setSlot(i, { coach: text($event) })" placeholder="Facultatif"></label>
+        <button type="button" class="remove" (click)="removeSlot(i)" [disabled]="slots().length === 1" aria-label="Retirer ce créneau">✕</button>
+      </div>
+    }
+    @if (duplicateSlot()) { <p class="error-text">Deux créneaux tombent le même jour à la même heure.</p> }
+    <button type="button" class="add" (click)="addSlot()">+ Ajouter un créneau</button>
+  </section>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Annuler</button>
+  <button mat-flat-button type="button" [disabled]="invalid()" (click)="save()">Créer l’activité</button>
+</mat-dialog-actions>

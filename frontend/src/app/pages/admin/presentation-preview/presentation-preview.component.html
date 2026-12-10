@@ -1,0 +1,28 @@
+<aside class="preview-bar" aria-label="Aperçu">
+  <div class="preview-text">
+    <strong>Aperçu · {{ activity.name }}</strong>
+    <span>
+      @if (preview.isDraft) { Brouillon non publié, visible seulement par vous. }
+      @else { Page publiée. }
+      @if (!preview.isActive) { L’activité est fermée : les clients ne voient pas encore cette page. }
+      @else if (preview.isDraft) { Les clients voient toujours l’ancienne page. }
+    </span>
+  </div>
+  <div class="preview-actions">
+    <a routerLink="/admin/catalogue">← Retour au catalogue</a>
+    @if (preview.isDraft) {
+      <button type="button" (click)="publish()" [disabled]="publishing()">
+        {{ publishing() ? 'Publication…' : 'Publier ce brouillon' }}
+      </button>
+    }
+  </div>
+</aside>
+
+<div class="activity-shell on-presentation">
+  <img class="header-water" src="/assets/vague-presentation.svg" alt="" aria-hidden="true">
+  <header class="activity-header">
+    <span class="fake-link">Toutes les activités</span>
+    <p>{{ activity.name }}</p>
+  </header>
+  <router-outlet />
+</div>

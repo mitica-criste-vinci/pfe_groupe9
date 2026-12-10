@@ -33,12 +33,21 @@
         </div>
         @if (isReservation()) {
           <h1>Paiement réussi&nbsp;!</h1>
-          <p class="big">Vos invités sont validés : votre réservation <strong>{{ info()?.activityName }}</strong> est confirmée.</p>
+          @if (isSingleSession()) {
+            <p class="big">Votre séance <strong>{{ info()?.activityName }}</strong> est payée : votre réservation est confirmée.</p>
+          } @else {
+            <p class="big">Vos invités sont validés : votre réservation <strong>{{ info()?.activityName }}</strong> est confirmée.</p>
+          }
           @if (info(); as i) {
             <div class="mini-card">
               <span>{{ i.activityName }} · {{ sessionLabel(i) }}</span>
-              <strong>{{ i.creditsGranted + 1 }} places</strong>
-              <span>vous et {{ i.creditsGranted === 1 ? 'votre invité' : 'vos ' + i.creditsGranted + ' invités' }}</span>
+              @if (isSingleSession()) {
+                <strong>{{ i.creditsGranted }} place{{ i.creditsGranted > 1 ? 's' : '' }}</strong>
+                <span>séance à l’unité</span>
+              } @else {
+                <strong>{{ i.creditsGranted + 1 }} places</strong>
+                <span>vous et {{ i.creditsGranted === 1 ? 'votre invité' : 'vos ' + i.creditsGranted + ' invités' }}</span>
+              }
             </div>
           }
         } @else if (isQr()) {
@@ -99,10 +108,14 @@
               <dl>
                 <div><dt>Séance</dt><dd>{{ i.activityName }} · {{ sessionLabel(i) }}</dd></div>
                 <div><dt>Formule</dt><dd>À l’unité · {{ money(i.amountCents / i.creditsGranted) }} par personne</dd></div>
-                <div><dt>Invités</dt><dd>{{ i.creditsGranted }}</dd></div>
+                <div><dt>{{ isSingleSession() ? 'Places' : 'Invités' }}</dt><dd>{{ i.creditsGranted }}</dd></div>
                 <div><dt>Réservé par</dt><dd>{{ i.clientDisplayName }}</dd></div>
               </dl>
-              <p class="note">Votre place est réservée avec votre abonnement. Celles de vos invités sont validées dès que ce paiement est reçu.</p>
+              @if (isSingleSession()) {
+                <p class="note">Votre place est gardée le temps du paiement et confirmée dès qu’il est reçu. Non remboursable si vous annulez : seule une annulation du cours par Kinéline est remboursée.</p>
+              } @else {
+                <p class="note">Votre place est réservée avec votre abonnement. Celles de vos invités sont validées dès que ce paiement est reçu.</p>
+              }
             } @else {
             <dl>
               <div><dt>Formule</dt><dd>{{ i.activityName }} · {{ i.planName }}</dd></div>

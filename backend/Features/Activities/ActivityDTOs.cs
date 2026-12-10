@@ -3,7 +3,12 @@ namespace Kineline.Api.Data.DTOs;
 public sealed record ActivityDto(
     int Id,
     string Name,
-    bool IsActive
+    string Slug,
+    string Summary,
+    string Description,
+    bool IsActive,
+    DateOnly? StartsOn = null,
+    PresentationDto? Presentation = null
 );
 
 public sealed record ActivityScheduleDto(
@@ -19,7 +24,11 @@ public sealed record ActivityScheduleDto(
 public sealed record ActivityFullDto(
     int Id,
     string Name,
+    string Slug,
+    string Summary,
+    string Description,
     bool IsActive,
-    ICollection<ActivityScheduleDto> Schedules
-    // ICollection<SubscriptionPlan> SubscriptionPlans
+    ICollection<ActivityScheduleDto> Schedules,
+    DateOnly? StartsOn = null,
+    PresentationDto? Presentation = null
 );

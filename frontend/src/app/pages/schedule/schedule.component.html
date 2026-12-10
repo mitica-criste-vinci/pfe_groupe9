@@ -26,7 +26,7 @@
     @if (!activity) {
       <div class="activity-filter" role="group" aria-label="Filtrer par activité">
         <button type="button" [attr.aria-pressed]="activityFilter() === null" (click)="filterBy(null)">Toutes</button>
-        @for (item of activities; track item.id) {
+        @for (item of activities(); track item.id) {
           <button type="button" [attr.aria-pressed]="activityFilter() === item.id" (click)="filterBy(item.id)">{{ item.name }}</button>
         }
       </div>
@@ -128,7 +128,9 @@
               @if (!activity) { <span class="activity-name">{{ session.activityName }}</span> }
               <span class="availability">{{ availability(session) }}</span>
             </a>
-            @if (!status) {
+            @if (!status && isStaff()) {
+              <a class="reserve-link" [routerLink]="['/admin/seances', session.id]">Inscrire un client</a>
+            } @else if (!status) {
               <a class="reserve-link" [routerLink]="[session.id, 'reserver']">
                 {{ remainingPlaces(session) === 0 ? 'Liste d’attente' : 'Réserver' }}
               </a>

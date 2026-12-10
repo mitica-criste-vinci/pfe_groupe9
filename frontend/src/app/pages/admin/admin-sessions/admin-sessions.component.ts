@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -53,9 +54,12 @@ export class AdminSessionsComponent {
 
   readonly horizon = horizonDays;
   readonly activities = activityPages;
-  readonly activityId = signal(0);
+  /** Depuis la caisse, `?activite=<id>` ouvre la liste sur l'activité que le client vient d'acheter. */
+  readonly activityId = signal(Number(inject(ActivatedRoute).snapshot.queryParamMap.get('activite')) || 0);
+  /** L'étudiant inscrit et retire des participants ; seul le gestionnaire annule une séance. */
+  readonly isManager = inject(AuthService).isManager;
   readonly date = sessionDate;
-  readonly columns = ['date', 'activity', 'coach', 'places', 'status', 'actions'];
+  readonly columns = ['date', 'activity', 'coach', 'places', 'status', ...(this.isManager() ? ['actions'] : [])];
   private readonly from = localDate.format(new Date());
   private readonly to = addDays(this.from, horizonDays);
   readonly isCancelled = isCancelled;

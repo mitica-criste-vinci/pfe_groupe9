@@ -43,7 +43,10 @@ public static class SubscriptionChain
         DateTimeOffset StoredExpires,
         int ValidityDays,
         int ExtraDays,
-        IReadOnlyDictionary<int, int> Credits)
+        IReadOnlyDictionary<int, int> Credits,
+        // Prévente : un abonnement acheté à la suite ne commence jamais avant le lancement de ses
+        // activités ni la sortie du combiné (voir ActivityLaunch).
+        DateTimeOffset? NotBefore = null)
     {
         public int TotalCredits => Credits.Values.Sum();
         public bool Covers(int activityId) => Credits.ContainsKey(activityId);
@@ -99,6 +102,7 @@ public static class SubscriptionChain
 
         void Open(State state, DateTimeOffset start)
         {
+            if (state.Subscription.NotBefore is { } notBefore && start < notBefore) start = notBefore;
             state.Resolved = true;
             state.Start = start;
             state.Expires = start.AddDays(state.Subscription.ValidityDays + state.Subscription.ExtraDays);
@@ -185,6 +189,14 @@ public static class SubscriptionChain
         reservation.CancelledAtUtc is null || reservation.Status == ReservationStatuses.LateCancelled;
 
     /// <summary>Tous les abonnements actifs du client : un combiné relie deux activités.</summary>
+    /// <summary>Lancement des activités de la formule et sortie d’un combiné : le plus tardif, s’il y en a un.</summary>
+    private static DateTimeOffset? NotBefore(SubscriptionPlan plan)
+    {
+        var dates = new[] { plan.Activity.StartsOn, plan.SecondaryActivity?.StartsOn,
+            plan.SecondaryActivityId is null ? null : plan.AvailableFrom }.OfType<DateOnly>().ToList();
+        return dates.Count == 0 ? null : ActivityLaunch.StartUtc(dates.Max());
+    }
+
     private static async Task<Loaded> Load(ApplicationDbContext db, string userId, bool tracking, CancellationToken ct)
     {
         var subscriptionsQuery = db.ClientSubscriptions
@@ -235,7 +247,8 @@ public static class SubscriptionChain
                     .Where(a => a.ClientSubscriptionId == subscription.Id
                         && a.Kind == AdjustmentKinds.Credits
                         && a.Reason != AdjustmentReasons.ReservationCancelled)
-                    .Sum(a => a.CreditsDelta))))
+                    .Sum(a => a.CreditsDelta)),
+                NotBefore(subscription.SubscriptionPlan)))
             .ToList();
 
         return new Loaded(subscriptions, chain, reservations);

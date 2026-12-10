@@ -1,0 +1,145 @@
+<mat-card class="filter-card client-search" appearance="outlined">
+  <label class="search-field">
+    <span>Rechercher un client</span>
+    <input type="search" autocomplete="off" placeholder="Nom, prénom ou e-mail" [value]="search()" (input)="onSearch($any($event.target).value)">
+  </label>
+  @if (searching()) { <p class="hint">Recherche…</p> }
+  @if (results().length) {
+    <ul class="results">
+      @for (client of results(); track client.userId) {
+        <li>
+          <button type="button" (click)="pick(client)">
+            <span class="avatar" aria-hidden="true">{{ client.firstName[0] }}{{ client.lastName[0] }}</span>
+            <span><strong>{{ client.lastName }} {{ client.firstName }}</strong><small>{{ client.email }}</small></span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (search().trim().length >= 2 && !searching()) {
+    <p class="hint">Aucun client trouvé.</p>
+  }
+</mat-card>
+
+@if (error()) { <p class="error-message" role="alert">{{ error() }}</p> }
+
+@if (loading() && !stats()) {
+  <p class="loading-message" role="status">Chargement du client…</p>
+} @else if (stats(); as s) {
+  <mat-card class="detail-card wide client-head" appearance="outlined">
+    <div class="identity">
+      <span class="avatar big" aria-hidden="true">{{ s.firstName[0] }}{{ s.lastName[0] }}</span>
+      <div>
+        <h2>{{ s.firstName }} {{ s.lastName }}</h2>
+        <ul class="contact">
+          <li>
+            <span class="material-symbols-outlined" aria-hidden="true">call</span>
+            @if (s.phoneNumber) { <a [href]="'tel:' + telLink(s.phoneNumber)">{{ s.phoneNumber }}</a> } @else { <em>Pas de téléphone</em> }
+          </li>
+          <li><span class="material-symbols-outlined" aria-hidden="true">mail</span><a [href]="'mailto:' + s.email">{{ s.email }}</a></li>
+          <li><span class="material-symbols-outlined" aria-hidden="true">badge</span><a [routerLink]="['/admin/clients', s.userId]">Fiche client</a></li>
+        </ul>
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>Client depuis</dt><dd>{{ date(s.firstSeenUtc) }}</dd></div>
+      <div>
+        <dt>Dernière venue</dt>
+        <dd>{{ date(s.lastAttendedUtc) }}@if (daysSince(s.lastAttendedUtc); as d) { <small>il y a {{ d }} j</small> }</dd>
+      </div>
+      <div><dt>Séances à venir</dt><dd>{{ s.upcomingCount }}</dd></div>
+    </dl>
+    <button type="button" class="link close" (click)="clear()">Changer de client</button>
+  </mat-card>
+
+  @if (insights().length) {
+    <ul class="insights">
+      @for (item of insights(); track item.text) {
+        <li [attr.data-tone]="item.tone"><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>{{ item.text }}</li>
+      }
+    </ul>
+  }
+
+  <section class="summary-grid" aria-label="Indicateurs du client">
+    <mat-card class="stat-card" appearance="outlined">
+      <p>Taux de présence</p>
+      <strong>{{ percent(s.attendanceRate) }}</strong>
+      <mat-progress-bar mode="determinate" [value]="s.attendanceRate" />
+      <small>{{ s.presentCount }} présent{{ s.presentCount > 1 ? 's' : '' }} · {{ s.absentCount }} absent{{ s.absentCount > 1 ? 's' : '' }}@if (s.unmarkedCount) { · {{ s.unmarkedCount }} non encodé{{ s.unmarkedCount > 1 ? 's' : '' }} }</small>
+    </mat-card>
+    <mat-card class="stat-card" appearance="outlined">
+      <p>Taux d’absence</p>
+      <strong>{{ percent(s.absenceRate) }}</strong>
+      <small>absent sans avoir annulé, sur les présences encodées</small>
+    </mat-card>
+    <mat-card class="stat-card" appearance="outlined">
+      <p>Annulations</p>
+      <strong>{{ percent(s.cancellationRate) }}</strong>
+      <small>{{ s.cancelledCount }} sur {{ s.reservationCount }} réservations</small>
+    </mat-card>
+    <mat-card class="stat-card" appearance="outlined">
+      <p>Fréquence</p>
+      <strong>{{ s.averageSessionsPerMonth.toLocaleString('fr-BE') }} <span class="unit">séances / mois</span></strong>
+      <small>en moyenne depuis sa première venue</small>
+    </mat-card>
+    <mat-card class="stat-card" appearance="outlined">
+      <p>Abonnements achetés</p>
+      <strong>{{ s.subscriptionCount }}</strong>
+      <small>
+        @if (s.averageDaysBetweenPurchases !== null) { un rachat tous les {{ s.averageDaysBetweenPurchases }} jours en moyenne }
+        @else { pas encore de renouvellement }
+      </small>
+    </mat-card>
+    <mat-card class="stat-card" appearance="outlined">
+      <p>Total dépensé</p>
+      <strong>{{ money(s.totalSpentCents) }}</strong>
+      <small>@if (s.creditsLost) { {{ s.creditsLost }} séance{{ s.creditsLost > 1 ? 's' : '' }} perdue{{ s.creditsLost > 1 ? 's' : '' }} à l’expiration } @else { aucune séance perdue à l’expiration }</small>
+    </mat-card>
+  </section>
+
+  <mat-card class="detail-card wide" appearance="outlined">
+    <h2>Ses 12 derniers mois</h2>
+    <p class="chart-lead">Chaque colonne compte les séances réservées du mois et ce qu’il en est advenu.</p>
+    <app-column-chart [series]="monthSeries" [points]="monthPoints()" caption="Mois" [height]="190" />
+  </mat-card>
+
+  <section class="detail-grid">
+    <mat-card class="detail-card" appearance="outlined">
+      <h2>Ses habitudes</h2>
+      <dl class="facts inline">
+        <div><dt>Jour préféré</dt><dd>{{ weekday(s.favoriteDayOfWeek) }}</dd></div>
+        <div><dt>Créneau préféré</dt><dd>{{ s.favoriteTime ?? '—' }}</dd></div>
+      </dl>
+      <app-bar-list [items]="weekdayItems()" caption="Séances réservées par jour de la semaine" empty="Aucune réservation." />
+    </mat-card>
+    <mat-card class="detail-card" appearance="outlined">
+      <h2>Ses activités</h2>
+      <app-bar-list [items]="activityItems()" caption="Présences par activité" [color]="'#00b894'" empty="Aucune séance terminée." />
+    </mat-card>
+  </section>
+
+  <mat-card class="detail-card wide" appearance="outlined">
+    <h2>Historique des abonnements</h2>
+    @if (s.subscriptions.length) {
+      <ol class="subscription-timeline">
+        @for (sub of s.subscriptions; track sub.id) {
+          <li [attr.data-state]="sub.state">
+            <div class="when">{{ date(sub.purchasedAtUtc) }}</div>
+            <div class="what">
+              <strong>{{ sub.activityName }}</strong> · {{ sub.planName }}
+              <small>Valable du {{ date(sub.startsAtUtc) }} au {{ date(sub.expiresAtUtc) }}</small>
+            </div>
+            <div class="usage" [title]="(sub.creditsTotal - sub.creditsRemaining) + ' séances utilisées sur ' + sub.creditsTotal">
+              <span class="usage-track"><span [style.width.%]="usage(sub.creditsTotal, sub.creditsRemaining)"></span></span>
+              <small>{{ sub.creditsTotal - sub.creditsRemaining }} / {{ sub.creditsTotal }} utilisées</small>
+            </div>
+            <span class="state">{{ stateLabel(sub.state) }}</span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="empty-state">Aucun abonnement acheté.</p>
+    }
+  </mat-card>
+} @else if (!userId()) {
+  <p class="empty-state">Recherchez un client par son nom ou son e-mail pour afficher son suivi : présences, absences, habitudes et abonnements.</p>
+}

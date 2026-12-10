@@ -12,7 +12,11 @@ public sealed record PlanDto(
     int PriceCents,
     int PricePerSessionCents,
     // Formule combinée : seconde activité (ActivityName vaut alors « Aquabike + Aquapower »).
-    int? SecondaryActivityId = null);
+    int? SecondaryActivityId = null,
+    // Prévente : l’activité est lancée (ou le combiné sort) à cette date, l’abonnement commencera alors.
+    DateOnly? StartsOn = null,
+    // Nouveauté à mettre en avant (créée ou sortie depuis moins de 30 jours, ou sortie à venir).
+    bool IsNew = false);
 
 public sealed record SubscriptionDto(
     int Id,
@@ -114,6 +118,8 @@ public static class CheckoutKinds
 {
     public const string Subscription = "Subscription";
     public const string Reservation = "Reservation";
+    /// <summary>Séance réservée sans abonnement et payée en ligne à l’unité.</summary>
+    public const string SingleSession = "SingleSession";
 }
 
 public sealed record CompleteCheckoutRequest(bool Succeeded, string? Instrument);

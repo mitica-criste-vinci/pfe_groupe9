@@ -31,4 +31,11 @@ public sealed class AdminStatisticsController(IAdminStatisticsService statistics
             fromDate.Value, toDate.Value, activityId, ct);
         return Ok(statistics);
     }
+
+    [HttpGet("clients/{userId}")]
+    public async Task<ActionResult<ClientStatisticsResponse>> GetClient(string userId, CancellationToken ct)
+    {
+        var statistics = await statisticsService.GetClientStatistics(userId, ct);
+        return statistics is null ? NotFound(new { message = "Client introuvable." }) : Ok(statistics);
+    }
 }
