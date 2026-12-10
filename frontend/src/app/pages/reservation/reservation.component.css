@@ -107,6 +107,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #f3a83b; outline-offs
 .subscription-issue { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid #e8c9bf; border-radius: 11px; background: #fff5f1; color: #723b2a; }
 .subscription-issue p { margin: 0; line-height: 1.5; }
 .subscription-issue a { justify-self: start; margin-top: 4px; color: var(--accent); font-weight: 700; }
+.refund-warning { margin: 12px 0 0; padding: 12px 14px; border: 1px solid #e8c9bf; border-radius: 11px; background: #fff5f1; color: #723b2a; font-size: .92rem; line-height: 1.5; }
 .invite-panel .helper-text { margin-bottom: 16px; line-height: 1.5; }
 .invite-panel .party-picker strong { min-width: 190px; }
 .invite-total { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #edf7f8; color: var(--accent-ink); }

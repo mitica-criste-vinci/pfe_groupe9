@@ -6,13 +6,23 @@ import { Presentation, PresentationBlock } from '../../../config/activities';
 export interface PresentationDialogData {
   activityName: string;
   slug: string;
-  /** Page actuelle (personnalisée, ou par défaut) : point de départ de l'éditeur. */
+  /** Point de départ de l'éditeur : le brouillon s'il existe, sinon la page publiée (ou par défaut). */
   presentation: Presentation;
-  /** La page a déjà été personnalisée (sinon c'est la page par défaut). */
-  custom: boolean;
+  /** Page par défaut, pour repartir de zéro. */
+  defaultPresentation: Presentation;
+  /** Un brouillon non publié existe. */
+  hasDraft: boolean;
+  /** Activité ouverte : sa page publiée est visible par les clients. */
+  isActive: boolean;
 }
 
-export type PresentationDialogResult = { action: 'save'; presentation: Presentation } | { action: 'reset' };
+/**
+ * draft : enregistrer le brouillon ; preview : l'enregistrer puis ouvrir l'aperçu ;
+ * publish : l'enregistrer puis le publier ; discard : abandonner le brouillon.
+ */
+export type PresentationDialogResult =
+  | { action: 'draft' | 'preview' | 'publish'; presentation: Presentation }
+  | { action: 'discard' };
 
 type Kind = PresentationBlock['kind'];
 type Column = 'left' | 'right';
@@ -52,12 +62,9 @@ export class PresentationDialogComponent {
   ];
   private nextId = 1;
 
-  readonly title = signal(this.data.presentation.title ?? '');
-  readonly tagline = signal(this.data.presentation.tagline.join('\n'));
-  readonly blocks = signal<Record<Column, DraftBlock[]>>({
-    left: this.data.presentation.left.map(block => this.draft(block)),
-    right: this.data.presentation.right.map(block => this.draft(block))
-  });
+  readonly title = signal('');
+  readonly tagline = signal('');
+  readonly blocks = signal<Record<Column, DraftBlock[]>>({ left: [], right: [] });
   /** Colonne dont le menu « Ajouter un bloc » est ouvert. */
   readonly adding = signal<Column | null>(null);
 
@@ -74,6 +81,20 @@ export class PresentationDialogComponent {
     if (this.tagline().split('\n').filter(line => line.trim()).length > 4) messages.push('L’accroche compte au maximum 4 lignes.');
     return messages;
   });
+
+  constructor() {
+    this.load(this.data.presentation);
+  }
+
+  /** Remplit l'éditeur avec une page. */
+  private load(presentation: Presentation): void {
+    this.title.set(presentation.title ?? '');
+    this.tagline.set(presentation.tagline.join('\n'));
+    this.blocks.set({
+      left: presentation.left.map(block => this.draft(block)),
+      right: presentation.right.map(block => this.draft(block))
+    });
+  }
 
   label(kind: Kind): string { return blockKinds.find(item => item.kind === kind)?.label ?? kind; }
   hint(kind: Kind): string { return blockKinds.find(item => item.kind === kind)?.hint ?? ''; }
@@ -113,14 +134,17 @@ export class PresentationDialogComponent {
 
   text(event: Event): string { return (event.target as HTMLInputElement | HTMLTextAreaElement).value; }
 
-  save(): void {
+  /** Enregistre le brouillon ; « preview » l'ouvre ensuite en aperçu, « publish » le met en ligne. */
+  save(action: 'draft' | 'preview' | 'publish'): void {
     if (this.errors().length) return;
+    if (action === 'publish' && this.data.isActive
+        && !confirm(`Publier cette page ? Elle remplacera tout de suite la page de ${this.data.activityName} vue par les clients.`)) return;
     const toBlock = (block: DraftBlock): PresentationBlock =>
       block.kind === 'divider' ? { kind: 'divider' }
         : block.kind === 'list' ? { kind: 'list', style: block.style, items: block.items.split('\n').map(item => item.trim()).filter(Boolean) }
           : { kind: block.kind, text: block.text.trim() };
     this.dialogRef.close({
-      action: 'save',
+      action,
       presentation: {
         title: this.title().trim() || undefined,
         tagline: this.tagline().split('\n').map(line => line.trim()).filter(Boolean),
@@ -130,9 +154,17 @@ export class PresentationDialogComponent {
     });
   }
 
-  reset(): void {
-    if (confirm(`Revenir à la page par défaut de ${this.data.activityName} ? Vos modifications seront perdues.`)) {
-      this.dialogRef.close({ action: 'reset' });
+  /** Repartir de la page par défaut : seul l'éditeur change, rien n'est enregistré. */
+  restoreDefault(): void {
+    if (confirm(`Remplacer le contenu de l'éditeur par la page par défaut de ${this.data.activityName} ?`)) {
+      this.load(this.data.defaultPresentation);
+    }
+  }
+
+  /** Abandonner le brouillon : la page publiée reste telle quelle. */
+  discard(): void {
+    if (confirm('Abandonner le brouillon ? Vos modifications non publiées seront perdues.')) {
+      this.dialogRef.close({ action: 'discard' });
     }
   }
 

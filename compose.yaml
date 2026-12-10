@@ -1,3 +1,5 @@
+# Toute l'application : docker compose up -d --build  →  http://localhost:4200
+# Base seule pour développer en local (API et Angular hors Docker) : docker compose up -d postgres mailpit
 services:
   postgres:
     image: postgres:17-alpine
@@ -29,6 +31,38 @@ services:
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: 5000
+
+  api:
+    build: ./backend
+    container_name: kineline-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    # Mêmes réglages que le développement local (clé JWT, Google…) ; les adresses ci-dessous les remplacent.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-kineline};Username=${POSTGRES_USER:-kineline};Password=${POSTGRES_PASSWORD:-kineline_dev_password}"
+      Jwt__Key: ${Jwt__Key:-kineline-docker-dev-only-jwt-key-change-me-0123456789}
+      Database__MigrateOnStartup: "true"
+      Email__SmtpHost: mailpit
+      Email__SmtpPort: "1025"
+      Payments__PublicAppUrl: ${Payments__PublicAppUrl:-http://localhost:4200}
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-5000}:8080"
+
+  web:
+    build: ./frontend
+    container_name: kineline-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-4200}:80"
 
 volumes:
   kineline-postgres-data:

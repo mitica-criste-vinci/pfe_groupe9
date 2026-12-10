@@ -21,6 +21,11 @@ public sealed class Activity
     /// Null : la page par défaut (texte fourni par Kineline, ou accroche et description).
     /// </summary>
     public string? PresentationJson { get; set; }
+    /// <summary>
+    /// Brouillon en cours (même format) : visible seulement par le gestionnaire, en aperçu.
+    /// Les clients gardent la page publiée (PresentationJson) jusqu’à la publication.
+    /// </summary>
+    public string? PresentationDraftJson { get; set; }
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
     public ICollection<ActivitySchedule> Schedules { get; set; } = new List<ActivitySchedule>();
     public ICollection<SubscriptionPlan> SubscriptionPlans { get; set; } = new List<SubscriptionPlan>();

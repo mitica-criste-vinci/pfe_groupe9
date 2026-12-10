@@ -3,15 +3,18 @@
     <h1>Bienvenue chez <img class="kineline-wordmark" src="/assets/kineline-wordmark.png" alt="Kineline"></h1>
     <p>Les cours en piscine du centre Kineline à Tubize.<span class="long-intro"><br> Découvrez les activités et consultez les horaires des séances.</span></p>
   </header>
-  @if (news().length) {
+  @if (visibleNews().length && !isStaff()) {
     <section class="news" aria-label="Nouveautés">
-      @for (item of news(); track item.key) {
-        <a class="news-item" [routerLink]="item.link" [fragment]="item.fragment">
-          <span class="tag">Nouveau</span>
-          <strong>{{ item.title }}</strong>
-          <span class="text">{{ item.text }}</span>
-          <span class="more">Découvrir →</span>
-        </a>
+      @for (item of visibleNews(); track item.key) {
+        <div class="news-card">
+          <a class="news-item" [routerLink]="item.link" [fragment]="item.fragment">
+            <span class="tag">Nouveau</span>
+            <strong>{{ item.title }}</strong>
+            <span class="text">{{ item.text }}</span>
+            <span class="more">Découvrir →</span>
+          </a>
+          <button type="button" class="news-close" (click)="dismissNews(item.key)" [attr.aria-label]="'Masquer : ' + item.title" title="Masquer">×</button>
+        </div>
       }
     </section>
   }
@@ -28,6 +31,21 @@
       }
     </div>
   </section>
+  @if (isStaff()) {
+    <!-- Étudiants et gestionnaires : leurs outils remplacent les raccourcis client. -->
+    <section class="space staff" aria-labelledby="space">
+      <h2 id="space">{{ isManager() ? 'Administration' : 'Espace étudiant' }}</h2>
+      <div class="activity-grid">
+        @for (tool of staffTools(); track tool.link) {
+          <article>
+            <h3><span class="material-symbols-outlined" aria-hidden="true">{{ tool.icon }}</span>{{ tool.title }}</h3>
+            <p>{{ tool.text }}</p>
+            <a class="primary" [routerLink]="tool.link">{{ tool.action }}</a>
+          </article>
+        }
+      </div>
+    </section>
+  } @else {
   <section class="space" aria-labelledby="space">
     <h2 id="space">Mon espace</h2>
     <div class="activity-grid">
@@ -48,4 +66,5 @@
       </article>
     </div>
   </section>
+  }
 </main>

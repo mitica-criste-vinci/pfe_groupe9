@@ -32,7 +32,7 @@
     <h3>2. Formules <small>au moins une</small></h3>
     @for (plan of plans(); track $index; let i = $index) {
       <div class="row plan-row" [class.error]="planErrors()[i]">
-        <label><span>Séances</span><input type="number" min="1" max="200" [value]="plan.credits" (input)="setPlan(i, { credits: num($event) })"></label>
+        <label><span>Séances</span><input type="number" min="2" max="200" [value]="plan.credits" (input)="setPlan(i, { credits: num($event) })"></label>
         <label><span>Validité (semaines)</span><input type="number" min="0.5" max="104" step="0.5" [value]="plan.weeks" (input)="setPlan(i, { weeks: num($event) })"></label>
         <label><span>Prix (€)</span><input type="number" min="1" step="0.5" [value]="plan.price" (input)="setPlan(i, { price: num($event) })"></label>
         <button type="button" class="remove" (click)="removePlan(i)" [disabled]="plans().length === 1" aria-label="Retirer cette formule">✕</button>

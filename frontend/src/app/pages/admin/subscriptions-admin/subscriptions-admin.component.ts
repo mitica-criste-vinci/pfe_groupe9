@@ -1,10 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { switchMap } from 'rxjs';
 import {
   ActivityAdmin, Adjustment, BoardFilter, CreateActivityRequest, PlanAdmin, PlanRequest, ScheduleAdmin, ScheduleChange,
   ScheduleRequest, SubscriptionBoard, SubscriptionRow, weekDays
@@ -43,6 +44,7 @@ interface ComboGroup { key: string; primaryId: number; secondaryId: number; name
 })
 export class SubscriptionsAdminComponent {
   private readonly manage = inject(ManageService);
+  private readonly router = inject(Router);
   private readonly admin = inject(AdminService);
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
@@ -58,7 +60,10 @@ export class SubscriptionsAdminComponent {
   readonly reasonLabels = adjustmentReasonLabels;
   readonly methodLabels = methodLabels as Record<string, string>;
 
-  readonly tab = signal<Tab>('board');
+  /** Deux pages partagent ce composant : le suivi des abonnements clients et le catalogue (activités, formules, horaires). */
+  readonly section: 'subscriptions' | 'catalog' =
+    inject(ActivatedRoute).snapshot.data['section'] === 'catalog' ? 'catalog' : 'subscriptions';
+  readonly tab = signal<Tab>(this.section === 'catalog' ? 'catalog' : 'board');
 
   // ───── Abonnements ─────
   readonly filters: { key: BoardFilter; label: string; hint: string }[] = [
@@ -137,7 +142,7 @@ export class SubscriptionsAdminComponent {
   readonly journal = signal<Adjustment[]>([]);
 
   constructor() {
-    this.loadBoard();
+    if (this.section === 'subscriptions') this.loadBoard();
     this.loadCatalog();
   }
 
@@ -241,23 +246,50 @@ export class SubscriptionsAdminComponent {
       data: {
         activityName: activity.name,
         slug: activity.slug,
-        presentation: activity.presentation ?? presentationOf(activity),
-        custom: !!activity.presentation
+        presentation: activity.presentationDraft ?? activity.presentation ?? presentationOf(activity),
+        defaultPresentation: presentationOf(activity),
+        hasDraft: !!activity.presentationDraft,
+        isActive: activity.isActive
       }
     }).afterClosed().subscribe(result => {
       if (!result) return;
-      const call = result.action === 'save'
-        ? this.manage.updatePresentation(activity.id, result.presentation)
-        : this.manage.resetPresentation(activity.id);
+      if (result.action === 'discard') {
+        this.manage.discardPresentationDraft(activity.id).subscribe({
+          next: () => { this.catalogChanged(); this.snack.open('Brouillon abandonné : la page publiée ne change pas.', 'OK', { duration: 5000 }); },
+          error: error => this.fail(error)
+        });
+        return;
+      }
+      const saved = this.manage.savePresentationDraft(activity.id, result.presentation);
+      const call = result.action === 'publish'
+        ? saved.pipe(switchMap(() => this.manage.publishPresentation(activity.id)))
+        : saved;
       call.subscribe({
         next: () => {
           this.catalogChanged();
-          this.snack.open(result.action === 'save' ? 'Page de présentation enregistrée.' : 'Page par défaut rétablie.', 'Voir', { duration: 6000 })
-            .onAction().subscribe(() => window.open(`/activites/${activity.slug}`, '_blank'));
+          if (result.action === 'preview') {
+            this.router.navigateByUrl(this.previewUrl(activity));
+            return;
+          }
+          if (result.action === 'publish') {
+            this.snack.open(activity.isActive ? 'Page publiée : les clients la voient maintenant.' : 'Page publiée : elle sera visible à l’ouverture de l’activité.',
+              activity.isActive ? 'Voir' : 'Aperçu', { duration: 6000 })
+              .onAction().subscribe(() => activity.isActive
+                ? window.open(`/activites/${activity.slug}`, '_blank')
+                : this.router.navigateByUrl(this.previewUrl(activity)));
+          } else {
+            this.snack.open('Brouillon enregistré : les clients voient toujours la page publiée.', 'Aperçu', { duration: 6000 })
+              .onAction().subscribe(() => this.router.navigateByUrl(this.previewUrl(activity)));
+          }
         },
         error: error => this.fail(error)
       });
     });
+  }
+
+  /** Aperçu réservé au gestionnaire : brouillon s'il y en a un, même pour une activité fermée. */
+  previewUrl(activity: ActivityAdmin): string {
+    return `/admin/catalogue/apercu/${activity.id}`;
   }
 
   dayLabel(day: number): string { return weekDays.find(item => item.value === day)?.label ?? ''; }

@@ -234,25 +234,30 @@ public sealed class BillingService(
         await ExpireIfStale(payment, ct);
         await ReleaseIfUnpaid(payment, ct);
 
-        // Paiement des invités d’une réservation (formule à l’unité, par personne invitée).
+        // Réservation payée en ligne à l’unité : les invités d’un abonné, ou toutes les places
+        // d’un client sans abonnement.
         if (payment.Reservation is { } reservation)
         {
+            var withoutSubscription = reservation.ClientSubscriptionId is null;
+            var places = withoutSubscription ? reservation.PartySize : reservation.InvitedCount;
             return new CheckoutInfoDto(
                 sessionId,
                 payment.Id,
                 payment.Status,
                 payment.Method,
                 payment.AmountCents,
-                reservation.InvitedCount == 1
-                    ? "1 personne invitée · séance à l’unité"
-                    : $"{reservation.InvitedCount} personnes invitées · séance à l’unité",
+                withoutSubscription
+                    ? (places == 1 ? "1 séance à l’unité" : $"{places} places · séance à l’unité")
+                    : places == 1
+                        ? "1 personne invitée · séance à l’unité"
+                        : $"{places} personnes invitées · séance à l’unité",
                 reservation.Session.Activity.Name,
-                reservation.InvitedCount,
+                places,
                 0,
                 $"{payment.User.FirstName} {Initial(payment.User.LastName)}",
                 payment.ExpiresAtUtc,
                 payment.FailureReason,
-                CheckoutKinds.Reservation,
+                withoutSubscription ? CheckoutKinds.SingleSession : CheckoutKinds.Reservation,
                 reservation.Session.StartsAtUtc,
                 reservation.Session.DurationMinutes);
         }
@@ -577,17 +582,21 @@ public sealed class BillingService(
                     r.Session.StartsAtUtc,
                     r.Session.DurationMinutes,
                     r.PartySize,
-                    r.InvitedCount
+                    r.InvitedCount,
+                    WithoutSubscription = r.ClientSubscriptionId == null
                 })
                 .SingleAsync(ct);
 
-            var guests = reservation.InvitedCount == 1 ? "de votre invité" : $"de vos {reservation.InvitedCount} invités";
+            var paid = reservation.WithoutSubscription
+                ? (reservation.PartySize == 1 ? "de votre séance" : $"de vos {reservation.PartySize} places")
+                : reservation.InvitedCount == 1 ? "de votre invité" : $"de vos {reservation.InvitedCount} invités";
+            var placesLabel = reservation.PartySize == 1 ? "1 place" : $"{reservation.PartySize} places";
             if (reservation.UserId is not null)
             {
                 await notifications.CreateAsync(
                     reservation.UserId,
                     "Réservation confirmée",
-                    $"Le paiement {guests} est reçu : votre réservation pour {reservation.ActivityName} est confirmée ({reservation.PartySize} places).",
+                    $"Le paiement {paid} est reçu : votre réservation pour {reservation.ActivityName} est confirmée ({placesLabel}).",
                     ct);
             }
 
@@ -600,7 +609,9 @@ public sealed class BillingService(
                     reservation.StartsAtUtc,
                     reservation.DurationMinutes,
                     reservation.PartySize,
-                    "Abonnement + paiement en ligne des invités",
+                    reservation.WithoutSubscription
+                        ? "Paiement en ligne · séance à l’unité"
+                        : "Abonnement + paiement en ligne des invités",
                     "Payé"), ct);
             }
         }
@@ -778,7 +789,7 @@ public sealed class BillingService(
                 p.SubscriptionPlan != null
                     ? p.SubscriptionPlan.Name
                     : p.Reservation != null
-                        ? (p.Reservation.InvitedCount > 0 ? "Invités · séance à l’unité" : "Séance à l’unité")
+                        ? (p.Reservation.ClientSubscriptionId != null && p.Reservation.InvitedCount > 0 ? "Invités · séance à l’unité" : "Séance à l’unité")
                         : null,
                 p.SubscriptionPlan != null
                     ? (p.SubscriptionPlan.SecondaryActivity != null

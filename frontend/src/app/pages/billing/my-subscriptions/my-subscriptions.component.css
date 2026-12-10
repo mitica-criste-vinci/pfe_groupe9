@@ -84,6 +84,7 @@ tr:last-child td { border-bottom: 0; }
 .status { padding: 4px 10px; border-radius: 999px; background: #eef3f3; color: #4d6d72; font-size: 14px; font-weight: 700; }
 .status[data-status="Paid"] { background: #e3f6ed; color: #1b7a52; }
 .status[data-status="Failed"] { background: #fdeceb; color: #a52e2e; }
+.status[data-status="Refunded"] { background: #e8f1fb; color: #1d5a94; }
 .muted { color: #6c8589; }
 
 @media (max-width: 600px) {

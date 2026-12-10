@@ -62,7 +62,7 @@ export class PlanDialogComponent {
   /** Un combiné partage ses séances moitié-moitié : nombre pair obligatoire. */
   readonly oddCombo = computed(() => this.secondaryActivityId() !== null && this.credits() % 2 !== 0);
   readonly invalid = computed(() =>
-    this.name().trim().length < 2 || this.credits() < 1 || this.credits() > 200
+    this.name().trim().length < 2 || this.credits() < 2 || this.credits() > 200
     || this.validityDays() < 1 || this.validityDays() > 730 || this.price() < 1 || this.price() > 10000
     || this.oddCombo() || this.pairMissing());
 

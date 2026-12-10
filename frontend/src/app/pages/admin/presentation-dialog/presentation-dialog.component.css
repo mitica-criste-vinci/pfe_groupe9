@@ -1,6 +1,7 @@
 .dialog-title { margin-bottom: 0; color: #123849; font-family: 'Manrope', sans-serif; }
 .dialog-content { display: grid; gap: 16px; padding-top: 8px; line-height: 1.5; }
 .info { margin: 0; padding: 12px 14px; border-radius: 10px; background: #eef7f8; color: #24505a; font-size: .92rem; }
+.draft-info { background: #fff8e6; color: #5c4300; }
 label { display: grid; gap: 6px; }
 label span { color: #24505a; font-size: .9rem; font-weight: 600; }
 input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid #b9cfd2; border-radius: 8px; background: #fff; font: inherit; }
@@ -28,7 +29,7 @@ textarea { resize: vertical; }
 .kinds button.cancel { border-style: solid; color: #4d6d72; }
 .empty { margin: 0; color: #7a9599; font-style: italic; }
 .error { margin: 0; color: #b3261e; font-weight: 600; }
-.actions { display: flex; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions .spacer { flex: 1; }
 .actions .reset { color: #b3261e; }
 @media (max-width: 760px) { .columns, .head-fields { grid-template-columns: 1fr; } }

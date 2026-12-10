@@ -3,7 +3,13 @@
   <p class="info">
     Composez librement la page « Présentation » de l’activité : un titre, une accroche, puis deux colonnes de blocs
     affichés dans l’ordre. Les horaires de la semaine s’affichent automatiquement en dessous.
-    @if (!data.custom) { <br><strong>La page actuelle est la page par défaut : elle sert de point de départ.</strong> }
+  </p>
+  <p class="info draft-info">
+    @if (data.hasDraft) { <strong>Vous reprenez votre brouillon, pas encore publié.</strong> }
+    @else { <strong>Vous partez de la page actuelle.</strong> }
+    Vos changements restent un brouillon, que vous seul voyez en aperçu.
+    @if (data.isActive) { Les clients gardent la page publiée tant que vous ne cliquez pas sur « Publier ». }
+    @else { L’activité est fermée : les clients ne voient pas sa page. Ouvrez-la quand la page est prête. }
   </p>
 
   <div class="head-fields">
@@ -69,8 +75,11 @@
   @for (message of errors(); track message) { <p class="error">{{ message }}</p> }
 </mat-dialog-content>
 <mat-dialog-actions class="actions">
-  @if (data.custom) { <button mat-button type="button" class="reset" (click)="reset()">Revenir à la page par défaut</button> }
+  <button mat-button type="button" (click)="restoreDefault()">Repartir de la page par défaut</button>
+  @if (data.hasDraft) { <button mat-button type="button" class="reset" (click)="discard()">Abandonner le brouillon</button> }
   <span class="spacer"></span>
   <button mat-button type="button" mat-dialog-close>Annuler</button>
-  <button mat-flat-button type="button" [disabled]="errors().length > 0" (click)="save()">Enregistrer la page</button>
+  <button mat-stroked-button type="button" [disabled]="errors().length > 0" (click)="save('draft')">Enregistrer le brouillon</button>
+  <button mat-stroked-button type="button" [disabled]="errors().length > 0" (click)="save('preview')">Aperçu</button>
+  <button mat-flat-button type="button" [disabled]="errors().length > 0" (click)="save('publish')">Publier</button>
 </mat-dialog-actions>

@@ -17,9 +17,11 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
     {
         var now = DateTimeOffset.UtcNow;
         var activities = await db.Activities.OrderBy(a => a.Id)
-            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description, a.StartsOn, a.PresentationJson }).ToListAsync(ct);
+            .Select(a => new { a.Id, a.Name, a.IsActive, a.Slug, a.Summary, a.Description, a.StartsOn, a.PresentationJson, a.PresentationDraftJson }).ToListAsync(ct);
         var slots = await schedules.GetSchedules(null, ct);
         var plans = await db.SubscriptionPlans
+            // Les anciennes formules à 1 séance ne sont plus proposées : elles restent seulement dans l’historique des clients.
+            .Where(p => p.CreditsGranted >= 2)
             .OrderBy(p => p.CreditsGranted).ThenBy(p => p.ValidityDays).ThenBy(p => p.Id)
             .Select(p => new PlanAdminDto(
                 p.Id, p.ActivityId, p.Name, p.CreditsGranted, p.ValidityDays, p.PriceCents, p.IsActive,
@@ -32,7 +34,8 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
         return activities
             .Select(a => new ActivityAdminDto(a.Id, a.Name, a.IsActive, plans.Where(p => p.ActivityId == a.Id).ToList(),
                 a.Slug, a.Summary, a.Description, slots.Where(s => s.ActivityId == a.Id).ToList(), a.StartsOn,
-                ActivityPresentation.Parse(a.PresentationJson)))
+                ActivityPresentation.Parse(a.PresentationJson),
+                ActivityPresentation.Parse(a.PresentationDraftJson)))
             .ToList();
     }
 
@@ -150,15 +153,43 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Page de présentation composée par le gestionnaire ; null la remet par défaut.</summary>
-    public async Task<BillingResult<ActivityAdminDto>> UpdatePresentation(int id, PresentationDto? presentation, CancellationToken ct)
+    /// <summary>
+    /// Enregistre le brouillon de la page de présentation. Les clients gardent la page publiée :
+    /// le gestionnaire voit le brouillon en aperçu, puis le publie quand il est prêt.
+    /// </summary>
+    public async Task<BillingResult<ActivityAdminDto>> SavePresentationDraft(int id, PresentationDto presentation, CancellationToken ct)
     {
         var activity = await db.Activities.SingleOrDefaultAsync(a => a.Id == id, ct);
         if (activity is null) return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.NotFound, "Activité introuvable.");
-        if (presentation is not null && ActivityPresentation.Validate(presentation) is { } error)
+        if (ActivityPresentation.Validate(presentation) is { } error)
             return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Invalid, error);
 
-        activity.PresentationJson = presentation is null ? null : ActivityPresentation.Serialize(presentation);
+        activity.PresentationDraftJson = ActivityPresentation.Serialize(presentation);
+        await db.SaveChangesAsync(ct);
+        return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
+    }
+
+    /// <summary>Publie le brouillon : il remplace la page vue par les clients.</summary>
+    public async Task<BillingResult<ActivityAdminDto>> PublishPresentationDraft(int id, CancellationToken ct)
+    {
+        var activity = await db.Activities.SingleOrDefaultAsync(a => a.Id == id, ct);
+        if (activity is null) return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.NotFound, "Activité introuvable.");
+        if (activity.PresentationDraftJson is null)
+            return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.Conflict, "Aucun brouillon à publier.");
+
+        activity.PresentationJson = activity.PresentationDraftJson;
+        activity.PresentationDraftJson = null;
+        await db.SaveChangesAsync(ct);
+        return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
+    }
+
+    /// <summary>Abandonne le brouillon : la page publiée ne change pas.</summary>
+    public async Task<BillingResult<ActivityAdminDto>> DiscardPresentationDraft(int id, CancellationToken ct)
+    {
+        var activity = await db.Activities.SingleOrDefaultAsync(a => a.Id == id, ct);
+        if (activity is null) return BillingResult<ActivityAdminDto>.Fail(BillingErrorCode.NotFound, "Activité introuvable.");
+
+        activity.PresentationDraftJson = null;
         await db.SaveChangesAsync(ct);
         return BillingResult<ActivityAdminDto>.Ok((await GetCatalog(ct)).Single(a => a.Id == id));
     }

@@ -17,10 +17,12 @@ export class ManageService {
   updateActivity(id: number, name: string, isActive: boolean, startsOn: string | null, summary = '', description = '') {
     return this.http.put<ActivityAdmin>(`${this.url}/activities/${id}`, { name, isActive, startsOn, summary, description });
   }
-  updatePresentation(id: number, presentation: Presentation) {
-    return this.http.put<ActivityAdmin>(`${this.url}/activities/${id}/presentation`, presentation);
+  /** Page de présentation : brouillon (aperçu gestionnaire), puis publication pour les clients. */
+  savePresentationDraft(id: number, presentation: Presentation) {
+    return this.http.put<ActivityAdmin>(`${this.url}/activities/${id}/presentation/draft`, presentation);
   }
-  resetPresentation(id: number) { return this.http.delete<ActivityAdmin>(`${this.url}/activities/${id}/presentation`); }
+  publishPresentation(id: number) { return this.http.post<ActivityAdmin>(`${this.url}/activities/${id}/presentation/publish`, {}); }
+  discardPresentationDraft(id: number) { return this.http.delete<ActivityAdmin>(`${this.url}/activities/${id}/presentation/draft`); }
   createSchedule(request: ScheduleRequest) { return this.http.post<ScheduleChange>(`${this.url}/schedules`, request); }
   updateSchedule(id: number, request: ScheduleRequest) { return this.http.put<ScheduleChange>(`${this.url}/schedules/${id}`, request); }
   deleteSchedule(id: number) { return this.http.delete<ScheduleChange>(`${this.url}/schedules/${id}`); }

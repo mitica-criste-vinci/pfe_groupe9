@@ -39,7 +39,7 @@
   <div class="grid">
     <mat-form-field appearance="outline">
       <mat-label>Nombre de séances</mat-label>
-      <input matInput type="number" min="1" max="200" [value]="credits()" (input)="credits.set(num($event))" [disabled]="locked">
+      <input matInput type="number" min="2" max="200" [value]="credits()" (input)="credits.set(num($event))" [disabled]="locked">
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Validité (semaines)</mat-label>

@@ -36,7 +36,7 @@ public class AdminClientsService(ApplicationDbContext db) : IAdminClientsService
     {
         var user = await db.Users
             .Where(u => u.Id == userId && u.IsActive)
-            .Select(u => new { u.Id, u.FirstName, u.LastName, Email = u.Email ?? "" })
+            .Select(u => new { u.Id, u.FirstName, u.LastName, Email = u.Email ?? "", u.PhoneNumber })
             .SingleOrDefaultAsync(ct);
         if (user is null) return null;
 
@@ -67,7 +67,7 @@ public class AdminClientsService(ApplicationDbContext db) : IAdminClientsService
             .ToListAsync(ct);
 
         return new ClientDetailResponse(
-            user.Id, user.FirstName, user.LastName, user.Email, subscriptions, upcoming);
+            user.Id, user.FirstName, user.LastName, user.Email, user.PhoneNumber, subscriptions, upcoming);
     }
 
     public async Task<ExtendSubscriptionResponse?> ExtendSubscription(

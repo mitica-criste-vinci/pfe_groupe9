@@ -79,13 +79,15 @@
       ariaCurrentWhenActive="location"
       >Calendrier des séances</a
     >
-    <a
-      mat-button
-      routerLink="/abonnements"
-      routerLinkActive="current"
-      ariaCurrentWhenActive="page"
-      >Abonnements</a
-    >
+    @if (!isStaff()) {
+      <a
+        mat-button
+        routerLink="/abonnements"
+        routerLinkActive="current"
+        ariaCurrentWhenActive="page"
+        >Abonnements</a
+      >
+    }
   </nav>
   <nav class="account-nav" aria-label="Navigation du compte">
     @if (showClientLinks()) {
@@ -103,11 +105,6 @@
     @if (auth.user()) {
       @if (isStaff()) {
         <a mat-button routerLink="/caisse" routerLinkActive="current">Caisse</a>
-      }
-      @if (isManager()) {
-        <a mat-button routerLink="/admin" routerLinkActive="current"
-          >Administration</a
-        >
       }
       <button
         mat-icon-button

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using Kineline.Api.Data;
 using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
@@ -120,10 +121,15 @@ public class AdminService(
             managerId,
             $"Annulation par le gestionnaire de la réservation n° {reservation.Id} ({reservation.PartySize} place(s)).",
             ct);
+
+        // Places payées à l’unité : Kinéline les rembourse.
+        var refundedCents = RefundUnitPayments(reservation);
+        await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
         var activityName = session.Activity.Name;
         var message = $"Votre réservation pour {activityName} a été annulée par le gestionnaire.";
+        message += RefundMessage(refundedCents);
         await NotifyUserSafelyAsync(reservation.UserId, "Réservation annulée", message, ct);
         await NotifyManagersSafelyAsync(
             "Réservation annulée",
@@ -173,6 +179,7 @@ public class AdminService(
         var now = DateTimeOffset.UtcNow;
         var date = CancellationPolicy.FormatLocal(session.StartsAtUtc);
         var extended = new List<ClientSubscription>();
+        var refunds = new Dictionary<string, int>();
         foreach (var reservation in reservations)
         {
             reservation.CancelledAtUtc = now;
@@ -191,6 +198,11 @@ public class AdminService(
                     managerId);
                 extended.Add(subscription);
             }
+
+            // Places payées à l’unité (séance sans abonnement, invités) : Kinéline les rembourse.
+            var refunded = RefundUnitPayments(reservation);
+            if (refunded > 0 && reservation.UserId is not null)
+                refunds[reservation.UserId] = refunds.GetValueOrDefault(reservation.UserId) + refunded;
         }
 
         await db.SaveChangesAsync(ct);
@@ -206,7 +218,8 @@ public class AdminService(
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        var notificationMessage = $"La séance de {session.Activity.Name} du {date} est annulée. Motif : {reason}";
+        var notificationMessage = $"La séance de {session.Activity.Name} du {date} est annulée. Motif : {reason}"
+            + (reason.EndsWith('.') || reason.EndsWith('!') || reason.EndsWith('?') ? "" : ".");
         foreach (var userId in recipients
             .Where(recipient => !string.IsNullOrWhiteSpace(recipient.UserId))
             .Select(recipient => recipient.UserId!)
@@ -218,6 +231,7 @@ public class AdminService(
             if (subscription is not null)
                 message += $" La séance vous est rendue et votre abonnement est prolongé d’une semaine " +
                            $"(jusqu’au {CancellationPolicy.FormatLocal(subscription.ExpiresAtUtc)}).";
+            message += RefundMessage(refunds.GetValueOrDefault(userId));
             await NotifyUserSafelyAsync(userId, "Séance annulée", message, ct);
         }
 
@@ -269,6 +283,28 @@ public class AdminService(
             logger.LogError(exception, "Unable to create manager notifications for a cancellation.");
         }
     }
+
+    /// <summary>
+    /// Annulation par Kinéline : les places payées à l’unité pour cette réservation (séance sans
+    /// abonnement, invités) sont remboursées. Renvoie le montant remboursé, en centimes.
+    /// Les séances prises sur un abonnement ne sont pas concernées : la séance est rendue sur l’abonnement.
+    /// </summary>
+    private static int RefundUnitPayments(Reservation reservation)
+    {
+        var refunded = 0;
+        foreach (var payment in reservation.Payments.Where(payment => payment.Status == PaymentStatuses.Paid))
+        {
+            payment.Status = PaymentStatuses.Refunded;
+            refunded += payment.AmountCents;
+        }
+        return refunded;
+    }
+
+    /// <summary>Fin du message au client quand un montant lui est remboursé.</summary>
+    private static string RefundMessage(int refundedCents) =>
+        refundedCents > 0
+            ? $" Le montant payé ({(refundedCents / 100m).ToString("0.00", CultureInfo.GetCultureInfo("fr-BE"))} €) vous est remboursé."
+            : "";
 
     private sealed record SessionCancellationRecipient(
         string? UserId, string? Email, string FirstName, int PartySize);

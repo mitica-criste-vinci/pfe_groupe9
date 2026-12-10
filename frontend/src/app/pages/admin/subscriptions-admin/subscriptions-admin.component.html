@@ -1,17 +1,26 @@
 <main class="subs-admin">
-  <a class="back" routerLink="/admin">← Administration</a>
-  <header class="head">
-    <div>
-      <p class="eyebrow">Administration</p>
-      <h1>Abonnements</h1>
-      <p class="lead">Suivez les abonnements, relancez les clients au bon moment et gérez vos formules.</p>
-    </div>
-    <div class="tabs" role="tablist">
-      <button role="tab" type="button" [class.on]="tab() === 'board'" [attr.aria-selected]="tab() === 'board'" (click)="setTab('board')">Abonnements</button>
-      <button role="tab" type="button" [class.on]="tab() === 'catalog'" [attr.aria-selected]="tab() === 'catalog'" (click)="setTab('catalog')">Activités, formules &amp; horaires</button>
-      <button role="tab" type="button" [class.on]="tab() === 'journal'" [attr.aria-selected]="tab() === 'journal'" (click)="setTab('journal')">Journal</button>
-    </div>
-  </header>
+  <a class="back" routerLink="/">← Retour à l’accueil</a>
+  @if (section === 'catalog') {
+    <header class="head">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Activités, formules &amp; horaires</h1>
+        <p class="lead">Ouvrez les activités, fixez leurs formules et combinés, et organisez les créneaux de la semaine.</p>
+      </div>
+    </header>
+  } @else {
+    <header class="head">
+      <div>
+        <p class="eyebrow">Administration</p>
+        <h1>Abonnements</h1>
+        <p class="lead">Suivez les abonnements des clients et relancez-les au bon moment.</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" type="button" [class.on]="tab() === 'board'" [attr.aria-selected]="tab() === 'board'" (click)="setTab('board')">Abonnements</button>
+        <button role="tab" type="button" [class.on]="tab() === 'journal'" [attr.aria-selected]="tab() === 'journal'" (click)="setTab('journal')">Journal</button>
+      </div>
+    </header>
+  }
 
   @switch (tab()) {
     @case ('board') {
@@ -100,6 +109,7 @@
             <span class="chips">
               <span class="chip" [class.ok]="activity.isActive">{{ activity.isActive ? 'Ouverte' : 'Fermée' }}</span>
               @if (futureDate(activity.startsOn); as launch) { <span class="chip soon">Lancement le {{ formatDate(launch) }}</span> }
+              @if (activity.presentationDraft) { <span class="chip soon">Page : brouillon non publié</span> }
               <span class="chip">{{ singlePlans(activity).length }} formule{{ singlePlans(activity).length > 1 ? 's' : '' }}</span>
               <span class="chip">{{ activity.schedules.length }} créneau{{ activity.schedules.length > 1 ? 'x' : '' }}</span>
             </span>
@@ -117,7 +127,8 @@
                 <button type="button" class="mini" (click)="startRename(activity)">✎ Renommer</button>
               }
               <button type="button" class="mini" (click)="openPresentation(activity)">📝 Page de présentation</button>
-              <a class="mini" [routerLink]="['/activites', activity.slug]" target="_blank" rel="noopener">Voir la page ↗</a>
+              @if (activity.isActive) { <a class="mini" [routerLink]="['/activites', activity.slug]" target="_blank" rel="noopener">Voir la page ↗</a> }
+              <a class="mini" [routerLink]="previewUrl(activity)" [title]="activity.presentationDraft ? 'Votre brouillon, tel que les clients le verront une fois publié' : 'Page visible seulement par vous'">{{ activity.presentationDraft ? 'Aperçu du brouillon' : 'Aperçu' }}</a>
               <label class="launch" [class.soon]="futureDate(activity.startsOn)">
                 <span>{{ futureDate(activity.startsOn) ? 'Annoncée, lancement le' : 'Lancement' }}</span>
                 <input type="date" [value]="activity.startsOn ?? ''" (change)="setLaunch(activity, value($event))" [attr.aria-label]="'Date de lancement de ' + activity.name">

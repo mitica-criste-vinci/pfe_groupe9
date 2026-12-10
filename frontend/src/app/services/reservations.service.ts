@@ -25,7 +25,7 @@ export interface ReservationOptions {
   subscriptionIssue: string | null;
 }
 
-export type ReservationPaymentMethod = 'Subscription' | 'Cash';
+export type ReservationPaymentMethod = 'Subscription' | 'Cash' | 'Online';
 
 export interface CreateReservationRequest {
   sessionId: number;
@@ -71,6 +71,8 @@ export interface MyReservation {
   invitedCount: number;
   /** Réservation en attente du paiement des invités : lien vers la page de paiement. */
   checkoutUrl: string | null;
+  /** Montant payé à l’unité (séance sans abonnement, invités) : non remboursable si le client annule. */
+  paidUnitCents: number;
 }
 
 export interface CancelReservationResponse {

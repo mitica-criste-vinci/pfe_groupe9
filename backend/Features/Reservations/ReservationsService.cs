@@ -53,6 +53,10 @@ public sealed class ReservationsService(
                     .Select(payment => payment.ProviderSessionId)
                     .FirstOrDefault(),
                 UsesSubscription = reservation.ClientSubscriptionId != null,
+                // Places payées à l’unité (séance sans abonnement, invités) : non remboursables si le client annule.
+                PaidUnitCents = reservation.Payments
+                    .Where(payment => payment.Status == PaymentStatuses.Paid)
+                    .Sum(payment => (int?)payment.AmountCents) ?? 0,
                 reservation.Status,
                 reservation.CancelledAtUtc,
                 reservation.AttendanceStatus,
@@ -88,7 +92,8 @@ public sealed class ReservationsService(
                     && reservation.StartsAtUtc > now,
                 now > deadline,
                 reservation.InvitedCount,
-                reservation.CheckoutSessionId is null ? null : CheckoutUrl(reservation.CheckoutSessionId));
+                reservation.CheckoutSessionId is null ? null : CheckoutUrl(reservation.CheckoutSessionId),
+                reservation.PaidUnitCents);
         }).ToList();
     }
 
@@ -350,11 +355,17 @@ public sealed class ReservationsService(
             request.PaymentMethod, "Subscription", StringComparison.OrdinalIgnoreCase);
         var useCash = string.Equals(
             request.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase);
-        if (!useSubscription && !useCash)
+        // Sans abonnement : le client connecté réserve et paie sa séance à l’unité en ligne
+        // (ses invités éventuels aussi). La place est gardée le temps du paiement.
+        var useOnline = string.Equals(
+            request.PaymentMethod, PaymentMethods.Online, StringComparison.OrdinalIgnoreCase);
+        if (!useSubscription && !useCash && !useOnline)
             return new(CreateReservationError.InvalidPaymentMethod);
         if (isGuest && useSubscription)
             return new(CreateReservationError.NoValidSubscription);
-        if (invited > 0 && (isGuest || !useSubscription || candidate is not null))
+        if (useOnline && (isGuest || candidate is not null))
+            return new(CreateReservationError.InvalidPaymentMethod);
+        if (invited > 0 && (isGuest || useCash || candidate is not null))
             return new(CreateReservationError.InvitationsRequireSubscription);
 
         // Places gardées pour des invités qui n’ont pas été payés à temps : libérées d’abord.
@@ -426,7 +437,7 @@ public sealed class ReservationsService(
         };
 
         reservation.ReservedAtUtc = now;
-        reservation.Status = invited > 0 ? ReservationStatuses.PendingPayment : ReservationStatuses.Confirmed;
+        reservation.Status = invited > 0 || useOnline ? ReservationStatuses.PendingPayment : ReservationStatuses.Confirmed;
         reservation.CancelledAtUtc = null;
         reservation.CancelledByUserId = null;
         reservation.AttendanceStatus = null;
@@ -455,11 +466,12 @@ public sealed class ReservationsService(
             });
         }
 
-        // Invités : un paiement en ligne de la formule à l’unité par personne invitée. Les places
-        // restent gardées jusqu’à l’expiration de la page de paiement (au plus tard à la fermeture
-        // des inscriptions), puis sont libérées si rien n’a été payé.
+        // Paiement en ligne à l’unité : les invités d’un abonné, ou toutes les places d’un client
+        // sans abonnement. Les places restent gardées jusqu’à l’expiration de la page de paiement
+        // (au plus tard à la fermeture des inscriptions), puis sont libérées si rien n’a été payé.
         ProviderCheckout? invitationCheckout = null;
-        if (invited > 0)
+        var paidOnline = useOnline ? partySize : invited;
+        if (paidOnline > 0)
         {
             var expiresAt = now.AddMinutes(paymentOptions.Value.CheckoutLifetimeMinutes);
             var bookingCloses = session.StartsAtUtc - BookingCutoff;
@@ -469,7 +481,7 @@ public sealed class ReservationsService(
             {
                 Reservation = reservation,
                 UserId = userId,
-                AmountCents = OneShotPriceCents * invited,
+                AmountCents = OneShotPriceCents * paidOnline,
                 Method = PaymentMethods.Online,
                 Status = PaymentStatuses.Pending,
                 CreatedAtUtc = now,
@@ -534,7 +546,7 @@ public sealed class ReservationsService(
         return new(CreateReservationError.None, new CreateReservationResponse(
             reservation.Id,
             session.Id,
-            useSubscription ? "Subscription" : "Cash",
+            useSubscription ? "Subscription" : useOnline ? PaymentMethods.Online : "Cash",
             useSubscription && invitationCheckout is null ? "Paid" : "Pending",
             useSubscription ? OneShotPriceCents * invited : OneShotPriceCents * partySize,
             creditsRemaining,

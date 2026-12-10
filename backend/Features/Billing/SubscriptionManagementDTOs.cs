@@ -14,7 +14,9 @@ public sealed record ActivityAdminDto(
     string Slug = "", string Summary = "", string Description = "",
     IReadOnlyList<ScheduleAdminDto>? Schedules = null,
     DateOnly? StartsOn = null,
-    PresentationDto? Presentation = null);
+    PresentationDto? Presentation = null,
+    // Brouillon en cours, pas encore publié (visible en aperçu par le gestionnaire seulement).
+    PresentationDto? PresentationDraft = null);
 
 /// <summary>Créneau hebdomadaire : les séances sont générées chaque semaine à partir de lui.</summary>
 public sealed record ScheduleAdminDto(
@@ -40,7 +42,7 @@ public sealed class PlanRequest
     public int? SecondaryActivityId { get; init; }
     [Required, StringLength(80, MinimumLength = 2)]
     public string Name { get; init; } = "";
-    [Range(1, 200)]
+    [Range(2, 200, ErrorMessage = "Une formule compte au moins 2 séances : une séance isolée se réserve puis se paie à l’unité.")]
     public int CreditsGranted { get; init; }
     [Range(1, 730)]
     public int ValidityDays { get; init; }
@@ -73,7 +75,7 @@ public sealed class NewActivityPlanRequest
 {
     [Required, StringLength(80, MinimumLength = 2)]
     public string Name { get; init; } = "";
-    [Range(1, 200)]
+    [Range(2, 200, ErrorMessage = "Une formule compte au moins 2 séances : une séance isolée se réserve puis se paie à l’unité.")]
     public int CreditsGranted { get; init; }
     [Range(1, 730)]
     public int ValidityDays { get; init; }

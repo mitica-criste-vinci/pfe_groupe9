@@ -31,6 +31,8 @@ export interface ActivityAdmin {
   startsOn?: string | null;
   /** Page de présentation composée par le gestionnaire ; null : page par défaut. */
   presentation?: Presentation | null;
+  /** Brouillon pas encore publié : les clients voient toujours la page publiée. */
+  presentationDraft?: Presentation | null;
 }
 
 /** Créneau hebdomadaire : dayOfWeek suit JavaScript/.NET (0 = dimanche, 1 = lundi…). */

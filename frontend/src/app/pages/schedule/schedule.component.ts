@@ -64,6 +64,8 @@ export class ScheduleComponent {
   readonly activity = inject(ActivatedRoute).snapshot.data['activity'] as ActivityPage | undefined;
   readonly today = localDate.format(new Date());
   readonly isStudent = computed(() => this.auth.user()?.roles.includes('Etudiant') ?? false);
+  /** Le personnel n’achète ni ne réserve pour lui-même : il inscrit un client depuis la gestion des séances. */
+  readonly isStaff = this.auth.isStaff;
   private readonly currentMonth = new Date(`${this.today.slice(0, 7)}-01T00:00:00Z`);
   private readonly view = inject(ScheduleViewService);
   readonly calendarVisible = this.view.calendarVisible;

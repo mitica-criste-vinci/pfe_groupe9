@@ -48,7 +48,8 @@ export const statusLabels: Record<PaymentStatus, string> = {
   Paid: 'Payé',
   Failed: 'Refusé',
   Cancelled: 'Annulé',
-  Expired: 'Expiré'
+  Expired: 'Expiré',
+  Refunded: 'Remboursé'
 };
 
 export function activitySlug(activityId: number): string | undefined {

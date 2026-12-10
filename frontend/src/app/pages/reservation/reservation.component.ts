@@ -133,6 +133,12 @@ export class ReservationComponent {
     return state.kind === 'ready' ? state.options.oneShotPriceCents * this.invitedCount() : 0;
   });
 
+  /** Sans abonnement : sa place et celles de ses invités, payées en ligne à l’unité. */
+  readonly onlineTotalCents = computed(() => {
+    const state = this.state();
+    return state.kind === 'ready' ? state.options.oneShotPriceCents * (1 + this.invitedCount()) : 0;
+  });
+
   joinWaitlist(): void {
     const state = this.state();
     if (state.kind !== 'ready' || this.submitting() || !this.auth.user()) return;
@@ -226,23 +232,19 @@ export class ReservationComponent {
   /**
    * Client connecté : sa place est déduite de son abonnement. S’il invite des personnes,
    * la réservation est gardée et il est envoyé vers le paiement en ligne de leurs places.
+   * Sans abonnement utilisable, il réserve puis paie en ligne toutes les places à l’unité.
    */
   private confirmMemberReservation(options: ReservationOptions): void {
     const subscription = this.selectedSubscription();
-    if (!subscription) {
-      this.errorMessage.set(options.subscriptionIssue ?? 'Aucun abonnement valide ne couvre cette séance.');
-      return;
-    }
-
     const invited = this.invitedCount();
     this.errorMessage.set(null);
     this.submitting.set(true);
     this.reservations.create({
       sessionId: options.sessionId,
-      paymentMethod: 'Subscription',
+      paymentMethod: subscription ? 'Subscription' : 'Online',
       partySize: 1 + invited,
       invitedCount: invited,
-      clientSubscriptionId: subscription.id
+      clientSubscriptionId: subscription?.id
     }).pipe(
       finalize(() => this.submitting.set(false))
     ).subscribe({

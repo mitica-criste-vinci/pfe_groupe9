@@ -44,17 +44,28 @@
           </div>
           <p class="helper-text after-option">1 séance sera déduite de votre abonnement.</p>
         } @else {
-          <div class="subscription-issue" role="status">
-            <strong>Vous ne pouvez pas réserver avec un abonnement</strong>
-            <p>{{ result.options.subscriptionIssue ?? 'Aucun abonnement valide ne couvre cette séance.' }}</p>
-            <a routerLink="/abonnements" [fragment]="plansFragment()">Voir les abonnements</a>
+          <!-- Sans abonnement utilisable : la séance se réserve et se paie à l’unité, en ligne. -->
+          <div class="payment-option selected static">
+            <span class="radio-dot" aria-hidden="true"></span>
+            <span class="option-copy">
+              <strong>Payer ma séance à l’unité · {{ price(result.options.oneShotPriceCents) }}</strong>
+              <small>Paiement en ligne sécurisé juste après la réservation</small>
+            </span>
           </div>
+          <p class="helper-text after-option">
+            {{ result.options.subscriptionIssue ?? 'Aucun abonnement valide ne couvre cette séance.' }}
+            Vous venez souvent ? <a routerLink="/abonnements" [fragment]="plansFragment()">Un abonnement revient moins cher</a>.
+          </p>
+          <p class="refund-warning" role="note">
+            <strong>Non remboursable.</strong> Si vous annulez, la séance payée n’est pas remboursée.
+            Elle ne l’est que si Kinéline annule le cours.
+          </p>
         }
       </section>
 
       <section class="booking-panel invite-panel" aria-labelledby="invite-heading">
         <h2 id="invite-heading">Inviter des personnes</h2>
-        <p class="helper-text">Ajoutez des proches à votre réservation. Pour que leur place soit validée, chaque personne invitée paie la formule à l’unité en ligne : {{ price(result.options.oneShotPriceCents) }}.</p>
+        <p class="helper-text">Ajoutez des proches à votre réservation. Pour que leur place soit validée, chaque personne invitée paie la formule à l’unité en ligne : {{ price(result.options.oneShotPriceCents) }}, non remboursable si vous annulez.</p>
         <div class="party-picker">
           <button type="button" aria-label="Retirer une personne invitée" [disabled]="invitedCount() <= 0" (click)="changeInvited(-1)">−</button>
           <strong aria-live="polite">{{ invitedLabel(invitedCount()) }}</strong>
@@ -107,7 +118,9 @@
       <div class="confirmation-row" [class.waitlist-panel]="needsWaitlist()">
         @if (needsWaitlist()) {
           <h2>Inscription sur liste d’attente</h2>
-          @if (auth.user()) {
+          @if (auth.user() && !selectedSubscription()) {
+            <p class="waitlist-description">La séance est complète. La liste d’attente confirme la place automatiquement avec un abonnement : sans abonnement, choisissez une autre séance dans le calendrier.</p>
+          } @else if (auth.user()) {
             <p class="waitlist-description">La séance est complète. Lorsque vous serez en tête de liste et qu’une place se libérera, votre réservation sera confirmée automatiquement avec votre abonnement.</p>
           } @else {
             <p class="waitlist-description">Les places disponibles ne suffisent pas pour votre demande. Lorsque vous serez en tête de liste et qu’il y aura assez de places pour votre groupe, votre réservation sera confirmée automatiquement avec le paiement choisi.</p>
@@ -118,6 +131,9 @@
             @if (selectedSubscription()) {
               1 séance déduite de votre abonnement
               @if (invitedCount() > 0 && !needsWaitlist()) { <span class="deduction-extra">+ {{ price(invitationTotalCents()) }} à payer en ligne pour vos invités</span> }
+            } @else if (!needsWaitlist()) {
+              À payer en ligne : {{ price(onlineTotalCents()) }}
+              @if (invitedCount() > 0) { <span class="deduction-extra">votre place et celles de vos invités, à l’unité</span> }
             }
           } @else {
             À régler à l’accueil : {{ price(result.options.oneShotPriceCents * partySize()) }}
@@ -130,8 +146,9 @@
             <a class="confirm-button" routerLink="/connexion" [queryParams]="{ redirectTo: router.url }">Se connecter pour rejoindre la liste</a>
           }
         } @else if (auth.user()) {
-          <button type="button" class="confirm-button" [disabled]="submitting() || redirecting() || !selectedSubscription()" (click)="confirmReservation()">
+          <button type="button" class="confirm-button" [disabled]="submitting() || redirecting()" (click)="confirmReservation()">
             @if (redirecting()) { Ouverture du paiement… }
+            @else if (!selectedSubscription()) { Réserver et payer {{ price(onlineTotalCents()) }} }
             @else if (invitedCount() > 0) { Réserver et payer {{ price(invitationTotalCents()) }} }
             @else { Confirmer la réservation }
           </button>
@@ -143,7 +160,7 @@
         <p class="error" role="alert">{{ message }}</p>
       }
       @if (auth.user()) {
-        <p class="booking-note">Vos invités sont validés dès que leur paiement en ligne est reçu. Sans paiement dans les 30 minutes, la réservation est annulée et les places sont libérées. Les inscriptions ferment 30 minutes avant le début du cours.</p>
+        <p class="booking-note">{{ selectedSubscription() ? 'Vos invités sont validés' : 'Votre réservation est confirmée' }} dès que le paiement en ligne est reçu. Sans paiement dans les 30 minutes, la réservation est annulée et les places sont libérées. Les inscriptions ferment 30 minutes avant le début du cours.</p>
       } @else {
         <p class="booking-note">Vous pouvez réserver sans compte avec vos coordonnées ou réserver pour un groupe. Les inscriptions ferment 30 minutes avant le début du cours.</p>
       }

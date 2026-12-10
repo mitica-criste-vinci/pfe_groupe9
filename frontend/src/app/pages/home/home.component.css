@@ -54,4 +54,15 @@ article h3 .material-symbols-outlined { display: none; }
 .news-item .tag { grid-row: span 3; align-self: start; padding: 3px 10px; border-radius: 999px; background: #f5c542; color: #3d2c00; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .news-item strong { font-size: 1.1rem; color: #3d2c00; }
 .news-item .more { font-weight: 700; color: #7a5300; }
+/* Croix pour masquer une nouveauté (jusqu'à la prochaine connexion). */
+.news-card { position: relative; }
+.news-card .news-item { padding-right: 3.2rem; }
+.news-close { position: absolute; top: .55rem; right: .55rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: transparent; color: #7a5300; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.news-close:hover { background: #f5e2a8; }
+.news-close:focus-visible { outline: 3px solid #d9b44a; outline-offset: 1px; }
 @media (max-width: 600px) { .news-item { grid-template-columns: 1fr; } .news-item .tag { grid-row: auto; justify-self: start; } }
+
+/* Personnel : les outils d’administration remplacent « Mon espace », avec leur icône. */
+.staff .activity-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.staff article h3 { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; }
+.staff article h3 .material-symbols-outlined { display: inline-grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 24px; }

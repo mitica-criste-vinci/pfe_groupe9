@@ -6,7 +6,25 @@
     <header class="page-heading">
       <span class="eyebrow">Fiche client</span>
       <h1>{{ client.firstName }} {{ client.lastName }}</h1>
-      <p>{{ client.email }}</p>
+      <!-- Coordonnées : un clic appelle ou écrit au client (téléphone, logiciel de messagerie). -->
+      <ul class="contact" aria-label="Coordonnées">
+        <li>
+          <span class="material-symbols-outlined" aria-hidden="true">call</span>
+          @if (client.phoneNumber) {
+            <a [href]="'tel:' + telLink(client.phoneNumber)">{{ client.phoneNumber }}</a>
+          } @else {
+            <span class="muted">Aucun numéro de téléphone</span>
+          }
+        </li>
+        <li>
+          <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+          <a [href]="'mailto:' + client.email">{{ client.email }}</a>
+        </li>
+        <li>
+          <span class="material-symbols-outlined" aria-hidden="true">monitoring</span>
+          <a routerLink="/admin/statistiques" [queryParams]="{ client: client.userId }">Voir ses statistiques</a>
+        </li>
+      </ul>
     </header>
 
     <section class="content-section" aria-labelledby="subscriptions-heading">

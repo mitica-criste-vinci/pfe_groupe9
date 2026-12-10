@@ -32,7 +32,7 @@ export class ActivityDialogComponent {
   readonly slots = signal<SlotDraft[]>([{ day: 2, time: '18:30', duration: 50, capacity: 8, coach: '' }]);
 
   readonly planErrors = computed(() => this.plans().map(plan =>
-    plan.credits < 1 || plan.credits > 200 || plan.weeks < 0.5 || plan.weeks > 104 || plan.price < 1 || plan.price > 10000));
+    plan.credits < 2 || plan.credits > 200 || plan.weeks < 0.5 || plan.weeks > 104 || plan.price < 1 || plan.price > 10000));
   readonly slotErrors = computed(() => this.slots().map(slot =>
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || slot.duration < 15 || slot.duration > 240
     || slot.capacity < 1 || slot.capacity > 100));
@@ -46,7 +46,6 @@ export class ActivityDialogComponent {
     || this.planErrors().some(Boolean) || this.slotErrors().some(Boolean) || this.duplicateSlot());
 
   planName(plan: PlanDraft): string {
-    if (plan.credits === 1) return '1 séance';
     const days = Math.round(plan.weeks * 7);
     const validity = days % 365 === 0 ? `${days / 365} an` : days % 7 === 0 ? `${days / 7} semaines` : `${days} jours`;
     return `${plan.credits} séances · ${validity}`;

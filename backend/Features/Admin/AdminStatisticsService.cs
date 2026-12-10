@@ -220,10 +220,233 @@ public sealed class AdminStatisticsService(ApplicationDbContext db) : IAdminStat
             extensionRequestStatuses.Count(status => status == ExtensionRequestStatuses.Approved),
             extensionRequestStatuses.Count(status => status == ExtensionRequestStatuses.Rejected));
 
+        // Courbe de fréquentation : par semaine jusqu'à ~3 mois, par mois au-delà.
+        var weekly = toDate.DayNumber - fromDate.DayNumber <= 92;
+        var trend = activeSessions
+            .GroupBy(session => PeriodStart(LocalDate(session.StartsAtUtc), weekly))
+            .Select(group =>
+            {
+                var groupReservations = group
+                    .SelectMany(session => reservationsBySession.GetValueOrDefault(session.Id) ?? [])
+                    .ToList();
+                return new AttendanceTrendPoint(
+                    group.Key,
+                    group.Count(),
+                    group.Sum(session => (long)session.Capacity),
+                    groupReservations.Sum(reservation => (long)reservation.PartySize),
+                    groupReservations.Where(reservation => reservation.AttendanceStatus == "Present")
+                        .Sum(reservation => (long)reservation.PartySize),
+                    groupReservations.Where(reservation => reservation.AttendanceStatus == "Absent")
+                        .Sum(reservation => (long)reservation.PartySize));
+            })
+            .OrderBy(point => point.PeriodStart)
+            .ToList();
+
+        var weekdays = activeSessions
+            .GroupBy(session => (int)LocalDate(session.StartsAtUtc).DayOfWeek)
+            .Select(group =>
+            {
+                var capacity = group.Sum(session => (long)session.Capacity);
+                var places = group
+                    .SelectMany(session => reservationsBySession.GetValueOrDefault(session.Id) ?? [])
+                    .Sum(reservation => (long)reservation.PartySize);
+                return new WeekdayStatisticsResponse(
+                    group.Key, group.Count(), places, capacity, capacity == 0 ? 0 : (double)places / capacity * 100);
+            })
+            .OrderBy(day => (day.DayOfWeek + 6) % 7)
+            .ToList();
+
+        // Clients les plus assidus sur la période (présences pointées).
+        var topRows = attendanceReservations
+            .Where(reservation => reservation.UserId is not null)
+            .GroupBy(reservation => reservation.UserId!)
+            .Select(group => new
+            {
+                UserId = group.Key,
+                Present = group.Count(reservation => reservation.AttendanceStatus == "Present"),
+                Absent = group.Count(reservation => reservation.AttendanceStatus == "Absent")
+            })
+            .Where(row => row.Present > 0)
+            .OrderByDescending(row => row.Present).ThenBy(row => row.Absent)
+            .Take(5)
+            .ToList();
+        var topIds = topRows.Select(row => row.UserId).ToArray();
+        var topNames = await db.Users
+            .Where(user => topIds.Contains(user.Id))
+            .Select(user => new { user.Id, user.FirstName, user.LastName })
+            .ToDictionaryAsync(user => user.Id, ct);
+        var topClients = topRows
+            .Where(row => topNames.ContainsKey(row.UserId))
+            .Select(row => new TopClientStatisticsResponse(
+                row.UserId, topNames[row.UserId].FirstName, topNames[row.UserId].LastName,
+                row.Present, row.Absent, Rate(row.Present, row.Present + row.Absent)))
+            .ToList();
+
         return new AdminStatisticsResponse(
             fromDate, toDate, summary, availableActivities,
-            activityStatistics, paymentMethods, monthlyRevenue);
+            activityStatistics, paymentMethods, monthlyRevenue,
+            weekly ? "week" : "month", trend, weekdays, topClients);
     }
+
+    public async Task<ClientStatisticsResponse?> GetClientStatistics(string userId, CancellationToken ct)
+    {
+        var user = await db.Users
+            .AsNoTracking()
+            .Where(candidate => candidate.Id == userId)
+            .Select(candidate => new
+            {
+                candidate.Id, candidate.FirstName, candidate.LastName,
+                Email = candidate.Email ?? "", candidate.PhoneNumber
+            })
+            .SingleOrDefaultAsync(ct);
+        if (user is null) return null;
+
+        var now = DateTimeOffset.UtcNow;
+        var reservations = await db.Reservations
+            .AsNoTracking()
+            .Where(reservation => reservation.UserId == userId)
+            .Select(reservation => new ClientReservationRow(
+                reservation.Session.StartsAtUtc,
+                reservation.Session.DurationMinutes,
+                reservation.Session.Activity.Name,
+                reservation.Session.Status == SessionStatus.Cancelled || reservation.Session.CancellationReason != null,
+                reservation.CancelledAtUtc,
+                reservation.ReservedAtUtc,
+                reservation.AttendanceStatus))
+            .ToListAsync(ct);
+
+        // Une séance annulée par le centre ne compte ni comme présence ni comme absence du client.
+        var kept = reservations.Where(reservation => reservation.CancelledAtUtc is null && !reservation.SessionCancelled).ToList();
+        var past = kept.Where(reservation => reservation.StartsAtUtc.AddMinutes(reservation.DurationMinutes) <= now).ToList();
+        var present = past.Where(reservation => reservation.AttendanceStatus == "Present").ToList();
+        var absentCount = past.Count(reservation => reservation.AttendanceStatus == "Absent");
+        var unmarkedCount = past.Count - present.Count - absentCount;
+        var clientCancelled = reservations.Count(reservation => reservation.CancelledAtUtc is not null && !reservation.SessionCancelled);
+        var markedCount = present.Count + absentCount;
+
+        var subscriptions = await db.ClientSubscriptions
+            .AsNoTracking()
+            .Where(subscription => subscription.UserId == userId)
+            .OrderBy(subscription => subscription.PurchasedAtUtc)
+            .Select(subscription => new
+            {
+                subscription.Id,
+                PlanName = subscription.SubscriptionPlan.Name,
+                ActivityName = subscription.SubscriptionPlan.SecondaryActivity != null
+                    ? subscription.SubscriptionPlan.Activity.Name + " + " + subscription.SubscriptionPlan.SecondaryActivity.Name
+                    : subscription.SubscriptionPlan.Activity.Name,
+                subscription.PurchasedAtUtc,
+                subscription.StartsAtUtc,
+                subscription.ExpiresAtUtc,
+                subscription.CreditsRemaining,
+                CreditsTotal = subscription.SubscriptionPlan.CreditsGranted + subscription.Adjustments
+                    .Where(adjustment => adjustment.Kind == AdjustmentKinds.Credits
+                        && adjustment.Reason != AdjustmentReasons.ReservationCancelled)
+                    .Sum(adjustment => adjustment.CreditsDelta)
+            })
+            .ToListAsync(ct);
+        var subscriptionRows = subscriptions
+            .Select(subscription => new ClientSubscriptionStatistics(
+                subscription.Id, subscription.PlanName, subscription.ActivityName,
+                subscription.PurchasedAtUtc, subscription.StartsAtUtc, subscription.ExpiresAtUtc,
+                subscription.CreditsTotal, subscription.CreditsRemaining,
+                subscription.ExpiresAtUtc <= now ? SubscriptionStates.Expired
+                    : subscription.StartsAtUtc > now ? SubscriptionStates.Upcoming
+                    : subscription.CreditsRemaining <= 0 ? SubscriptionStates.Exhausted
+                    : SubscriptionStates.Active))
+            .OrderByDescending(subscription => subscription.PurchasedAtUtc)
+            .ToList();
+        var purchaseGaps = subscriptions
+            .Zip(subscriptions.Skip(1), (previous, next) => (next.PurchasedAtUtc - previous.PurchasedAtUtc).TotalDays)
+            .ToList();
+        var creditsLost = subscriptions
+            .Where(subscription => subscription.ExpiresAtUtc <= now && subscription.CreditsRemaining > 0)
+            .Sum(subscription => (long)subscription.CreditsRemaining);
+
+        var totalSpent = await db.Payments
+            .Where(payment => payment.UserId == userId && payment.Status == PaymentStatuses.Paid)
+            .SumAsync(payment => (long)payment.AmountCents, ct);
+
+        // 12 derniers mois, du plus ancien au mois en cours.
+        var today = LocalDate(now);
+        var firstMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-11);
+        var months = Enumerable.Range(0, 12)
+            .Select(offset => firstMonth.AddMonths(offset))
+            .Select(month =>
+            {
+                bool InMonth(DateTimeOffset date)
+                {
+                    var local = LocalDate(date);
+                    return local.Year == month.Year && local.Month == month.Month;
+                }
+                return new ClientMonthStatistics(
+                    month.Year, month.Month,
+                    present.Count(reservation => InMonth(reservation.StartsAtUtc)),
+                    past.Count(reservation => reservation.AttendanceStatus == "Absent" && InMonth(reservation.StartsAtUtc)),
+                    reservations.Count(reservation => reservation.CancelledAtUtc is not null && !reservation.SessionCancelled
+                        && InMonth(reservation.StartsAtUtc)),
+                    past.Count(reservation => string.IsNullOrWhiteSpace(reservation.AttendanceStatus) && InMonth(reservation.StartsAtUtc)));
+            })
+            .ToList();
+
+        var activities = past
+            .GroupBy(reservation => reservation.ActivityName)
+            .Select(group => new ClientActivityStatistics(
+                group.Key,
+                group.Count(reservation => reservation.AttendanceStatus == "Present"),
+                group.Count(reservation => reservation.AttendanceStatus == "Absent")))
+            .OrderByDescending(activity => activity.Present + activity.Absent)
+            .ToList();
+
+        var attendedOrBooked = kept.Select(reservation => TimeZoneInfo.ConvertTime(reservation.StartsAtUtc, BrusselsTimeZone)).ToList();
+        var weekdays = attendedOrBooked
+            .GroupBy(date => (int)date.DayOfWeek)
+            .Select(group => new ClientWeekdayStatistics(group.Key, group.Count()))
+            .OrderBy(day => (day.DayOfWeek + 6) % 7)
+            .ToList();
+        var favoriteDay = weekdays.OrderByDescending(day => day.Count).FirstOrDefault();
+        var favoriteTime = attendedOrBooked
+            .GroupBy(date => date.ToString("HH:mm"))
+            .OrderByDescending(group => group.Count()).ThenBy(group => group.Key)
+            .Select(group => group.Key)
+            .FirstOrDefault();
+
+        var firstSeen = reservations.Select(reservation => (DateTimeOffset?)reservation.ReservedAtUtc)
+            .Concat(subscriptions.Select(subscription => (DateTimeOffset?)subscription.PurchasedAtUtc))
+            .Min();
+        var lastAttended = present.Select(reservation => (DateTimeOffset?)reservation.StartsAtUtc).Max();
+        // Moyenne mensuelle des présences depuis la première venue (au moins un mois).
+        var firstPresent = present.Select(reservation => reservation.StartsAtUtc).DefaultIfEmpty(now).Min();
+        var monthsActive = Math.Max(1, (now - firstPresent).TotalDays / 30.44);
+
+        return new ClientStatisticsResponse(
+            user.Id, user.FirstName, user.LastName, user.Email, user.PhoneNumber,
+            firstSeen, lastAttended,
+            reservations.Count,
+            clientCancelled,
+            kept.Count(reservation => reservation.StartsAtUtc > now),
+            present.Count, absentCount, unmarkedCount,
+            Rate(present.Count, markedCount),
+            Rate(absentCount, markedCount),
+            Rate(clientCancelled, reservations.Count(reservation => !reservation.SessionCancelled)),
+            Math.Round(present.Count / monthsActive, 1),
+            favoriteDay?.DayOfWeek,
+            favoriteTime,
+            totalSpent,
+            subscriptions.Count,
+            purchaseGaps.Count == 0 ? null : Math.Round(purchaseGaps.Average()),
+            creditsLost,
+            months, activities, weekdays, subscriptionRows);
+    }
+
+    private static double Rate(int part, int total) => total == 0 ? 0 : Math.Round((double)part / total * 100, 1);
+
+    private static DateOnly LocalDate(DateTimeOffset utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, BrusselsTimeZone).DateTime);
+
+    /// <summary>Lundi de la semaine, ou premier jour du mois.</summary>
+    private static DateOnly PeriodStart(DateOnly date, bool weekly) =>
+        weekly ? date.AddDays(-(((int)date.DayOfWeek + 6) % 7)) : new DateOnly(date.Year, date.Month, 1);
 
     private static bool IsCancelled(SessionRow session) =>
         session.CancellationReason is not null
@@ -250,6 +473,15 @@ public sealed class AdminStatisticsService(ApplicationDbContext db) : IAdminStat
         string? UserId,
         int PartySize,
         DateTimeOffset? CancelledAtUtc,
+        string? AttendanceStatus);
+
+    private sealed record ClientReservationRow(
+        DateTimeOffset StartsAtUtc,
+        int DurationMinutes,
+        string ActivityName,
+        bool SessionCancelled,
+        DateTimeOffset? CancelledAtUtc,
+        DateTimeOffset ReservedAtUtc,
         string? AttendanceStatus);
 
     private sealed record PaymentRow(string Method, int AmountCents, DateTimeOffset PaidAtUtc);

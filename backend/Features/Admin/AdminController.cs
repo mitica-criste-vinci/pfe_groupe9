@@ -8,9 +8,11 @@ namespace Kineline.Api.Controllers;
 
 [ApiController]
 [Route("api/admin")]
-[Authorize(Roles = "Gestionnaire")]
+// Gestion des participants : étudiants et gestionnaires (inscription d’un client après une vente en caisse).
+[Authorize(Roles = "Etudiant,Gestionnaire")]
 public class AdminController(IAdminService adminService) : ControllerBase
 {
+    [Authorize(Roles = "Gestionnaire")]
     [HttpGet("ping")]
     public IActionResult Ping() => Ok(new { message = "Accès gestionnaire autorisé." });
 
@@ -72,6 +74,8 @@ public class AdminController(IAdminService adminService) : ControllerBase
         };
     }
 
+    // Annuler toute une séance reste une décision du gestionnaire.
+    [Authorize(Roles = "Gestionnaire")]
     [HttpPost("sessions/{sessionId:int}/cancel")]
     public async Task<IActionResult> CancelSession(
         int sessionId, CancelSessionRequest request, CancellationToken ct)

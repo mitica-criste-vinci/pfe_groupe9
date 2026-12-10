@@ -29,6 +29,7 @@ public sealed record ClientDetailResponse(
     string FirstName,
     string LastName,
     string Email,
+    string? PhoneNumber,
     IReadOnlyList<ClientSubscriptionResponse> Subscriptions,
     IReadOnlyList<ClientReservationResponse> UpcomingReservations);
 

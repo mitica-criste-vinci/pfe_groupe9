@@ -28,6 +28,15 @@
               "outputHashing": "all",
               "optimization": { "fonts": { "inline": false } }
             },
+            "docker": {
+              "budgets": [{ "type": "initial", "maximumWarning": "1MB", "maximumError": "2MB" }],
+              "outputHashing": "all",
+              "optimization": { "fonts": { "inline": false } },
+              "fileReplacements": [{
+                "replace": "src/app/config/api-url.ts",
+                "with": "src/app/config/api-url.development.ts"
+              }]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

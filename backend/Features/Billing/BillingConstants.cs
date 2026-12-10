@@ -23,6 +23,8 @@ public static class PaymentStatuses
     public const string Failed = "Failed";
     public const string Cancelled = "Cancelled";
     public const string Expired = "Expired";
+    /// <summary>Remboursé par Kinéline (séance payée à l’unité, annulée par Kinéline).</summary>
+    public const string Refunded = "Refunded";
 }
 
 public static class SubscriptionStatuses

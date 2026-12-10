@@ -78,6 +78,7 @@ export interface ClientDetail {
   firstName: string;
   lastName: string;
   email: string;
+  phoneNumber: string | null;
   subscriptions: ClientSubscription[];
   upcomingReservations: ClientReservation[];
 }

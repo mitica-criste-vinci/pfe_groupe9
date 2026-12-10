@@ -7,7 +7,6 @@ import { BillingService } from '../../../services/billing.service';
 import { apiError, comboAnchor, comboPitch, formatDate, futureDate, money, validityLabel } from '../../../utils/billing-format';
 
 interface PlanCard extends Plan {
-  savingsCents: number;
   bestValue: boolean;
 }
 
@@ -17,7 +16,6 @@ interface PlanSection {
   title: string;
   description: string;
   packs: PlanCard[];
-  single: PlanCard | null;
   purchase: PurchaseAvailability | null;
   combo: boolean;
   /** Prévente : lancement à venir de l'activité (ou de l'une des deux pour un combiné). */
@@ -64,20 +62,19 @@ export class PlansComponent {
     const sections: PlanSection[] = activityPages()
       .map(activity => {
         const own = plans.filter(plan => plan.activityId === activity.id && !plan.secondaryActivityId);
-        const single = own.find(plan => plan.creditsGranted === 1) ?? null;
         return {
           anchor: activity.slug,
           title: activity.name,
           description: activity.summary,
-          packs: this.toCards(own.filter(plan => plan.creditsGranted > 1), single),
-          single: single ? this.toCards([single], null)[0] : null,
+          // Plus d’abonnement à une séance : une séance isolée se réserve puis se paie à l’unité.
+          packs: this.toCards(own.filter(plan => plan.creditsGranted > 1)),
           purchase: purchaseForPlan(this.purchases(), { activityId: activity.id }),
           combo: false,
           launch: futureDate(activity.startsOn),
           pitch: null
         };
       })
-      .filter(section => section.packs.length || section.single);
+      .filter(section => section.packs.length);
 
     // Une section par paire d’activités combinées (ex. Aquabike + Aquapower, Aquapower + Aquagym).
     const pairs = new Map<string, Plan[]>();
@@ -93,8 +90,7 @@ export class PlansComponent {
         title: `Combiné ${combos[0].activityName}`,
         description: `Les séances sont partagées moitié-moitié entre les deux activités. Un combiné remplace les abonnements `
           + `${names} : ils ne peuvent pas être en cours en même temps.`,
-        packs: this.toCards(combos, null),
-        single: null,
+        packs: this.toCards(combos),
         purchase: purchaseForPlan(this.purchases(), combos[0]),
         combo: true,
         // Toutes les formules du combiné sortent le même jour : une seule annonce pour la section ;
@@ -148,13 +144,12 @@ export class PlansComponent {
     });
   }
 
-  private toCards(plans: Plan[], single: Plan | null): PlanCard[] {
+  private toCards(plans: Plan[]): PlanCard[] {
     const best = plans.reduce<Plan | null>(
       (acc, plan) => !acc || plan.pricePerSessionCents < acc.pricePerSessionCents ? plan : acc, null);
     return plans.map(plan => ({
       ...plan,
-      bestValue: plans.length > 1 && plan.id === best?.id,
-      savingsCents: single ? single.priceCents * plan.creditsGranted - plan.priceCents : 0
+      bestValue: plans.length > 1 && plan.id === best?.id
     }));
   }
 

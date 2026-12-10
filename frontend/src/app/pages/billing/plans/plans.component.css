@@ -34,7 +34,7 @@
 .skeleton { min-height: 330px; background: linear-gradient(90deg, #eef5f5 25%, #f7fbfb 50%, #eef5f5 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-.single { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 24px; margin-top: 24px; padding: 22px 26px; border: 1px dashed #a9cdd2; border-radius: 18px; background: #f8fcfc; }
+.single { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 24px; margin-top: 24px; padding: 22px 26px; border: 1px dashed #a9cdd2; border-radius: 18px; background: #f8fcfc; }
 .single h2 { margin: 0 0 4px; font-size: 21px; }
 .single p { margin: 0; color: #4d6d72; line-height: 1.5; }
 .single .single-price { color: var(--accent-ink); font-family: 'Manrope', sans-serif; font-size: 30px; font-weight: 800; }

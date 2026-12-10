@@ -1,5 +1,5 @@
 export type PaymentMethod = 'Online' | 'QrCode' | 'Cash' | 'Card';
-export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Expired';
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled' | 'Expired' | 'Refunded';
 export type SubscriptionState = 'Active' | 'Upcoming' | 'Exhausted' | 'Expired';
 
 export interface Plan {
@@ -135,7 +135,7 @@ export interface CheckoutInfo {
   expiresAtUtc: string | null;
   failureReason: string | null;
   /** « Subscription » : achat d’un abonnement ; « Reservation » : paiement des invités d’une réservation. */
-  kind: 'Subscription' | 'Reservation';
+  kind: 'Subscription' | 'Reservation' | 'SingleSession';
   sessionStartsAtUtc: string | null;
   sessionDurationMinutes: number | null;
 }

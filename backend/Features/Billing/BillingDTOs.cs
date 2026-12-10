@@ -118,6 +118,8 @@ public static class CheckoutKinds
 {
     public const string Subscription = "Subscription";
     public const string Reservation = "Reservation";
+    /// <summary>Séance réservée sans abonnement et payée en ligne à l’unité.</summary>
+    public const string SingleSession = "SingleSession";
 }
 
 public sealed record CompleteCheckoutRequest(bool Succeeded, string? Instrument);

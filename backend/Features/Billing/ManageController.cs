@@ -22,15 +22,19 @@ public sealed class ManageController(ISubscriptionManagementService manage, Sche
     public async Task<IActionResult> UpdateActivity(int id, ActivityRequest request, CancellationToken ct) =>
         this.ToActionResult(await manage.UpdateActivity(id, request, ct));
 
-    /// <summary>Page de présentation composée par le gestionnaire.</summary>
-    [HttpPut("activities/{id:int}/presentation")]
-    public async Task<IActionResult> UpdatePresentation(int id, PresentationDto presentation, CancellationToken ct) =>
-        this.ToActionResult(await manage.UpdatePresentation(id, presentation, ct));
+    // Page de présentation : le gestionnaire travaille sur un brouillon, visible en aperçu ;
+    // les clients gardent la page publiée jusqu’à la publication.
+    [HttpPut("activities/{id:int}/presentation/draft")]
+    public async Task<IActionResult> SavePresentationDraft(int id, PresentationDto presentation, CancellationToken ct) =>
+        this.ToActionResult(await manage.SavePresentationDraft(id, presentation, ct));
 
-    /// <summary>Revenir à la page par défaut.</summary>
-    [HttpDelete("activities/{id:int}/presentation")]
-    public async Task<IActionResult> ResetPresentation(int id, CancellationToken ct) =>
-        this.ToActionResult(await manage.UpdatePresentation(id, null, ct));
+    [HttpPost("activities/{id:int}/presentation/publish")]
+    public async Task<IActionResult> PublishPresentationDraft(int id, CancellationToken ct) =>
+        this.ToActionResult(await manage.PublishPresentationDraft(id, ct));
+
+    [HttpDelete("activities/{id:int}/presentation/draft")]
+    public async Task<IActionResult> DiscardPresentationDraft(int id, CancellationToken ct) =>
+        this.ToActionResult(await manage.DiscardPresentationDraft(id, ct));
 
     // Horaires hebdomadaires : les séances futures suivent automatiquement ces créneaux.
     [HttpGet("schedules")]

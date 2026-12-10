@@ -62,16 +62,13 @@ public static class CatalogSeeder
         if (!await db.SubscriptionPlans.AnyAsync())
         {
             db.SubscriptionPlans.AddRange(
-                Plan(Aquabike, "1 séance", 1, 30, 1700),
                 Plan(Aquabike, "10 séances · 6 semaines", 10, 42, 11000),
                 Plan(Aquabike, "10 séances · 15 semaines", 10, 105, 14000),
                 Plan(Aquabike, "20 séances · 25 semaines", 20, 175, 26000),
                 Plan(Aquabike, "40 séances · 1 an", 40, 365, 44000),
-                Plan(Aquagym, "1 séance", 1, 30, 1300),
                 Plan(Aquagym, "10 séances · 15 semaines", 10, 105, 10500),
                 Plan(Aquagym, "20 séances · 25 semaines", 20, 175, 20000),
                 Plan(Aquagym, "40 séances · 1 an", 40, 365, 38000),
-                Plan(Aquapower, "1 séance", 1, 30, 1400),
                 Plan(Aquapower, "10 séances · 6 semaines", 10, 42, 10500),
                 Plan(Aquapower, "10 séances · 15 semaines", 10, 105, 12000),
                 Plan(Aquapower, "20 séances · 25 semaines", 20, 175, 23000),
@@ -88,6 +85,28 @@ public static class CatalogSeeder
                 Combo("Combiné 10 + 10 · 25 semaines", 20, 175, 24500));
             await db.SaveChangesAsync();
         }
+
+        await RetireSingleSessionPlansAsync(db);
+    }
+
+    /// <summary>
+    /// Plus d’abonnement à une seule séance : une séance isolée se réserve puis se paie à l’unité.
+    /// Les anciennes formules à 1 séance jamais vendues sont supprimées ; celles déjà vendues
+    /// sont retirées de la vente pour garder l’historique des clients.
+    /// </summary>
+    private static async Task RetireSingleSessionPlansAsync(ApplicationDbContext db)
+    {
+        var singles = await db.SubscriptionPlans.Where(plan => plan.CreditsGranted < 2).ToListAsync();
+        if (singles.Count == 0) return;
+
+        foreach (var plan in singles)
+        {
+            var used = await db.ClientSubscriptions.AnyAsync(cs => cs.SubscriptionPlanId == plan.Id)
+                       || await db.Payments.AnyAsync(payment => payment.SubscriptionPlanId == plan.Id);
+            if (used) plan.IsActive = false;
+            else db.SubscriptionPlans.Remove(plan);
+        }
+        await db.SaveChangesAsync();
     }
 
     private static SubscriptionPlan Combo(string name, int credits, int validityDays, int priceCents)

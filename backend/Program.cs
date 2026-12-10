@@ -110,6 +110,13 @@ app.UseCors(angularDev);
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Docker Compose : la base démarre vide, l'API applique elle-même les migrations EF Core.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+}
+
 await AuthRoleSeeder.EnsureRolesAsync(app.Services);
 await CatalogSeeder.EnsureCatalogAsync(app.Services);
 if (seedWaitlists)

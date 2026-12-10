@@ -68,6 +68,8 @@ public sealed record MyReservationResponse(
     bool CancellationIsLate,
     int InvitedCount = 0,
     // Réservation en attente du paiement des invités : lien pour payer.
-    string? CheckoutUrl = null);
+    string? CheckoutUrl = null,
+    // Montant payé à l’unité pour cette réservation (séance sans abonnement, invités) : non remboursable si le client annule.
+    int PaidUnitCents = 0);
 
 public sealed record CancelMineResponse(bool CreditLost, string Message);

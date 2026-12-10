@@ -84,9 +84,6 @@
               }
               <p class="price">{{ money(plan.priceCents) }}</p>
               <p class="per">soit {{ money(plan.pricePerSessionCents) }} la séance</p>
-              @if (plan.savingsCents > 0) {
-                <p class="savings">Vous économisez {{ money(plan.savingsCents) }}</p>
-              }
               <button class="btn btn-primary btn-block" type="button"
                       [disabled]="blocked || payingPlanId() !== null"
                       (click)="pay(plan)">
@@ -96,18 +93,13 @@
           }
         </div>
 
-        @if (section.single; as single) {
+        @if (!section.combo) {
           <div class="single">
             <div>
               <h3>Envie d’essayer ?</h3>
-              <p>Une séance à l’unité, valable {{ validityLabel(single.validityDays) }}. Si le centre annule le cours, votre séance est reportée.</p>
+              <p>Pas besoin d’abonnement : réservez une séance dans le calendrier et payez-la à l’unité au moment de la réservation.</p>
             </div>
-            <p class="single-price">{{ money(single.priceCents) }}</p>
-            <button class="btn btn-outline" type="button"
-                    [disabled]="blocked || payingPlanId() !== null"
-                    (click)="pay(single)">
-              @if (payingPlanId() === single.id) { Ouverture… } @else { Acheter 1 séance }
-            </button>
+            <a class="btn btn-outline" [routerLink]="['/activites', section.anchor, 'calendrier']">Réserver une séance</a>
           </div>
         }
       </section>
