@@ -1,5 +1,5 @@
 import { WaitlistsService } from '../../services/waitlists.service';
-import { SessionStatus, unavailableSessionLabel } from '../../models/session.model';
+import { bookingCutoffReached, SessionStatus, unavailableSessionLabel } from '../../models/session.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -159,7 +159,7 @@ export class ReservationComponent {
     if (state.options.cancellationReason)
       return `Cette séance est annulée. Motif : ${state.options.cancellationReason}`;
     if (state.options.status === SessionStatus.Closed) return "Cette séance est fermée.";
-    if (new Date(state.options.startsAtUtc).getTime() <= Date.now() + 30 * 60_000)
+    if (bookingCutoffReached(state.options.startsAtUtc))
       return "Les inscriptions ferment 30 minutes avant la séance.";
     if (state.options.status === SessionStatus.Cancelled)
       return 'Cette séance est annulée et ne peut plus être réservée.';

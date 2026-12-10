@@ -7,7 +7,7 @@ import { ActivityPage, activityPages } from '../../config/activities';
 import { ScheduleViewService } from '../../services/schedule-view.service';
 import { SessionsService } from '../../services/sessions.service';
 import { ClosurePeriod } from '../../models/closure-period.models';
-import { Session, unavailableSessionLabel, isCancelled, remainingPlaces } from '../../models/session.model';
+import { Session, bookingCutoffReached, isCancelled, remainingPlaces } from '../../models/session.model';
 import { AuthService } from '../../services/auth.service';
 import { ClosurePeriodsService } from '../../services/closure-periods.service';
 
@@ -198,6 +198,7 @@ export class ScheduleComponent {
     const closure = this.closureForSession(session);
     if (closure) return `Fermé · ${closure.reason}`;
     if (isCancelled(session)) return 'Annulée';
+    if (bookingCutoffReached(session.startsAtUtc)) return 'Délai de réservation dépassé';
     const places = remainingPlaces(session);
     if (places === 0) return 'Complet';
     return places === 1 ? '1 place' : `${places} places`;
@@ -205,9 +206,9 @@ export class ScheduleComponent {
 
   readonly remainingPlaces = remainingPlaces;
 
-  unavailable(session: Session): boolean {
-    return this.closureForSession(session) !== undefined
-      || isCancelled(session);
+  bookingStatus(session: Session): 'unavailable' | 'overdue' | null {
+    if (this.closureForSession(session) || isCancelled(session)) return 'unavailable';
+    return bookingCutoffReached(session.startsAtUtc) ? 'overdue' : null;
   }
 
   canTakeAttendance(session: Session): boolean {

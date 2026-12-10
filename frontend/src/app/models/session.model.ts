@@ -35,6 +35,10 @@ export function unavailableSessionLabel(session: SessionState): string | null {
   return session.cancellationReason ? `${label} · ${session.cancellationReason}` : label;
 }
 
+export function bookingCutoffReached(startsAtUtc: string): boolean {
+  return Date.parse(startsAtUtc) <= Date.now() + 30 * 60_000;
+}
+
 export function remainingPlaces(session: Session): number {
   return Math.max(0, session.capacity - session.reservedCount);
 }

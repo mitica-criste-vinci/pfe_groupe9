@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { unavailableSessionLabel, remainingPlaces, sessionDate } from '../../models/session.model';
+import { bookingCutoffReached, unavailableSessionLabel, remainingPlaces, sessionDate } from '../../models/session.model';
 import { SessionsService } from '../../services/sessions.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -22,6 +22,8 @@ import { AuthService } from '../../services/auth.service';
           @if (session.coachName) { <dt>Coach</dt><dd>{{ session.coachName }}</dd> }
           @if (unavailableSessionLabel(session); as label) {
             <dt>Statut</dt><dd>{{ label }}</dd>
+          } @else if (bookingCutoffReached(session.startsAtUtc)) {
+            <dt>Statut</dt><dd>Délai de réservation dépassé</dd>
           } @else {
             <dt>Places restantes</dt><dd>{{ remainingPlaces(session) }} sur {{ session.capacity }}</dd>
             @if (isStaff()) {
@@ -57,6 +59,7 @@ import { AuthService } from '../../services/auth.service';
 export class SessionComponent {
   private readonly sessionsService = inject(SessionsService);
   readonly isStaff = inject(AuthService).isStaff;
+  readonly bookingCutoffReached = bookingCutoffReached;
   readonly date = sessionDate;
   readonly unavailableSessionLabel = unavailableSessionLabel;
   readonly remainingPlaces = remainingPlaces;
