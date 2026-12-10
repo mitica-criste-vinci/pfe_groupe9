@@ -1,6 +1,7 @@
 using System.Text;
 using Kineline.Api.Auth;
 using Kineline.Api.Data;
+using Kineline.Api.Data.DTOs;
 using Kineline.Api.Data.Entities;
 using Kineline.Api.Features.SubscriptionExtensions;
 using Microsoft.AspNetCore.Identity;
@@ -19,7 +20,8 @@ public static class DemoSeeder
 {
     public const string Password = "KinelineDemo2027";
     private const string Domain = "@demo.kineline.be";
-    private const string DemoTag = "[Démo] ";
+    // Marque invisible (espace insécable final) des séances annulées par le scénario : remises en place au prochain lancement.
+    private const string DemoTag = "\u00A0";
     private const int Aquabike = 1, Aquagym = 2, Aquapower = 3;
     private const int SingleSessionPriceCents = 1700;
 
@@ -36,6 +38,8 @@ public static class DemoSeeder
         await ResetAsync(db, userManager, ct);
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Brussels).DateTime);
+        Console.WriteLine("Activité de la démo (Pilates Reformer, en préparation) et formule combinée Aquagym + Aquapower…");
+        await EnsureDemoActivitiesAsync(db, today, ct);
         Console.WriteLine("Génération des séances (150 jours passés, 8 semaines à venir)…");
         await provider.GetRequiredService<ISessionsService>()
             .GenerateSessions(today.AddDays(-150), today.AddDays(57), ct);
@@ -50,12 +54,130 @@ public static class DemoSeeder
             Console.WriteLine($"  {role,-13} {email}");
     }
 
+    // ───────────────────────────── Activités de la démo ─────────────────────────────
+
+    public const string PilatesSlug = "pilates-reformer";
+    public const string ComboPlanName = "Combiné 5 + 5 · 15 semaines";
+    /// <summary>Motif à saisir pour la fermeture créée en direct : la remise à zéro de la démo la retire.</summary>
+    public const string DemoClosureReason = "Entretien du bassin";
+
+    /// <summary>
+    /// Pilates Reformer : la nouvelle activité que l’on prépare pendant la démo (créée si besoin, remise en état sinon).
+    /// Elle est fermée, sa page de présentation n’existe qu’en brouillon, sa formule et ses horaires sont prêts
+    /// et son lancement est fixé dans 3 semaines : le gestionnaire prévisualise la page, la publie puis ouvre
+    /// l’activité → nouveauté sur l’accueil, abonnements en prévente.
+    /// S’y ajoute la formule combinée Aquagym + Aquapower (5 + 5) utilisée par Antoine.
+    /// </summary>
+    private static async Task EnsureDemoActivitiesAsync(ApplicationDbContext db, DateOnly today, CancellationToken ct)
+    {
+        var pilates = await UpsertActivityAsync(db, PilatesSlug, "Pilates Reformer",
+            "Le Pilates sur machine pour renforcer le corps en douceur, en petit groupe.",
+            "Un cours en petit groupe sur Reformer : posture, gainage et souplesse, adapté à tous les niveaux.",
+            isActive: false, startsOn: today.AddDays(21), ct);
+        pilates.PresentationJson = null;
+        pilates.PresentationDraftJson = ActivityPresentation.Serialize(new PresentationDto
+        {
+            Title = "Découvrir le Pilates Reformer",
+            Tagline = ["Renforcez votre corps en douceur, sur machine.", "Huit personnes au maximum par cours."],
+            Left =
+            [
+                new() { Kind = "eyebrow", Text = "Nouveau chez Kineline" },
+                new() { Kind = "h2", Text = "Le Pilates, version machine" },
+                new() { Kind = "p", Text = "Le Reformer guide chaque mouvement grâce à ses ressorts : on travaille la posture, le gainage et la souplesse sans à-coups." },
+                new() { Kind = "quote", Text = "Un cours exigeant mais accessible, encadré par un kinésithérapeute." }
+            ],
+            Right =
+            [
+                new() { Kind = "eyebrow", Text = "La séance • 50 min" },
+                new() { Kind = "list", Style = "pills", Items = ["Échauffement", "Gainage", "Renforcement", "Étirements"] }
+            ]
+        });
+        await EnsurePlanAsync(db, pilates, "10 séances · 15 semaines", 10, 105, 18000, ct);
+        await EnsureSlotsAsync(db, pilates, 50, 8, (DayOfWeek.Tuesday, "18:30"), (DayOfWeek.Thursday, "18:30"));
+
+        if (!await db.SubscriptionPlans.AnyAsync(plan => plan.ActivityId == Aquagym && plan.Name == ComboPlanName, ct))
+            db.SubscriptionPlans.Add(new SubscriptionPlan
+            {
+                ActivityId = Aquagym, SecondaryActivityId = Aquapower, Name = ComboPlanName,
+                CreditsGranted = 10, ValidityDays = 105, PriceCents = 13000, IsActive = true
+            });
+        await db.SaveChangesAsync(ct);
+
+        // Activité fermée : aucune séance (restes d’une démo précédente où elle avait été ouverte).
+        await db.Sessions
+            .Where(session => session.ActivityId == pilates.Id && !session.Reservations.Any())
+            .ExecuteDeleteAsync(ct);
+    }
+
+    private static async Task<Activity> UpsertActivityAsync(ApplicationDbContext db, string slug, string name,
+        string summary, string description, bool isActive, DateOnly? startsOn, CancellationToken ct)
+    {
+        var activity = await db.Activities.SingleOrDefaultAsync(item => item.Slug == slug, ct);
+        if (activity is null)
+        {
+            activity = new Activity { Name = name, Slug = slug };
+            db.Activities.Add(activity);
+        }
+        activity.Name = name;
+        activity.Summary = summary;
+        activity.Description = description;
+        activity.IsActive = isActive;
+        activity.StartsOn = startsOn;
+        await db.SaveChangesAsync(ct);
+        return activity;
+    }
+
+    private static async Task EnsurePlanAsync(ApplicationDbContext db, Activity activity, string name,
+        int credits, int validityDays, int priceCents, CancellationToken ct)
+    {
+        if (await db.SubscriptionPlans.AnyAsync(plan => plan.ActivityId == activity.Id && plan.SecondaryActivityId == null
+                && plan.IsActive && plan.CreditsGranted >= 2, ct))
+            return;
+        db.SubscriptionPlans.Add(new SubscriptionPlan
+        {
+            ActivityId = activity.Id, Name = name, CreditsGranted = credits, ValidityDays = validityDays,
+            PriceCents = priceCents, IsActive = true
+        });
+    }
+
+    private static async Task EnsureSlotsAsync(ApplicationDbContext db, Activity activity, int durationMinutes, int capacity,
+        params (DayOfWeek Day, string Time)[] slots)
+    {
+        if (await db.ActivitySchedules.AnyAsync(slot => slot.ActivityId == activity.Id)) return;
+        foreach (var (day, time) in slots)
+            db.ActivitySchedules.Add(new ActivitySchedule
+            {
+                ActivityId = activity.Id, DayOfWeek = day, LocalStartTime = TimeOnly.Parse(time),
+                DurationMinutes = durationMinutes, Capacity = capacity, CoachName = "Kinésithérapeute Kineline"
+            });
+    }
+
     // ───────────────────────────── Nettoyage ─────────────────────────────
 
     private static async Task ResetAsync(ApplicationDbContext db, UserManager<ApplicationUser> userManager, CancellationToken ct)
     {
         var demoUsers = await db.Users.Where(user => user.Email!.EndsWith(Domain)).ToListAsync(ct);
         var ids = demoUsers.Select(user => user.Id).ToList();
+
+        // Séances à venir annulées en direct pendant une démo (par le gestionnaire de démo) :
+        // elles redeviennent normales, pour pouvoir rejouer le scénario.
+        var cancelledLive = db.Reservations
+            .Where(item => item.CancelledByUserId != null && ids.Contains(item.CancelledByUserId)
+                && item.Session.Status == SessionStatus.Cancelled
+                && item.Session.StartsAtUtc > DateTimeOffset.UtcNow)
+            .Select(item => item.SessionId);
+        await db.Sessions.Where(item => cancelledLive.Contains(item.Id))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, SessionStatus.Scheduled)
+                .SetProperty(item => item.CancellationReason, (string?)null), ct);
+
+        // Fermeture créée en direct pendant la démo (motif imposé par SCENARIO_DEMO.md) : retirée, ses séances rouvertes.
+        await db.Sessions.Where(item => item.CancellationReason == "Fermeture du centre : " + DemoClosureReason
+                && item.StartsAtUtc > DateTimeOffset.UtcNow)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(item => item.Status, SessionStatus.Scheduled)
+                .SetProperty(item => item.CancellationReason, (string?)null), ct);
+        await db.ClosurePeriods.Where(item => item.Reason == DemoClosureReason).ExecuteDeleteAsync(ct);
 
         await db.Notifications.Where(item => ids.Contains(item.UserId)).ExecuteDeleteAsync(ct);
         await db.SubscriptionAdjustments.Where(item => ids.Contains(item.ClientSubscription.UserId)).ExecuteDeleteAsync(ct);
@@ -88,7 +210,8 @@ public static class DemoSeeder
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.ReviewedByUserId, (string?)null), ct);
 
         // Séances annulées par le scénario : elles redeviennent normales.
-        await db.Sessions.Where(item => item.CancellationReason != null && item.CancellationReason.StartsWith(DemoTag))
+        await db.Sessions.Where(item => item.CancellationReason != null
+                && (item.CancellationReason.EndsWith(DemoTag) || item.CancellationReason.StartsWith("[Démo] ")))
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(item => item.Status, SessionStatus.Scheduled)
                 .SetProperty(item => item.CancellationReason, (string?)null), ct);
@@ -142,8 +265,9 @@ public static class DemoSeeder
 
             // Sessions réservées par les personnages principaux, pour que les clients « figurants »
             // ne prennent pas les places dont le scénario a besoin.
-            var fullSession = Series(Aquabike, "10:30", [DayOfWeek.Saturday], today.AddDays(1)).First();
-            var liveCancelSession = Series(Aquapower, "19:15", [DayOfWeek.Thursday], today.AddDays(1)).First();
+            // À partir d’après-demain : ces séances restent à venir même si la démo a lieu le lendemain du chargement.
+            var fullSession = Series(Aquabike, "10:30", [DayOfWeek.Saturday], today.AddDays(2)).First();
+            var liveCancelSession = Series(Aquapower, "19:15", [DayOfWeek.Thursday], today.AddDays(2)).First();
             reservedSessions.Add(fullSession.Id);
             reservedSessions.Add(liveCancelSession.Id);
 
@@ -152,12 +276,14 @@ public static class DemoSeeder
             await ClaireAsync();
             await ThomasAsync();
             await NadiaAsync();
-            await KevinAsync();
+            await KevinAsync(liveCancelSession);
             await EmmaAsync(liveCancelSession);
+            await AntoineAsync();
             GuestReservation();
             await db.SaveChangesAsync(ct);
 
-            await ExtrasAsync(fullSession);
+            var extras = await ExtrasAsync(fullSession);
+            FillUpcomingSessions(extras, [liveCancelSession]);
             await db.SaveChangesAsync(ct);
 
             foreach (var (userId, activityId) in chains)
@@ -209,6 +335,14 @@ public static class DemoSeeder
             }
             foreach (var session in series.Where(IsFuture).Take(2)) Book(claire, session, subscription);
             Notify(claire, "Séance décomptée", "Votre annulation est arrivée après la date limite : la séance a été décomptée de votre abonnement.", -20);
+
+            // Séance annulée automatiquement faute de participants (elle était seule inscrite) :
+            // crédit rendu et abonnement prolongé d’une semaine, comme pour toute annulation par Kinéline.
+            var lonely = Series(Aquagym, "10:45", [DayOfWeek.Thursday], today.AddDays(-14)).FirstOrDefault(IsPast);
+            if (lonely is not null)
+                KinelineCancel(claire, lonely, subscription,
+                    $"{LowAttendancePolicy.Reason} (1 inscrit).", cancelledBy: null,
+                    cancelledAt: LowAttendancePolicy.CheckTimeFor(lonely.StartsAtUtc));
         }
 
         // 4. Client inactif : abonnement expiré avec 3 séances perdues, plus de visite depuis 3 mois.
@@ -254,7 +388,7 @@ public static class DemoSeeder
             subscription.ExpiresAtUtc = expiresBefore.AddDays(sickTo.DayNumber - sickFrom.DayNumber);
             Adjust(subscription, AdjustmentKinds.Extension, expiresBefore, AdjustmentReasons.MedicalCertificate,
                 "Demande approuvée : certificat médical du " + sickFrom.ToString("dd/MM") + " au " + sickTo.ToString("dd/MM") + ".",
-                approved.ReviewedAtUtc!.Value);
+                approved.ReviewedAtUtc!.Value, manager);
 
             db.SubscriptionExtensionRequests.Add(new SubscriptionExtensionRequest
             {
@@ -269,19 +403,20 @@ public static class DemoSeeder
             Notify(nadia, "Prolongation acceptée", "Votre abonnement Aquabike a été prolongé de 14 jours.", -73);
         }
 
-        // 6. Pas d’abonnement : paie à la séance, un paiement en espèces attend à l’accueil.
-        private async Task KevinAsync()
+        // 6. Pas d’abonnement : paie chaque séance en ligne, à l’unité (17 €).
+        //    - 2 séances passées ;
+        //    - 1 séance à venir, encore annulable → avertissement « non remboursable » ;
+        //    - 1 place sur la séance que le gestionnaire annulera en direct → remboursement.
+        private async Task KevinAsync(Session liveCancelSession)
         {
             var kevin = await CreateUser("Kevin", "Janssens", "kevin.janssens", AppRole.Client);
             var series = Series(Aquabike, "12:30", [DayOfWeek.Friday], today.AddDays(-21));
-            var paid = series.Where(IsPast).Take(2).ToList();
-            foreach (var session in paid)
-            {
-                var reservation = Book(kevin, session, null);
-                CashPayment(reservation, kevin, PaymentStatuses.Paid, session.StartsAtUtc.AddMinutes(-10));
-            }
-            var upcoming = series.Where(IsFuture).First();
-            CashPayment(Book(kevin, upcoming, null), kevin, PaymentStatuses.Pending, null);
+            foreach (var session in series.Where(IsPast).Take(2))
+                UnitPayment(Book(kevin, session, null), kevin);
+            var upcoming = series.First(session => session.StartsAtUtc > now.AddDays(2));
+            reservedSessions.Add(upcoming.Id);
+            UnitPayment(Book(kevin, upcoming, null), kevin);
+            UnitPayment(Book(kevin, liveCancelSession, null), kevin);
         }
 
         // 7. Séance annulée par Kinéline il y a deux semaines (crédit rendu, +7 jours),
@@ -296,43 +431,62 @@ public static class DemoSeeder
             foreach (var session in past.Where(session => session != cancelled).Take(5)) Book(emma, session, subscription);
 
             if (cancelled is not null)
-            {
-                var reservation = Book(emma, cancelled, subscription, attendance: null);
-                var cancelledAt = cancelled.StartsAtUtc.AddHours(-6);
-                cancelled.Status = SessionStatus.Cancelled;
-                cancelled.CancellationReason = DemoTag + "Coach malade";
-                reservation.Status = ReservationStatuses.Cancelled;
-                reservation.CancelledAtUtc = cancelledAt;
-                reservation.CancelledByUserId = manager.Id;
-                reservation.AttendanceStatus = null;
-                reservation.AttendanceMarkedByUserId = null;
-                reservation.AttendanceMarkedAtUtc = null;
-                Release(cancelled);
-
-                var expiresBefore = subscription.ExpiresAtUtc;
-                subscription.ExpiresAtUtc = expiresBefore.AddDays(7);
-                Adjust(subscription, AdjustmentKinds.Extension, expiresBefore, AdjustmentReasons.KinelineCancellation,
-                    $"Séance du {CancellationPolicy.FormatLocal(cancelled.StartsAtUtc)} annulée par Kinéline : Coach malade",
-                    cancelledAt);
-                db.Notifications.Add(new Notification
-                {
-                    UserId = emma.Id,
-                    Title = "Séance annulée",
-                    Message = $"La séance de Aquapower du {CancellationPolicy.FormatLocal(cancelled.StartsAtUtc)} est annulée. "
-                              + "Motif : Coach malade. La séance vous est rendue et votre abonnement est prolongé d’une semaine "
-                              + $"(jusqu’au {CancellationPolicy.FormatLocal(subscription.ExpiresAtUtc)}).",
-                    CreatedAtUtc = cancelledAt,
-                    ReadAtUtc = cancelledAt.AddHours(2)
-                });
-            }
+                KinelineCancel(emma, cancelled, subscription, "Coach malade", cancelledBy: manager,
+                    cancelledAt: cancelled.StartsAtUtc.AddHours(-6));
 
             Book(emma, liveCancelSession, subscription);
+        }
+
+        // 8. Formule combinée Aquagym + Aquapower (5 + 5) : les deux activités consomment le même abonnement.
+        private async Task AntoineAsync()
+        {
+            var antoine = await CreateUser("Antoine", "Collard", "antoine.collard", AppRole.Client);
+            var subscription = Subscribe(antoine, Aquagym, ComboPlanName, today.AddDays(-45), PaymentMethods.Card);
+            var gym = Series(Aquagym, "13:00", [DayOfWeek.Monday], today.AddDays(-44));
+            var power = Series(Aquapower, "18:30", [DayOfWeek.Tuesday], today.AddDays(-44));
+            foreach (var session in gym.Where(IsPast).Take(3).Concat(power.Where(IsPast).Take(3)))
+                Book(antoine, session, subscription);
+            foreach (var session in gym.Where(IsFuture).Take(1).Concat(power.Where(IsFuture).Take(1)))
+                Book(antoine, session, subscription);
+            chains.Add((antoine.Id, Aquapower));
+        }
+
+        /// <summary>Séance annulée par Kinéline (gestionnaire ou contrôle automatique) : crédit rendu, +7 jours, notification.</summary>
+        private void KinelineCancel(ApplicationUser user, Session session, ClientSubscription subscription,
+            string reason, ApplicationUser? cancelledBy, DateTimeOffset cancelledAt)
+        {
+            reservedSessions.Add(session.Id);
+            var reservation = Book(user, session, subscription, attendance: null);
+            session.Status = SessionStatus.Cancelled;
+            session.CancellationReason = reason + DemoTag;
+            reservation.Status = ReservationStatuses.Cancelled;
+            reservation.CancelledAtUtc = cancelledAt;
+            reservation.CancelledByUserId = cancelledBy?.Id;
+            Release(session);
+
+            var expiresBefore = subscription.ExpiresAtUtc;
+            subscription.ExpiresAtUtc = expiresBefore.AddDays(7);
+            var date = CancellationPolicy.FormatLocal(session.StartsAtUtc);
+            Adjust(subscription, AdjustmentKinds.Extension, expiresBefore, AdjustmentReasons.KinelineCancellation,
+                $"Séance du {date} annulée par Kinéline : {reason}", cancelledAt, cancelledBy);
+            var activityName = session.ActivityId switch { Aquabike => "Aquabike", Aquagym => "Aquagym", _ => "Aquapower" };
+            db.Notifications.Add(new Notification
+            {
+                UserId = user.Id,
+                Title = "Séance annulée",
+                Message = $"La séance de {activityName} du {date} est annulée. Motif : {reason}"
+                          + (reason.EndsWith('.') ? "" : ".")
+                          + " La séance vous est rendue et votre abonnement est prolongé d’une semaine "
+                          + $"(jusqu’au {CancellationPolicy.FormatLocal(subscription.ExpiresAtUtc)}).",
+                CreatedAtUtc = cancelledAt,
+                ReadAtUtc = cancelledAt.AddHours(2)
+            });
         }
 
         // 8. Réservation d’un invité sans compte, pour deux personnes, à payer sur place.
         private void GuestReservation()
         {
-            var session = Series(Aquabike, "09:45", [DayOfWeek.Saturday], today.AddDays(1)).First();
+            var session = Series(Aquabike, "09:45", [DayOfWeek.Saturday], today.AddDays(2)).First();
             var reservation = new Reservation
             {
                 Session = session,
@@ -357,7 +511,7 @@ public static class DemoSeeder
         }
 
         // Clients « figurants » : de l’activité dans le planning, la caisse et les présences.
-        private async Task ExtrasAsync(Session fullSession)
+        private async Task<List<ApplicationUser>> ExtrasAsync(Session fullSession)
         {
             string[] firstNames = ["Julie", "Antoine", "Sarah", "Nicolas", "Laura", "Maxime", "Camille", "Hugo",
                 "Léa", "Mehdi", "Charlotte", "Olivier", "Inès", "Bastien", "Elise", "Youssef", "Manon", "Arnaud",
@@ -374,7 +528,8 @@ public static class DemoSeeder
                 var user = await CreateUser(firstNames[index], lastNames[index],
                     $"{Slug(firstNames[index])}.{Slug(lastNames[index])}", AppRole.Client, listed: false);
                 var activityId = activities[index % activities.Length];
-                var activityPlans = plans.Where(plan => plan.ActivityId == activityId && plan.CreditsGranted > 1).ToList();
+                var activityPlans = plans.Where(plan => plan.ActivityId == activityId && plan.SecondaryActivityId == null
+                    && plan.IsActive && plan.CreditsGranted > 1).ToList();
                 var plan = activityPlans[random.Next(activityPlans.Count)];
                 var start = today.AddDays(-random.Next(5, Math.Max(6, Math.Min(plan.ValidityDays - 10, 100))));
                 var subscription = Subscribe(user, activityId, plan.Name, start, methods[random.Next(methods.Length)]);
@@ -385,6 +540,7 @@ public static class DemoSeeder
                         && session.StartsAtUtc >= subscription.StartsAtUtc
                         && session.StartsAtUtc < subscription.ExpiresAtUtc
                         && session.StartsAtUtc < now.AddDays(21)
+                        && session.Status != SessionStatus.Cancelled
                         && !reservedSessions.Contains(session.Id))
                     .ToList();
                 var wanted = Math.Min(plan.CreditsGranted - 1, random.Next(3, 9));
@@ -405,7 +561,33 @@ public static class DemoSeeder
             foreach (var (user, _) in extras.Where(item => item.Subscription.SubscriptionPlan.ActivityId != Aquabike))
             {
                 if (Free(fullSession) < 1) break;
-                CashPayment(Book(user, fullSession, null), user, PaymentStatuses.Paid, now.AddHours(-random.Next(2, 48)));
+                UnitPayment(Book(user, fullSession, null), user);
+            }
+            return extras.Select(item => item.User).ToList();
+        }
+
+        /// <summary>
+        /// Séances des 3 prochains jours : au moins 8 participants (ou complètes), pour que le contrôle
+        /// automatique « participants insuffisants » n’annule rien pendant la démo. Les figurants
+        /// ajoutés paient leur place à l’unité.
+        /// </summary>
+        private void FillUpcomingSessions(List<ApplicationUser> extras, IEnumerable<Session> alsoFill)
+        {
+            var targets = sessions
+                .Where(session => session.StartsAtUtc > now && session.StartsAtUtc < now.AddDays(3)
+                    && session.Status != SessionStatus.Cancelled)
+                .Concat(alsoFill)
+                .Distinct()
+                .ToList();
+            foreach (var session in targets)
+            {
+                var wanted = Math.Min(session.Capacity, 8);
+                foreach (var user in extras.OrderBy(_ => random.Next()))
+                {
+                    if (session.Capacity - Free(session) >= wanted) break;
+                    if (booked.Contains((user.Id, session.Id))) continue;
+                    UnitPayment(Book(user, session, null), user);
+                }
             }
         }
 
@@ -480,7 +662,8 @@ public static class DemoSeeder
                 throw new InvalidOperationException($"{user.Email} est déjà inscrit à la séance {session.Id}.");
             var reservedAt = session.StartsAtUtc.AddDays(-random.Next(1, 6)).AddHours(-random.Next(0, 10));
             if (reservedAt > now) reservedAt = now.AddHours(-random.Next(1, 30));
-            var past = IsPast(session);
+            // Les séances d’aujourd’hui gardent leurs présences à encoder (démo de l’étudiant).
+            var past = IsPast(session) && DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(session.StartsAtUtc, Brussels).DateTime) < today;
             var reservation = new Reservation
             {
                 Session = session,
@@ -517,23 +700,24 @@ public static class DemoSeeder
             Release(session);
         }
 
-        private void CashPayment(Reservation reservation, ApplicationUser user, string status, DateTimeOffset? paidAt)
+        /// <summary>Place payée en ligne à l’unité (17 €), comme une réservation sans abonnement.</summary>
+        private void UnitPayment(Reservation reservation, ApplicationUser user)
         {
             db.Payments.Add(new Payment
             {
                 Reservation = reservation,
                 UserId = user.Id,
-                AmountCents = SingleSessionPriceCents,
-                Method = PaymentMethods.Cash,
-                Status = status,
+                AmountCents = SingleSessionPriceCents * reservation.PartySize,
+                Method = PaymentMethods.Online,
+                Status = PaymentStatuses.Paid,
                 CreatedAtUtc = reservation.ReservedAtUtc,
-                PaidAtUtc = paidAt,
-                RecordedByUserId = paidAt is null ? null : student.Id
+                PaidAtUtc = reservation.ReservedAtUtc.AddMinutes(2),
+                ProviderSessionId = "demo_" + Guid.NewGuid().ToString("N")[..16]
             });
         }
 
         private void Adjust(ClientSubscription subscription, string kind, DateTimeOffset expiresBefore,
-            string reason, string comment, DateTimeOffset at)
+            string reason, string comment, DateTimeOffset at, ApplicationUser? performedBy)
         {
             db.SubscriptionAdjustments.Add(new SubscriptionAdjustment
             {
@@ -547,7 +731,7 @@ public static class DemoSeeder
                 DaysDelta = (int)Math.Round((subscription.ExpiresAtUtc - expiresBefore).TotalDays),
                 Reason = reason,
                 Comment = comment,
-                PerformedByUserId = manager.Id,
+                PerformedByUserId = performedBy?.Id,
                 CreatedAtUtc = at
             });
         }
