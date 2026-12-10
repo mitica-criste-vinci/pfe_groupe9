@@ -5,9 +5,9 @@
 - **▶** ce que tu fais (l'onglet à prendre est entre crochets) ;
 - **🗣** ce que tu dis, à lire tel quel.
 
-Durée : 18 minutes. Le détail des règles et la préparation sont dans `SCENARIO_DEMO.md`.
+Durée : 20 minutes. Le détail des règles et la préparation sont dans `SCENARIO_DEMO.md`.
 
-**Avant de commencer :** `--seed-demo` lancé le jour même, et les onglets ouverts et connectés dans cet ordre : Léa (non connectée), Marie, Jean, Lucas, Sophie, Thomas. Mot de passe : `KinelineDemo2027`.
+**Avant de commencer :** `--seed-demo` lancé le jour même **avant 12h30** (sinon le cours de 12h30 reste vide et il n'y a pas de présences à prendre), et les onglets ouverts et connectés dans cet ordre : Léa (non connectée), Marie, Jean, Lucas, Sophie, Thomas. Mot de passe : `KinelineDemo2027`.
 
 ---
 
@@ -99,13 +99,15 @@ Durée : 18 minutes. Le détail des règles et la préparation sont dans `SCENAR
 
 ✏️ *Noter le jour et l'heure de cette séance : Sophie va l'annuler dans l'acte 4.*
 
-▶ **[Lucas]** Calendrier → une séance d'aujourd'hui déjà commencée → Prendre les présences → marquer 2 personnes présentes.
+▶ **[Lucas]** Calendrier → l'Aquabike de 12h30 d'aujourd'hui (le seul cours du vendredi) → Prendre les présences → marquer 2 personnes présentes.
 
-🗣 « Pendant le cours, Lucas prend les présences. C'est possible uniquement le jour même. »
+🗣 « Lucas prend les présences du cours de midi. C'est possible uniquement le jour même. »
+
+🗣 « À ce cours, Marie est arrivée sans avoir réservé. Il restait de la place : 8 inscrits pour 16 places. Lucas l'a donc laissée faire la séance. Il faut maintenant la retirer de son abonnement : c'est Sophie qui s'en occupe, on le verra dans un instant. »
 
 ---
 
-## Acte 4 — Sophie pilote le centre (5 min)
+## Acte 4 — Sophie pilote le centre (7 min)
 
 ### La liste d'attente
 
@@ -121,6 +123,20 @@ Durée : 18 minutes. Le détail des règles et la préparation sont dans `SCENAR
 
 🗣 « La place libérée est donnée automatiquement à Marie, qui est prévenue tout de suite. Personne n'a dû s'en occuper. »
 
+### Marie, venue sans réserver
+
+▶ **[Sophie]** Clients → Marie Lambert → abonnement Aquabike → « Ajuster les séances ».
+
+🗣 « Revenons au cours de midi, où Marie est venue sans réserver. Sophie ouvre la fiche de Marie pour lui retirer cette séance. »
+
+▶ **[Sophie]** « − Retirer » → 1 séance → motif « Autre » → commentaire « Venue sans réservation à l'Aquabike de 12h30 » → Retirer 1 séance.
+
+🗣 « Sophie retire la séance à la main. Avant de valider, elle voit combien de séances il restera à Marie. Le motif est enregistré dans le journal : on sait toujours qui a retiré une séance, et pourquoi. »
+
+▶ **[Marie]** Mes abonnements (actualiser la page).
+
+🗣 « Marie voit tout de suite qu'il lui reste une séance de moins. »
+
 ### Kineline annule un cours
 
 ▶ **[Sophie]** Séances → la séance où Lucas a inscrit Thomas → « Annuler la séance », motif « Bassin indisponible ».
@@ -130,6 +146,20 @@ Durée : 18 minutes. Le détail des règles et la préparation sont dans `SCENAR
 ▶ **[Thomas]** Ouvrir la cloche 🔔.
 
 🗣 « Tous les inscrits sont prévenus, par notification et par e-mail. Thomas récupère sa séance, et son abonnement est prolongé d'une semaine. Si quelqu'un avait payé cette séance à l'unité, il serait remboursé. »
+
+### Jours fériés et fermetures
+
+▶ **[Sophie]** Fermetures & jours fériés.
+
+🗣 « Les jours fériés belges sont calculés automatiquement chaque année, même ceux qui changent de date comme le lundi de Pâques. Ces jours-là, aucune séance n'est proposée. Ici, on voit par exemple Noël, le 25 décembre. »
+
+▶ **[Sophie]** Premier jour fermé : 24/12 → dernier jour fermé : 24/12 → motif exactement **« Entretien du bassin »** → Ajouter la fermeture.
+
+🗣 « Sophie peut aussi fermer le centre quand elle le veut : ici, la veille de Noël, pour l'entretien du bassin. Les 4 séances de ce jour sont annulées d'un coup. Les inscrits sont prévenus comme tout à l'heure : ils récupèrent leur séance et ont une semaine en plus. »
+
+▶ **[Sophie]** Calendrier → descendre jusqu'aux 24 et 25 décembre.
+
+🗣 « Dans le calendrier, tout le monde voit que le centre est fermé le 24 et le 25, avec le motif. Personne ne peut réserver ces jours-là. »
 
 ### La prolongation
 
@@ -195,7 +225,6 @@ Durée : 18 minutes. Le détail des règles et la préparation sont dans `SCENAR
 |---|---|
 | « Un client peut-il venir sans compte ? » | 🗣 « Oui : il réserve avec son nom et son e-mail, puis paie à l'accueil. » ▶ **[Sophie]** Séances → samedi 9h45 : Paul Renard, 2 personnes. |
 | « Et en cas de maladie ? » | 🗣 « Le client demande une prolongation et joint son certificat. » ▶ Se connecter avec Nadia (`nadia.benali@demo.kineline.be`) → Mes abonnements : son ancienne prolongation, avec son certificat médical en PDF. |
-| « Peut-on fermer le centre un jour ? » | ▶ **[Sophie]** Fermetures & jours fériés → un jour dans deux semaines, motif exactement **« Entretien du bassin »**. 🗣 « Les séances de ce jour sont annulées et les inscrits sont prévenus. » |
 | « Où voit-on l'historique d'un abonnement ? » | ▶ **[Sophie]** Abonnements clients → journal des modifications (Thomas, Jean, Nadia). |
 | « Les clients reçoivent-ils des e-mails ? » | ▶ Ouvrir Mailpit (http://localhost:8025) : paiements, annulations, rappels. |
 | « Peut-on modifier la page après publication ? » | ▶ **[Sophie]** Pilates → modifier une phrase → Enregistrer le brouillon → Aperçu. 🗣 « Les clients gardent l'ancienne version tant que Sophie ne publie pas. » |

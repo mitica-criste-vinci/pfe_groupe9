@@ -4,15 +4,15 @@
 
 Une nouvelle cliente découvre le site et réserve. Les abonnés vivent leurs cas particuliers. Lucas, l'étudiant, tient l'accueil. Sophie, la gestionnaire, pilote le centre, et la démo se termine sur le lancement en direct de la nouvelle activité : le **Pilates Reformer**.
 
-**Durée : 18 minutes maximum.** Chaque acte a un temps fixé ; si un acte déborde, on coupe ses dernières lignes, jamais le final. Ce qui n'entre pas dans les 18 minutes est rangé dans la section « Si le client pose la question ».
+**Durée : 20 minutes maximum.** Chaque acte a un temps fixé ; si un acte déborde, on coupe ses dernières lignes, jamais le final. Ce qui n'entre pas dans les 20 minutes est rangé dans la section « Si le client pose la question ».
 
 | Acte | Qui | Durée | Cumul |
 |---|---|---|---|
 | 1. Léa découvre le site et réserve | Visiteuse → cliente | 3 min | 3 min |
 | 2. Les abonnés : de l'abonnement actif à l'anticipé | Marie, Jean | 4 min | 7 min |
 | 3. L'accueil | Lucas (étudiant) | 3 min | 10 min |
-| 4. Le pilotage | Sophie (gestionnaire) | 5 min | 15 min |
-| 5. Final : lancement du Pilates Reformer | Sophie, puis Marie | 3 min | **18 min** |
+| 4. Le pilotage | Sophie (gestionnaire) | 7 min | 17 min |
+| 5. Final : lancement du Pilates Reformer | Sophie, puis Marie | 3 min | **20 min** |
 
 ---
 
@@ -26,7 +26,7 @@ Une nouvelle cliente découvre le site et réserve. Les abonnés vivent leurs ca
    ```bash
    docker compose run --rm api --seed-demo
    ```
-   - Les dates sont calculées à partir d'aujourd'hui : **lancer la commande le jour de la démo**.
+   - Les dates sont calculées à partir d'aujourd'hui : **lancer la commande le jour de la démo, avant 12h30**. Le vendredi, le seul cours est l'Aquabike de 12h30 : c'est sur lui que Lucas prend les présences à l'acte 3. La commande le remplit (8 inscrits) seulement s'il n'a pas encore commencé.
    - Elle peut être relancée autant de fois que nécessaire pour remettre la démo à zéro (voir la dernière section).
 3. **Ouvrir un onglet par personnage, déjà connecté**, dans cet ordre :
    - Léa : un onglet **non connecté** sur l'accueil ;
@@ -48,7 +48,7 @@ Une nouvelle cliente découvre le site et réserve. Les abonnés vivent leurs ca
 |---|---|---|
 | `gestion@` · **Sophie Martin** | Gestionnaire | Actes 4 et 5 |
 | `etudiant@` · **Lucas Dubois** | Étudiant | Acte 3 : caisse, inscription, présences |
-| `marie.lambert@` | Cliente | Achat de la suite à l'avance, liste d'attente, prévente Pilates |
+| `marie.lambert@` | Cliente | Achat de la suite à l'avance, liste d'attente, venue sans réserver (séance retirée à la main), prévente Pilates |
 | `jean.peeters@` | Client | Combiné Aquabike + Aquapower suivi d'un **Aquabike anticipé** ; absence, annulations dans les délais et tardive, séance annulée faute de participants |
 | `thomas.leroy@` | Client | Inactif : abonnement expiré, revient à l'accueil ; sa séance est ensuite annulée par Kinéline (séance rendue, +7 jours) |
 | `nadia.benali@` | Cliente | Demande de prolongation en attente |
@@ -102,9 +102,9 @@ Un seul compte pour tous les cas particuliers des abonnés.
 | **Caisse** → **Thomas Leroy**. | « Aucun abonnement valide » : il ne vient plus depuis 3 mois. |
 | Aquapower **« 10 séances · 6 semaines » (105 €)**, **espèces**, montant reçu 110 € → **Encaisser et activer**. | « À rendre au client : 5 € » → « Abonnement activé ». |
 | **« Inscrire à une séance »** → la prochaine séance Aquapower **à partir de demain** → **« Ajouter un participant »** → Thomas. | Thomas est inscrit et son crédit est décompté. « Tout se fait au guichet en moins d'une minute. » **Retenir cette séance** : Sophie l'annulera à l'acte 4. |
-| **Calendrier** → une séance **d'aujourd'hui déjà commencée** → **« Prendre les présences »**. | Marquer 2 personnes présentes. Les présences se prennent le jour même. |
+| **Calendrier** → l'**Aquabike de 12h30 d'aujourd'hui** (le seul cours du vendredi) → **« Prendre les présences »**. | Marquer 2 personnes présentes. Les présences se prennent le jour même. À dire : « Marie est venue à ce cours sans réserver ; il restait de la place (8 / 16), Lucas l'a laissée faire la séance. Sophie la retirera de son abonnement. » |
 
-## Acte 4 — Sophie pilote le centre (5 min)
+## Acte 4 — Sophie pilote le centre (7 min)
 
 *Onglet de Sophie.* L'accueil regroupe tous ses outils.
 
@@ -113,10 +113,21 @@ Un seul compte pour tous les cas particuliers des abonnés.
 2. **Sophie :** **Séances** → samedi 10h30 → **« Annuler la réservation »** d'un figurant.
 3. **Marie**, environ 10 secondes plus tard : notification 🔔, elle a obtenu la place.
 
-**Kinéline annule un cours (1 min 30)**
+**Marie, venue sans réserver (1 min)**
+1. **Sophie :** **Clients** → **Marie Lambert** → abonnement Aquabike → **« Ajuster les séances »**.
+2. **« − Retirer »** 1 séance, motif **« Autre »**, commentaire « Venue sans réservation à l'Aquabike de 12h30 » → **« Retirer 1 séance »**. La fenêtre montre le nombre de séances avant et après.
+3. **Marie** → Mes abonnements (actualiser) : une séance libre de moins. Le total affiché baisse aussi d'une séance (« … sur 9 ») : un retrait à la main est compté comme une séance en moins, pas comme une séance faite.
+- À dire : « Le motif est enregistré dans le journal des modifications : on sait toujours qui a retiré une séance, et pourquoi. » Seule la gestionnaire peut ajuster les séances, pas l'étudiant.
+
+**Kinéline annule un cours (1 min)**
 1. **Sophie :** **Séances** → la séance Aquapower où Lucas a inscrit Thomas à l'acte 3 → **« Annuler la séance »**, motif « Bassin indisponible ».
 2. **Thomas :** 🔔 « … La séance vous est rendue et votre abonnement est prolongé d'une semaine (jusqu'au …) ».
 - À dire : « Tous les inscrits sont prévenus, par notification et par e-mail. Un abonné récupère sa séance et une semaine en plus ; une séance payée à l'unité serait remboursée. Si c'est le client qui annule, rien n'est remboursé. »
+
+**Jours fériés et fermetures (1 min)**
+1. **Sophie :** **Fermetures & jours fériés** : les jours fériés belges de l'année sont calculés automatiquement (dont ceux qui bougent, comme le lundi de Pâques), avec l'étiquette « Jour férié légal belge ». Le 25 décembre est dans la liste. Aucune séance n'est créée un jour férié.
+2. Ajouter une période : du **24/12** au **24/12**, motif **exactement « Entretien du bassin »** (la remise à zéro la retire) → **« Ajouter la fermeture »**. Message : « 4 séances annulées avec la période de fermeture ». Les inscrits (2 à l'Aquapower de 18h30) sont prévenus, récupèrent leur séance et ont une semaine en plus, comme pour Thomas.
+3. **Calendrier** → 24 et 25 décembre : « Centre fermé » avec le motif ; plus de réservation possible.
 
 **La prolongation (30 s)**
 - **Demandes de prolongation** → accepter la demande de Nadia : la date de fin de son abonnement recule.
@@ -148,7 +159,6 @@ Un seul compte pour tous les cas particuliers des abonnés.
 |---|---|
 | « Un client peut-il venir sans compte ? » | Calendrier → Réserver sans être connecté : le client paie en espèces à l'accueil. Sophie → Séances → samedi 9h45 : **Paul Renard**, 2 personnes. |
 | « Et pour une absence médicale ? » | **Nadia** → Mes abonnements : l'ancienne prolongation, avec son certificat médical en PDF. |
-| « Peut-on fermer le centre ? » | Sophie → **Fermetures & jours fériés** → un jour dans deux semaines, motif **exactement « Entretien du bassin »** (la remise à zéro la retire). Les séances de ce jour sont annulées et les inscrits prévenus. |
 | « Où voit-on l'historique d'un abonnement ? » | Sophie → **Abonnements clients** → journal des modifications : prolongations de Nadia, de Jean et de Thomas (après l'acte 4). |
 | « Les clients reçoivent-ils des e-mails ? » | Mailpit (http://localhost:8025) : paiement, annulations, rappels. |
 | « Peut-on modifier la page après l'avoir publiée ? » | Pilates : modifier une phrase → **« Enregistrer le brouillon »** → Aperçu : les clients gardent l'ancienne version jusqu'à la publication. |
@@ -165,7 +175,9 @@ Un seul compte pour tous les cas particuliers des abonnés.
 | Vente à l'accueil et inscription à une séance | Acte 3 |
 | Présences le jour même ; étudiant sans accès à la gestion | Acte 3 |
 | Liste d'attente et promotion automatique | Acte 4 |
+| Client venu sans réserver : séance retirée à la main, avec motif dans le journal | Acte 4, Marie |
 | Kinéline annule : séance rendue + 7 jours (remboursement pour une séance à l'unité, dit à l'oral) | Acte 4, Thomas |
+| Jours fériés belges automatiques ; fermeture du centre : séances annulées et inscrits prévenus | Acte 4, Sophie |
 | Prolongation sur demande | Acte 4 |
 | Statistiques globales et par client ; client à relancer | Acte 4 |
 | Création d'une activité, brouillon, aperçu et prévente | Acte 5 |
@@ -179,7 +191,8 @@ docker compose run --rm api --seed-demo
 La commande :
 - supprime tous les comptes `@demo.kineline.be` (dont Léa) et leurs données ;
 - rouvre les séances annulées pendant la démo ;
-- retire la fermeture « Entretien du bassin » ;
+- retire la fermeture « Entretien du bassin » et rouvre ses séances ;
+- efface les séances retirées à la main (journal des modifications des comptes de démo) ;
 - supprime le Pilates Reformer (avec ses formules, horaires, séances et abonnements), pour pouvoir le recréer ;
 - recrée tous les personnages.
 
