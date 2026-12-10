@@ -192,6 +192,7 @@ La commande :
 - supprime tous les comptes `@demo.kineline.be` (dont Léa) et leurs données ;
 - rouvre les séances annulées pendant la démo ;
 - retire la fermeture « Entretien du bassin » et rouvre ses séances ;
+- supprime les formules combinées créées à la main (le catalogue de départ est gardé) ;
 - efface les séances retirées à la main (journal des modifications des comptes de démo) ;
 - supprime le Pilates Reformer (avec ses formules, horaires, séances et abonnements), pour pouvoir le recréer ;
 - recrée tous les personnages.

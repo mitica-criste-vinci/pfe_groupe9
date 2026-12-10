@@ -38,8 +38,9 @@ public static class DemoSeeder
         await ResetAsync(db, userManager, ct);
 
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Brussels).DateTime);
-        Console.WriteLine("Suppression du Pilates Reformer (à créer pendant la démo) et formule combinée Aquabike + Aquapower…");
+        Console.WriteLine("Suppression du Pilates Reformer (à créer pendant la démo), des formules combinées créées à la main, et formule combinée Aquabike + Aquapower…");
         await RemovePilatesAsync(db, ct);
+        await RemoveCreatedCombosAsync(db, ct);
         await EnsureDemoActivitiesAsync(db, ct);
         Console.WriteLine("Génération des séances (150 jours passés, 8 semaines à venir)…");
         await provider.GetRequiredService<ISessionsService>()
@@ -160,6 +161,26 @@ public static class DemoSeeder
             .ExecuteDeleteAsync(ct);
         await db.ActivitySchedules.Where(item => activityIds.Contains(item.ActivityId)).ExecuteDeleteAsync(ct);
         await db.Activities.Where(activity => activityIds.Contains(activity.Id)).ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>
+    /// Formules combinées créées par un gestionnaire (pendant une démo ou une répétition) : la remise à zéro
+    /// les supprime, pour revenir au catalogue de départ et ne pas les annoncer comme nouveautés aux clients.
+    /// Une formule encore achetée par un client qui n’est pas de démo est seulement désactivée.
+    /// </summary>
+    private static async Task RemoveCreatedCombosAsync(ApplicationDbContext db, CancellationToken ct)
+    {
+        var combos = await db.SubscriptionPlans
+            .Where(plan => plan.SecondaryActivityId != null && plan.CreatedAtUtc != null)
+            .ToListAsync(ct);
+        foreach (var plan in combos)
+        {
+            var used = await db.ClientSubscriptions.AnyAsync(item => item.SubscriptionPlanId == plan.Id, ct)
+                       || await db.Payments.AnyAsync(item => item.SubscriptionPlanId == plan.Id, ct);
+            if (used) plan.IsActive = false;
+            else db.SubscriptionPlans.Remove(plan);
+        }
+        await db.SaveChangesAsync(ct);
     }
 
     // ───────────────────────────── Nettoyage ─────────────────────────────
