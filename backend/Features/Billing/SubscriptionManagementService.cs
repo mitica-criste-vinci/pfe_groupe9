@@ -68,7 +68,11 @@ public sealed class SubscriptionManagementService(ApplicationDbContext db, Sched
             Summary = request.Summary.Trim(),
             Description = request.Description.Trim(),
             IsActive = true,
-            StartsOn = request.StartsOn
+            StartsOn = request.StartsOn,
+            // Démo : le Pilates Reformer arrive avec sa page de présentation déjà rédigée, en brouillon.
+            PresentationDraftJson = slug == DemoSeeder.PilatesSlug
+                ? ActivityPresentation.Serialize(DemoSeeder.PilatesPresentationDraft())
+                : null
         };
         foreach (var plan in request.Plans)
             activity.SubscriptionPlans.Add(new SubscriptionPlan

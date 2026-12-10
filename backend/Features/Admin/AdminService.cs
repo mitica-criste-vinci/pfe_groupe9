@@ -230,7 +230,7 @@ public class AdminService(
                 .FirstOrDefault(reservation => reservation.UserId == userId)?.ClientSubscription;
             if (subscription is not null)
                 message += $" La séance vous est rendue et votre abonnement est prolongé d’une semaine " +
-                           $"(jusqu’au {CancellationPolicy.FormatLocal(subscription.ExpiresAtUtc)}).";
+                           $"(jusqu’au {CancellationPolicy.LocalDate(subscription.ExpiresAtUtc).ToString("dd'/'MM'/'yyyy")}).";
             message += RefundMessage(refunds.GetValueOrDefault(userId));
             await NotifyUserSafelyAsync(userId, "Séance annulée", message, ct);
         }

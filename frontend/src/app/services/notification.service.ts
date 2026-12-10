@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { EMPTY, Subscription, catchError, forkJoin, switchMap, tap, timer } from 'rxjs';
+import {
+  EMPTY, Subscription, catchError, filter, forkJoin, fromEvent, merge, switchMap, tap, timer
+} from 'rxjs';
 import { API_URL } from '../config/api-url';
 import { NotificationItem, UnreadNotificationCount } from '../models/notification.model';
 
@@ -15,7 +17,12 @@ export class NotificationService {
 
   startPolling(): void {
     this.stopPolling();
-    this.polling = timer(0, 60_000).pipe(
+    // Relecture toutes les 10 s, et tout de suite quand l'onglet redevient visible
+    // (passage d'un onglet à l'autre : la notification apparaît sans attendre).
+    const visible = fromEvent(document, 'visibilitychange').pipe(
+      filter(() => document.visibilityState === 'visible')
+    );
+    this.polling = merge(timer(0, 10_000), visible, fromEvent(window, 'focus')).pipe(
       switchMap(() => forkJoin({
         notifications: this.http.get<NotificationItem[]>(`${API_URL}/notifications`),
         count: this.http.get<UnreadNotificationCount>(`${API_URL}/notifications/unread-count`)

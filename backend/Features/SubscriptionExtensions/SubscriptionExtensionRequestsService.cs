@@ -1,12 +1,16 @@
 using System.Data;
 using Kineline.Api.Data;
 using Kineline.Api.Data.Entities;
+using Kineline.Api.Features.Notifications;
 using Kineline.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kineline.Api.Features.SubscriptionExtensions;
 
-public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db)
+public sealed class SubscriptionExtensionRequestsService(
+    ApplicationDbContext db,
+    INotificationService notifications,
+    ILogger<SubscriptionExtensionRequestsService> logger)
     : ISubscriptionExtensionRequestsService
 {
     private const int MaxCertificateBytes = 5 * 1024 * 1024;
@@ -179,6 +183,8 @@ public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db
 
         var request = await db.SubscriptionExtensionRequests
             .Include(candidate => candidate.ClientSubscription)
+                .ThenInclude(subscription => subscription.SubscriptionPlan)
+                    .ThenInclude(plan => plan.Activity)
             .SingleAsync(candidate => candidate.Id == requestId, ct);
 
         var days = request.EndsOn.DayNumber - request.StartsOn.DayNumber + 1;
@@ -201,6 +207,15 @@ public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db
         await SubscriptionChain.Recalculate(db, request.ClientSubscriptionId, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+
+        var subscription = request.ClientSubscription;
+        var newEnd = CancellationPolicy.LocalDate(subscription.ExpiresAtUtc).ToString("dd'/'MM'/'yyyy");
+        await NotifyClientSafelyAsync(
+            subscription.UserId,
+            "Prolongation acceptée",
+            $"Votre demande de prolongation a été acceptée : votre abonnement {subscription.SubscriptionPlan.Activity.Name} " +
+            $"est prolongé de {days} jours (jusqu’au {newEnd}).",
+            ct);
         return ReviewExtensionRequestResult.Reviewed;
     }
 
@@ -217,7 +232,31 @@ public sealed class SubscriptionExtensionRequestsService(ApplicationDbContext db
                 .SetProperty(candidate => candidate.ReviewedAtUtc, reviewedAt)
                 .SetProperty(candidate => candidate.RejectionReason, reason.Trim()), ct);
         if (reviewed == 0) return await ReviewStatus(requestId, ct);
+
+        var userId = await db.SubscriptionExtensionRequests
+            .Where(request => request.Id == requestId)
+            .Select(request => request.ClientSubscription.UserId)
+            .SingleAsync(ct);
+        var motive = reason.Trim();
+        await NotifyClientSafelyAsync(
+            userId,
+            "Prolongation refusée",
+            $"Votre demande de prolongation a été refusée. Motif : {motive}"
+                + (motive.EndsWith('.') || motive.EndsWith('!') || motive.EndsWith('?') ? "" : "."),
+            ct);
         return ReviewExtensionRequestResult.Reviewed;
+    }
+
+    private async Task NotifyClientSafelyAsync(string userId, string title, string message, CancellationToken ct)
+    {
+        try
+        {
+            await notifications.CreateAsync(userId, title, message, ct);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unable to notify user {UserId} about an extension request.", userId);
+        }
     }
 
     private async Task<ReviewExtensionRequestResult> ReviewStatus(int requestId, CancellationToken ct) =>
